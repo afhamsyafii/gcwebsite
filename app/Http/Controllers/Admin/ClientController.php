@@ -3,10 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
 use App\Models\Client;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
-
 
 class ClientController extends Controller
 {
@@ -16,7 +15,7 @@ class ClientController extends Controller
     public function index()
     {
         return view('admin.clients.index', [
-            'client' => Client::all() // Replace with actual client data retrieval
+            'client' => Client::all(), // Replace with actual client data retrieval
         ]);
     }
 
@@ -36,10 +35,10 @@ class ClientController extends Controller
         // Validate and store the new client
         request()->validate([
             'client_name' => 'required|string|max:255',
-            'file_path' => 'required|file|mimes:jpg,jpeg,png,pdf,doc,docx',
+            'file_path' => 'required|file|mimes:jpg,jpeg,png,pdf,doc,docx|extensions:jpg,jpeg,png,pdf,doc,docx|max:4096',
         ]);
 
-        client::create([
+        Client::create([
             'client_name' => $request->input('client_name'),
             'file_path' => $request->file('file_path')->store('clients_files', 'public'),
         ]);
@@ -61,7 +60,7 @@ class ClientController extends Controller
     public function edit(string $id)
     {
         return view('admin.clients.edit', [
-            'client' => Client::findOrFail($id)
+            'client' => Client::findOrFail($id),
         ]);
     }
 
@@ -73,11 +72,11 @@ class ClientController extends Controller
         // Validate and update the client
         request()->validate([
             'client_name' => 'required|string|max:255',
-            'file_path' => 'nullable|file|mimes:jpg,jpeg,png,pdf,doc,docx',
+            'file_path' => 'nullable|file|mimes:jpg,jpeg,png,pdf,doc,docx|extensions:jpg,jpeg,png,pdf,doc,docx|max:4096',
         ]);
 
         if (request()->hasFile('file_path')) {
-            //delete old file if exists
+            // delete old file if exists
             if ($client->file_path && Storage::disk('public')->exists($client->file_path)) {
                 Storage::disk('public')->delete($client->file_path);
             }

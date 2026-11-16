@@ -5,6 +5,11 @@
 
     RewriteEngine On
 
+    # Legacy applicant URLs must never bypass authorized private downloads.
+    RewriteRule ^storage/(resumes|additional_docs)(/|$) - [F,L,NC]
+    # Defense in depth: uploaded files must never reach a PHP/script handler.
+    RewriteRule ^storage/.*\.(php[0-9]*|phtml|phar|cgi|pl|py|sh)([./]|$) - [F,L,NC]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]

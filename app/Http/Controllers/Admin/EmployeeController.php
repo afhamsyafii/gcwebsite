@@ -3,8 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
 use App\Models\Employee;
+use App\Rules\SafeLink;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
 class EmployeeController extends Controller
@@ -15,7 +16,7 @@ class EmployeeController extends Controller
     public function index()
     {
         return view('admin.employees.index', [
-            'employee' => Employee::all() // Replace with actual employee data retrieval
+            'employee' => Employee::all(), // Replace with actual employee data retrieval
         ]);
     }
 
@@ -35,14 +36,14 @@ class EmployeeController extends Controller
         request()->validate([
             'employee_name' => 'required',
             'employee_designation' => 'required',
-            'employee_twitter' => 'nullable',
-            'employee_facebook' => 'nullable',
-            'employee_instagram' => 'nullable',
-            'employee_linkedln' => 'nullable',
-            'file_path' => 'required|image|mimes:jpeg,png,jpg,gif|max:2048',
+            'employee_twitter' => ['nullable', 'max:2048', new SafeLink],
+            'employee_facebook' => ['nullable', 'max:2048', new SafeLink],
+            'employee_instagram' => ['nullable', 'max:2048', new SafeLink],
+            'employee_linkedln' => ['nullable', 'max:2048', new SafeLink],
+            'file_path' => 'required|image|mimes:jpeg,png,jpg,gif|extensions:jpeg,png,jpg,gif|max:2048',
             'sort_order' => 'nullable',
         ]);
-    
+
         // Assuming the model is named Employee
         Employee::create([
             'employee_name' => request('employee_name'),
@@ -54,7 +55,7 @@ class EmployeeController extends Controller
             'file_path' => request('file_path')->store('employee_images', 'public'),
             'sort_order' => request('sort_order'),
         ]);
-    
+
         return redirect('/admin/employees')->with('success', 'Employee created successfully!');
     }
 
@@ -72,7 +73,7 @@ class EmployeeController extends Controller
     public function edit(string $id)
     {
         return view('admin.employees.edit', [
-            'employee' => Employee::findOrFail($id)
+            'employee' => Employee::findOrFail($id),
         ]);
     }
 
@@ -84,14 +85,14 @@ class EmployeeController extends Controller
         request()->validate([
             'employee_name' => 'required',
             'employee_designation' => 'required',
-            'employee_twitter' => 'nullable',
-            'employee_facebook' => 'nullable',
-            'employee_instagram' => 'nullable',
-            'employee_linkedln' => 'nullable',
-            'file_path' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
+            'employee_twitter' => ['nullable', 'max:2048', new SafeLink],
+            'employee_facebook' => ['nullable', 'max:2048', new SafeLink],
+            'employee_instagram' => ['nullable', 'max:2048', new SafeLink],
+            'employee_linkedln' => ['nullable', 'max:2048', new SafeLink],
+            'file_path' => 'nullable|image|mimes:jpeg,png,jpg,gif|extensions:jpeg,png,jpg,gif|max:2048',
             'sort_order' => 'nullable',
         ]);
-    
+
         // Check if a new file is uploaded
         if (request()->hasFile('file_path')) {
             // Delete old image if it exists
@@ -104,8 +105,8 @@ class EmployeeController extends Controller
         } else {
             $filePath = $employee->file_path; // Keep existing file if no new file is uploaded
         }
-    
-        $employee -> update([
+
+        $employee->update([
             'employee_name' => request('employee_name'),
             'employee_designation' => request('employee_designation'),
             'employee_twitter' => request('employee_twitter'),
@@ -115,7 +116,7 @@ class EmployeeController extends Controller
             'file_path' => $filePath,
             'sort_order' => request('sort_order'),
         ]);
-    
+
         return redirect('/admin/employees')->with('success', 'Updated successfully!');
     }
 

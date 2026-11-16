@@ -6,16 +6,20 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
 
 class UserController extends Controller
 {
-    public function index(){
+    public function index()
+    {
         return view('admin.users.index', [
-            'users' => User::all()
+            'users' => User::all(),
         ]);
     }
 
-    public function create(){
+    public function create()
+    {
         return view('admin.users.create');
     }
 
@@ -23,10 +27,11 @@ class UserController extends Controller
     {
         try {
             $validated = $request->validate([
-                'file_path' => 'nullable|image|max:2048',
+                'file_path' => 'nullable|image|mimes:jpg,jpeg,png,gif,webp|extensions:jpg,jpeg,png,gif,webp|max:2048',
+                'is_admin' => 'prohibited',
                 'name' => 'required|string|max:255',
                 'email' => 'required|email|unique:users,email',
-                'password' => 'required|min:6',
+                'password' => ['required', Password::defaults()],
             ]);
 
             if ($request->hasFile('file_path')) {
@@ -42,21 +47,23 @@ class UserController extends Controller
                 return response()->json([
                     'success' => true,
                     'message' => 'User created successfully',
-                    'user' => $user
+                    'user' => $user,
                 ], 200);
             }
 
             // Fallback for normal form submission
             return redirect()->route('users.index')->with('success', 'User created successfully!');
 
-        } catch (\Illuminate\Validation\ValidationException $e) {
+        } catch (ValidationException $e) {
             if ($request->expectsJson() || $request->ajax()) {
                 return response()->json(['errors' => $e->errors()], 422);
             }
             throw $e;
         } catch (\Exception $e) {
             if ($request->expectsJson() || $request->ajax()) {
-                return response()->json(['message' => $e->getMessage()], 500);
+                report($e);
+
+                return response()->json(['message' => 'Unable to complete the request.'], 500);
             }
             throw $e;
         }
@@ -71,47 +78,48 @@ class UserController extends Controller
     {
         try {
             $validated = $request->validate([
-                'file_path' => 'nullable|image|max:2048',
+                'file_path' => 'nullable|image|mimes:jpg,jpeg,png,gif,webp|extensions:jpg,jpeg,png,gif,webp|max:2048',
+                'is_admin' => 'prohibited',
                 'name' => 'required|string|max:255',
-                'email' => 'required|email|unique:users,email,' . $user->id,
-                'password' => 'nullable|min:6',
+                'email' => 'required|email|unique:users,email,'.$user->id,
+                'password' => ['nullable', Password::defaults()],
             ]);
 
-        // Handle profile image upload separately
-        if ($request->hasFile('file_path')) {
-            // Delete old image
-            if ($user->file_path && Storage::disk('public')->exists($user->file_path)) {
-                Storage::disk('public')->delete($user->file_path);
+            // Handle profile image upload separately
+            if ($request->hasFile('file_path')) {
+                // Delete old image
+                if ($user->file_path && Storage::disk('public')->exists($user->file_path)) {
+                    Storage::disk('public')->delete($user->file_path);
+                }
+
+                $validated['file_path'] = $request->file('file_path')->store('profile_images', 'public');
             }
 
-            $validated['file_path'] = $request->file('file_path')->store('profile_images', 'public');
-        }
+            if (! empty($validated['password'])) {
+                $validated['password'] = bcrypt($validated['password']);
+            } else {
+                unset($validated['password']);
+            }
 
-        if (!empty($validated['password'])) {
-            $validated['password'] = bcrypt($validated['password']);
-        } else {
-            unset($validated['password']);
-        }
+            $user->update($validated);
 
-        $user->update($validated);
-
-        return response()->json(['success' => true, 'message' => 'User updated successfully.']);
-        } catch (\Illuminate\Validation\ValidationException $e) {
+            return response()->json(['success' => true, 'message' => 'User updated successfully.']);
+        } catch (ValidationException $e) {
             return response()->json(['errors' => $e->errors()], 422);
         } catch (\Exception $e) {
-            return response()->json(['message' => $e->getMessage()], 500);
+            report($e);
+
+            return response()->json(['message' => 'Unable to complete the request.'], 500);
         }
     }
 
-
-
-    public function destroy(User $user){
-        if ($user->file_path && \Illuminate\Support\Facades\Storage::disk('public')->exists($user->file_path)) {
-            \Illuminate\Support\Facades\Storage::disk('public')->delete($user->file_path);
+    public function destroy(User $user)
+    {
+        if ($user->file_path && Storage::disk('public')->exists($user->file_path)) {
+            Storage::disk('public')->delete($user->file_path);
         }
         $user->delete();
+
         return redirect('/admin/users')->with('success', 'User deleted successfully.');
     }
-
-    
 }

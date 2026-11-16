@@ -3,13 +3,13 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
 use App\Models\Insight;
-use Illuminate\Support\Str;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use App\Models\InsightCategory;
 use App\Models\InsightTag;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class InsightController extends Controller
 {
@@ -33,7 +33,7 @@ class InsightController extends Controller
         return view('admin.insights.index', [
             'insights' => $insights,
             'categories' => InsightCategory::all(), // for filter dropdown
-            'tags' => InsightTag::all()             // optional if needed in the page
+            'tags' => InsightTag::all(),             // optional if needed in the page
         ]);
     }
 
@@ -44,7 +44,7 @@ class InsightController extends Controller
     {
         return view('admin.insights.create', [
             'categories' => InsightCategory::all(),
-            'tags' => InsightTag::all()
+            'tags' => InsightTag::all(),
         ]);
     }
 
@@ -59,7 +59,7 @@ class InsightController extends Controller
             'title' => 'required|string|max:255',
             'content' => 'required',
             'status' => 'required|in:draft,published,archived',
-            'featured_image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
+            'featured_image' => 'nullable|image|mimes:jpeg,png,jpg,gif|extensions:jpeg,png,jpg,gif|max:2048',
             'tags' => 'nullable|array',
             'tags.*' => 'exists:insight_tags,id',
         ]);
@@ -102,7 +102,9 @@ class InsightController extends Controller
 
         } catch (\Exception $e) {
             DB::rollBack();
-            return response()->json(['error' => $e->getMessage()], 500);
+            report($e);
+
+            return response()->json(['error' => 'Unable to complete the request.'], 500);
         }
     }
 
@@ -131,7 +133,7 @@ class InsightController extends Controller
         return view('admin.insights.edit', [
             'insight' => $insight,
             'categories' => InsightCategory::all(),
-            'tags' => InsightTag::all()
+            'tags' => InsightTag::all(),
         ]);
     }
 
@@ -196,7 +198,9 @@ class InsightController extends Controller
 
         } catch (\Exception $e) {
             DB::rollBack();
-            return response()->json(['error' => $e->getMessage()], 500);
+            report($e);
+
+            return response()->json(['error' => 'Unable to complete the request.'], 500);
         }
     }
 

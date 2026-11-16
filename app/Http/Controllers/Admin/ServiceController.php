@@ -2,11 +2,10 @@
 
 namespace App\Http\Controllers\Admin;
 
-use Illuminate\Support\Facades\Storage;
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
 use App\Models\Service;
-use Symfony\Contracts\Service\ServiceSubscriberInterface;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class ServiceController extends Controller
@@ -17,7 +16,7 @@ class ServiceController extends Controller
     public function index()
     {
         return view('admin.services.index', [
-            'service' => Service::all() // Replace with actual service data retrieval
+            'service' => Service::all(), // Replace with actual service data retrieval
         ]);
     }
 
@@ -37,8 +36,8 @@ class ServiceController extends Controller
         request()->validate([
             'service_title' => 'required|string|max:255',
             'service_desc' => 'required|string|max:255',
-            'service_icon' => 'nullable|mimes:jpeg,png,jpg,gif,svg|max:2048',
-            'file_path' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg|max:2048',
+            'service_icon' => 'nullable|mimes:jpeg,png,jpg,gif|extensions:jpeg,png,jpg,gif|max:2048',
+            'file_path' => 'nullable|image|mimes:jpeg,png,jpg,gif|extensions:jpeg,png,jpg,gif|max:2048',
             'service_content' => 'required',
         ]);
 
@@ -46,13 +45,13 @@ class ServiceController extends Controller
 
         Service::create([
             'service_title' => $request->service_title,
-            'service_slug' => Str::slug($request->service_title) . '-' . uniqid(),
+            'service_slug' => Str::slug($request->service_title).'-'.uniqid(),
             'service_desc' => $request->service_desc,
-            'service_icon' => $request->file('service_icon')->store('service_icons', 'public'),
+            'service_icon' => $request->file('service_icon')?->store('service_icons', 'public'),
             'file_path' => $request->file('file_path') ? $request->file('file_path')->store('service_images', 'public') : null,
             'service_content' => $request->service_content,
         ]);
-        
+
         return redirect('/admin/services');
     }
 
@@ -70,10 +69,10 @@ class ServiceController extends Controller
     public function edit(Service $service)
     {
         return view('admin.services.edit', [
-            'services' => $service, 
+            'services' => $service,
             'service' => Service::all(),
         ]);
-    } 
+    }
 
     /**
      * Update the specified resource in storage.
@@ -83,11 +82,11 @@ class ServiceController extends Controller
         request()->validate([
             'service_title' => 'required|string|max:255',
             'service_desc' => 'required|string|max:255',
-            'service_icon' => 'nullable|mimes:jpeg,png,jpg,gif,svg|max:2048',
-            'file_path' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
+            'service_icon' => 'nullable|mimes:jpeg,png,jpg,gif|extensions:jpeg,png,jpg,gif|max:2048',
+            'file_path' => 'nullable|image|mimes:jpeg,png,jpg,gif|extensions:jpeg,png,jpg,gif|max:2048',
             'service_content' => 'required',
         ]);
-    
+
         // Check if a new file is uploaded
         if (request()->hasFile('file_path')) {
             // Delete old image if it exists
@@ -114,16 +113,16 @@ class ServiceController extends Controller
         }
 
         $slug = $request->slug ?? Str::slug($request->service_title);
-    
-        $service -> update([
+
+        $service->update([
             'service_title' => $request->service_title,
-            'service_slug' => Str::slug($request->service_title) . '-' . uniqid(),
+            'service_slug' => Str::slug($request->service_title).'-'.uniqid(),
             'service_desc' => $request->service_desc,
             'service_icon' => $service_icon,
             'file_path' => $filePath,
             'service_content' => $request->service_content,
         ]);
-    
+
         return redirect('/admin/services')->with('success', 'Service updated successfully!');
     }
 

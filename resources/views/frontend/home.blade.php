@@ -499,7 +499,7 @@
                   </div>
 
                   <div class="view-all">
-                      <a class="btn-view" href="{{ route('insights.index') }}">View All ></a>
+                      <a class="btn-view" href="{{ route('frontend.insights.index') }}">View All ></a>
                   </div>
               </div>
 
