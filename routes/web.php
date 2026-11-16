@@ -1,0 +1,96 @@
+<?php
+
+use App\Http\Controllers\Admin;
+use App\Http\Controllers\Frontend;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/', function () {return view('frontend.home');});
+Route::get('/about-us', function () {return view('frontend.about');});
+Route::get('/contact-us', function () {return view('frontend.contact');});
+Route::get('/careers', function () {return view('frontend.careers');});
+Route::get('/software-solutions', function () {return view('frontend.product');});
+Route::get('/page/{slug}', [Frontend\PageController::class, 'show'])->name('pages.show');
+Route::get('/services', function() {return view('frontend.services.index');});
+Route::get('/services/{slug}', [Frontend\ServiceController::class, 'show'])->name('services.show');
+Route::post('/services/{slug}', [Frontend\ServiceController::class, 'quote'])->name('services.quote');
+Route::get('/insights', function() {return view('frontend.insights.index');});
+Route::get('/insights/{slug}', [Frontend\InsightController::class, 'show'])->name('insights.show');
+Route::post('/contact-us', [Frontend\ContactController::class, 'store'])->name('contact.store');
+
+Route::middleware('auth')->group(function () {
+
+    // Dashboard Routes
+    Route::get('/dashboard', [Admin\DashboardController::class, 'index'])
+        ->name('dashboard');
+
+    Route::get('/admin/dashboard', [Admin\DashboardController::class, 'index'])
+        ->name('admin.dashboard');
+
+    Route::resource('admin/users', Admin\UserController::class); 
+    Route::resource('admin/services', Admin\ServiceController::class);
+    Route::resource('admin/products', Admin\ProductController::class);
+    Route::resource('admin/partners', Admin\PartnerController::class);
+    // Route::resource('admin/categories', Admin\NewsCategoryController::class);
+    // Route::resource('admin/news', Admin\NewsController::class);
+    Route::resource('admin/categories', Admin\InsightCategoryController::class);
+    Route::resource('admin/insights', Admin\InsightController::class);
+    Route::resource('admin/tags', Admin\TagController::class);
+    Route::resource('admin/institutions', Admin\InstitutionController::class);
+    Route::resource('admin/employees', Admin\EmployeeController::class);
+    Route::resource('admin/clients', Admin\ClientController::class);
+    Route::resource('admin/careers', Admin\CareerController::class);
+
+    Route::resource('admin/pages', Admin\PageController::class);
+
+
+
+    Route::get('admin/products/{product}/pricing', [Admin\ProductPricingController::class, 'index'])->name('pricing.index');
+    Route::post('admin/products/{product}/pricing', [Admin\ProductPricingController::class, 'store'])->name('pricing.store');
+    Route::put('admin/pricing/{pricing}', [Admin\ProductPricingController::class, 'update'])->name('pricing.update');
+    Route::delete('admin/pricing/{pricing}', [Admin\ProductPricingController::class, 'destroy'])->name('pricing.destroy');
+
+    Route::get('admin/applications', [Admin\CareerApplicationController::class, 'index']);
+    Route::patch('admin/applications/{id}/update-status', [Admin\CareerApplicationController::class, 'updateStatus'])->name('applications.updateStatus');
+    Route::get('admin/applications/{id}', [Admin\CareerApplicationController::class, 'showAdmin'])->name('applications.show');
+    Route::get('admin/applications/{id}/edit', [Admin\CareerApplicationController::class, 'edit'])->name('applications.edit');
+    Route::put('admin/applications/{id}', [Admin\CareerApplicationController::class, 'update'])->name('applications.update');
+    Route::delete('admin/applications/{id}', [Admin\CareerApplicationController::class, 'destroy'])->name('applications.destroy');
+
+    Route::get('admin/contacts', [Admin\ContactController::class, 'index'])->name('admin.contacts.index');
+    Route::get('admin/contacts/{id}', [Admin\ContactController::class, 'show'])->name('admin.contacts.show');
+    Route::delete('admin/contacts/{id}', [Admin\ContactController::class, 'destroy'])->name('admin.contacts.destroy');
+
+    Route::get('/notifications', [Admin\NotificationController::class, 'index'])->name('admin.notifications');
+    Route::get('/notifications/read/{id}', [Admin\NotificationController::class, 'markAsRead'])->name('notifications.read');
+    Route::get('/notifications/mark-all-read', [Admin\NotificationController::class, 'markAllRead'])->name('admin.notifications.markAllRead');
+
+    Route::get('admin/company-setting', [Admin\CompanyDetailController::class, 'index'])->name('company_setting.index');
+    Route::post('admin/company-setting', [Admin\CompanyDetailController::class,'update'])->name('company_setting.update');
+
+    Route::resource('admin/menus', Admin\MenuController::class);
+
+    Route::get('admin/menus/{menu}/items', [Admin\MenuItemController::class, 'index'])->name('menu.items.index');
+    Route::get('admin/menus/{menu}/items/create', [Admin\MenuItemController::class, 'create'])->name('menu.items.create');
+    Route::post('admin/menu-items', [Admin\MenuItemController::class, 'store'])->name('menu.items.store');
+    Route::get('admin/menu-items/{menuItem}/edit', [Admin\MenuItemController::class, 'edit'])->name('menu.items.edit');
+    Route::put('admin/menu-items/{menuItem}', [Admin\MenuItemController::class, 'update'])->name('menu.items.update');
+    Route::delete('admin/menu-items/{menuItem}', [Admin\MenuItemController::class, 'destroy'])->name('menu.items.destroy');
+
+    Route::resource('admin/pages', Admin\PageController::class)->names('pages');
+
+    // Route::prefix('insights')->group(function () {
+    //     Route::get('/', [Admin\InsightController::class, 'index']);
+    //     Route::post('/', [Admin\InsightController::class, 'store']);
+    //     Route::get('/{slug}', [Admin\InsightController::class, 'show']);
+    //     Route::put('/{id}', [Admin\InsightController::class, 'update']);
+    //     Route::delete('/{id}', [Admin\InsightController::class, 'destroy']);
+    // });
+
+
+    // Profile Routes
+    Route::get('admin/profile', [Admin\ProfileController::class, 'edit'])->name('admin.profile.edit');
+    Route::patch('admin/profile', [Admin\ProfileController::class, 'update'])->name('admin.profile.update');
+    Route::delete('admin/profile', [Admin\ProfileController::class, 'destroy'])->name('admin.profile.destroy');
+});
+
+require __DIR__.'/auth.php';

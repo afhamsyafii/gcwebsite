@@ -1,0 +1,43 @@
+<x-admin-layout>
+<main id="main" class="main">
+<div class="pagetitle">
+      <h1>Create New Category</h1>
+      
+    </div><!-- End Page Title -->
+
+    <section class="section">
+      <div class="row">
+        <div class="">
+
+          <div class="card">
+            <div class="card-body">
+              <h5 class="card-title">General Form Elementssas</h5>
+
+              <!-- General Form Elements -->
+              <form action="{{ route('categories.store') }}" method="POST" enctype="multipart/form-data">
+                @csrf
+                <div class="row mb-3">
+                  <label for="name" class="col-sm-2 col-form-label">Category's Name</label>
+                  <div class="col-sm-10">
+                    <input type="text" id="name" name="name" class="form-control" required>
+                  </div>
+                </div>
+
+
+
+                <div class="row mb-3">
+                  <div class="col-sm-10">
+                    <button type="submit" class="btn btn-primary">Submit</button>
+                  </div>
+                </div>
+
+              </form><!-- End General Form Elements -->
+
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+    </main><!-- End #main -->
+</x-admin-layout>

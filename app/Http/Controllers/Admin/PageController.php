@@ -1,0 +1,74 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\Page;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+
+class PageController extends Controller
+{
+    public function index()
+    {
+        return view('admin.pages.index', [
+            'pages' => Page::all() // Replace with actual page data retrieval
+        ]);
+    }
+
+    public function create()
+    {
+        return view('admin.pages.create');
+    }
+ 
+    public function store(Request $request)
+    {
+        $request->validate([
+            'page_name' => 'required|string|max:255',
+            'slug' => 'nullable|string|unique:pages,slug',
+            'page_content' => 'nullable|string',
+        ]);
+
+        $slug = $request->slug ?? Str::slug($request->page_name);
+
+        Page::create([
+            'page_name' => $request->page_name,
+            'slug' => $request->slug ?? Str::slug($request->page_name),
+            'page_content' => $request->page_content,
+            'is_active' => $request->boolean('is_active'),
+        ]);
+
+        return redirect()->route('pages.index')->with('success', 'Page created successfully.');
+    }
+
+    public function edit(Page $page)
+    {
+        return view('admin.pages.edit', compact('page'));
+    }
+
+    public function update(Request $request, Page $page)
+    {
+        $request->validate([
+            'page_name' => 'required|string|max:255',
+            'slug' => 'nullable|string|unique:pages,slug,' . $page->id,
+            'page_content' => 'nullable|string',
+        ]);
+
+        $slug = $request->slug ?? Str::slug($request->page_name);
+
+        $page->update([
+            'page_name' => $request->page_name,
+            'slug' => $request->slug ?? Str::slug($request->page_name),
+            'page_content' => $request->page_content,
+            'is_active' => $request->boolean('is_active'),
+        ]);
+
+        return redirect()->route('pages.index')->with('success', 'Page updated successfully.');
+    }
+
+    public function destroy(Page $page)
+    {
+        $page->delete();
+        return redirect()->route('pages.index')->with('success', 'Page deleted successfully.');
+    }
+}
