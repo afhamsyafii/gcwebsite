@@ -75,8 +75,8 @@ Route::middleware(['auth', 'can:admin'])->group(function () {
     Route::delete('admin/contacts/{id}', [Admin\ContactController::class, 'destroy'])->name('admin.contacts.destroy');
 
     Route::get('/notifications', [Admin\NotificationController::class, 'index'])->name('admin.notifications');
-    Route::get('/notifications/read/{id}', [Admin\NotificationController::class, 'markAsRead'])->name('notifications.read');
-    Route::get('/notifications/mark-all-read', [Admin\NotificationController::class, 'markAllRead'])->name('admin.notifications.markAllRead');
+    Route::patch('/notifications/read/{id}', [Admin\NotificationController::class, 'markAsRead'])->name('notifications.read');
+    Route::patch('/notifications/mark-all-read', [Admin\NotificationController::class, 'markAllRead'])->name('admin.notifications.markAllRead');
 
     Route::get('admin/company-setting', [Admin\CompanyDetailController::class, 'index'])->name('company_setting.index');
     Route::post('admin/company-setting', [Admin\CompanyDetailController::class, 'update'])->name('company_setting.update');

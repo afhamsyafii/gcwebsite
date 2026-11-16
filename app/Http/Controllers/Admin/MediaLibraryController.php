@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\MediaLibrary;
+use App\Support\SafeUrls;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -89,8 +90,8 @@ class MediaLibraryController extends Controller
         // Replace file if a new one is uploaded
         if ($request->hasFile('file')) {
             // Delete old file
-            if ($mediaLibrary->url && Storage::disk('public')->exists(str_replace('/storage/', '', $mediaLibrary->url))) {
-                Storage::disk('public')->delete(str_replace('/storage/', '', $mediaLibrary->url));
+            if (SafeUrls::mediaPath($mediaLibrary->url) && Storage::disk('public')->exists(SafeUrls::mediaPath($mediaLibrary->url))) {
+                Storage::disk('public')->delete(SafeUrls::mediaPath($mediaLibrary->url));
             }
 
             $file = $request->file('file');
@@ -120,8 +121,8 @@ class MediaLibraryController extends Controller
     public function destroy(MediaLibrary $mediaLibrary)
     {
         // Delete the physical file
-        if ($mediaLibrary->url && Storage::disk('public')->exists(str_replace('/storage/', '', $mediaLibrary->url))) {
-            Storage::disk('public')->delete(str_replace('/storage/', '', $mediaLibrary->url));
+        if (SafeUrls::mediaPath($mediaLibrary->url) && Storage::disk('public')->exists(SafeUrls::mediaPath($mediaLibrary->url))) {
+            Storage::disk('public')->delete(SafeUrls::mediaPath($mediaLibrary->url));
         }
 
         $mediaLibrary->delete(); // soft delete if SoftDeletes trait is used

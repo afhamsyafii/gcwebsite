@@ -140,15 +140,15 @@
                             <div class="team-img">
                                 <img src="{{ asset('storage/' . $team->file_path) }}" alt="Team Member">
                                 <div class="team-social">
-                                    <a href="{{ $team->employee_linkedln }}"><i class="bi bi-linkedin"></i></a>
-                                    <a href="{{ $team->employee_twitter }}"><i class="bi bi-twitter-x"></i></a>
-                                    <a href="{{ $team->employee_facebook }}"><i class="bi bi-facebook"></i></a>
-                                    <a href="{{ $team->employee_instagram }}"><i class="bi bi-instagram"></i></a>
+                                    <a href="{{ $team->employee_linkedln ?: '#' }}"><i class="bi bi-linkedin"></i></a>
+                                    <a href="{{ $team->employee_twitter ?: '#' }}"><i class="bi bi-twitter-x"></i></a>
+                                    <a href="{{ $team->employee_facebook ?: '#' }}"><i class="bi bi-facebook"></i></a>
+                                    <a href="{{ $team->employee_instagram ?: '#' }}"><i class="bi bi-instagram"></i></a>
                                 </div>
                             </div>
                             <div class="team-info">
-                                <h4>{{ $team->employee_name }}</h4>
-                                <span>{{ $team->employee_designation }}</span>
+                                <h4>{{ $team->employee_name ?: '#' }}</h4>
+                                <span>{{ $team->employee_designation ?: '#' }}</span>
                             </div>
                         </div>
                     @endforeach

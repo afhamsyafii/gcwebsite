@@ -8,8 +8,9 @@ import urllib.request
 root = Path(__file__).resolve().parents[1]
 versions = {
     'tinymce': [json.loads((root / 'public/vendor/tinymce/package.json').read_text())['version']],
-    'echarts': [re.search(r"version\$1 = '([^']+)'", (root / 'public/vendor/echarts/echarts.js').read_text()).group(1)],
 }
+if (root / 'public/vendor/echarts').exists():
+    raise SystemExit('Unexpected ECharts distribution: inventory and audit before shipping.')
 request = urllib.request.Request(
     'https://registry.npmjs.org/-/npm/v1/security/advisories/bulk',
     data=json.dumps(versions).encode(), headers={'Content-Type': 'application/json'},

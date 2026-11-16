@@ -54,7 +54,10 @@ jobs:
         run: npm ci && npm run build
 
       - name: Dependency security checks
-        run: composer audit --locked && npm audit
+        run: |
+          composer audit --locked
+          npm audit
+          python3 scripts/audit-vendored-assets.py
 
       - name: Execute tests
         run: php artisan test

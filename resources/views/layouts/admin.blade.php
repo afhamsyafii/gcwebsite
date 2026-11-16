@@ -91,9 +91,12 @@
 
             <li class="dropdown-header">
               You have {{ $unreadCount }} new notification{{ $unreadCount !== 1 ? 's' : '' }}
-              <a href="{{ route('admin.notifications.markAllRead') }}">
+              <form method="POST" action="{{ route('admin.notifications.markAllRead') }}" class="d-inline">
+                @csrf @method('PATCH')
+                <button type="submit" class="border-0 bg-transparent p-0">
                 <span class="badge rounded-pill bg-primary p-2 ms-2">Mark all as read</span>
-              </a>
+                </button>
+              </form>
             </li>
             <li><hr class="dropdown-divider"></li>
 
@@ -104,7 +107,10 @@
                   <h4 >{{ $note->title }}</h4>
                   <p>{{ $note->message }}</p>
                   <small  >{{ $note->created_at->diffForHumans() }}</small>
-                  <a href="{{ route('notifications.read', $note->id) }}" class="stretched-link"></a>
+                  <form method="POST" action="{{ route('notifications.read', $note->id) }}">
+                    @csrf @method('PATCH')
+                    <button type="submit" class="stretched-link border-0 bg-transparent p-0" aria-label="Read notification"></button>
+                  </form>
                 </div>
               </li>
               <li><hr class="dropdown-divider"></li>
@@ -294,7 +300,6 @@
   <script src="{{ asset('vendor/apexcharts/apexcharts.min.js') }}"></script>
   <script src="{{ asset('vendor/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
   <script src="{{ asset('vendor/chart.js/chart.umd.js') }}"></script>
-  <script src="{{ asset('vendor/echarts/echarts.min.js') }}"></script>
   <script src="{{ asset('vendor/quill/quill.js') }}"></script>
   <script src="{{ asset('vendor/simple-datatables/simple-datatables.js') }}"></script>
   <script src="{{ asset('vendor/tinymce/tinymce.min.js') }}"></script>

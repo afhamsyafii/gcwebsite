@@ -20,6 +20,7 @@ class ProfileUpdateRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'profile_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'extensions:jpg,jpeg,png,gif,webp', 'max:2048'],
             'is_admin' => ['prohibited'],
+            'auth_version' => ['prohibited'],
             'email' => [
                 'required',
                 'string',

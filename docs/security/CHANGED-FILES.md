@@ -1,248 +1,355 @@
-# Changed files
+# Modified-file inventory
 
-Full file inventory for this phase, including the verified TinyMCE distribution update.
+## Review remediation since fb8c1d6
 
-- `.github/workflows/tests.yml`
-- `app/Http/Controllers/Admin/ApplicantDocumentController.php`
-- `app/Http/Controllers/Admin/CareerApplicationController.php`
-- `app/Http/Controllers/Admin/ClientController.php`
-- `app/Http/Controllers/Admin/CompanyDetailController.php`
-- `app/Http/Controllers/Admin/EmployeeController.php`
-- `app/Http/Controllers/Admin/InsightController.php`
-- `app/Http/Controllers/Admin/InstitutionController.php`
-- `app/Http/Controllers/Admin/MediaLibraryController.php`
-- `app/Http/Controllers/Admin/MenuItemController.php`
-- `app/Http/Controllers/Admin/PartnerController.php`
-- `app/Http/Controllers/Admin/ProductController.php`
-- `app/Http/Controllers/Admin/ProfileController.php`
-- `app/Http/Controllers/Admin/ServiceController.php`
-- `app/Http/Controllers/Admin/UserController.php`
-- `app/Http/Controllers/Auth/AuthenticatedSessionController.php`
-- `app/Http/Controllers/Frontend/CareerApplicationController.php`
-- `app/Http/Controllers/Frontend/ContactController.php`
-- `app/Http/Controllers/Frontend/ServiceController.php`
-- `app/Http/Requests/ProfileUpdateRequest.php`
-- `app/Models/Insight.php`
-- `app/Models/Page.php`
-- `app/Models/Service.php`
-- `app/Models/User.php`
-- `app/Providers/AppServiceProvider.php`
-- `app/Rules/SafeLink.php`
-- `app/Support/CmsHtml.php`
-- `app/View/Components/AppLayout.php`
-- `composer.json`
-- `composer.lock`
-- `database/migrations/2026_11_16_000000_add_is_admin_to_users_table.php`
-- `docs/security/CHANGED-FILES.md`
-- `docs/security/PHASE-1.md`
-- `docs/security/vendor-provenance.json`
-- `package-lock.json`
-- `public/.htaccess`
-- `public/vendor/tinymce/CHANGELOG.md`
-- `public/vendor/tinymce/README.md`
-- `public/vendor/tinymce/bower.json`
-- `public/vendor/tinymce/composer.json`
-- `public/vendor/tinymce/icons/default/icons.js`
-- `public/vendor/tinymce/icons/default/icons.min.js`
-- `public/vendor/tinymce/license.md`
-- `public/vendor/tinymce/models/dom/model.js`
-- `public/vendor/tinymce/models/dom/model.min.js`
-- `public/vendor/tinymce/notices.txt`
-- `public/vendor/tinymce/package.json`
-- `public/vendor/tinymce/plugins/accordion/plugin.js`
-- `public/vendor/tinymce/plugins/accordion/plugin.min.js`
-- `public/vendor/tinymce/plugins/advlist/plugin.js`
-- `public/vendor/tinymce/plugins/advlist/plugin.min.js`
-- `public/vendor/tinymce/plugins/anchor/plugin.js`
-- `public/vendor/tinymce/plugins/anchor/plugin.min.js`
-- `public/vendor/tinymce/plugins/autolink/plugin.js`
-- `public/vendor/tinymce/plugins/autolink/plugin.min.js`
-- `public/vendor/tinymce/plugins/autoresize/plugin.js`
-- `public/vendor/tinymce/plugins/autoresize/plugin.min.js`
-- `public/vendor/tinymce/plugins/autosave/plugin.js`
-- `public/vendor/tinymce/plugins/autosave/plugin.min.js`
-- `public/vendor/tinymce/plugins/charmap/plugin.js`
-- `public/vendor/tinymce/plugins/charmap/plugin.min.js`
-- `public/vendor/tinymce/plugins/code/plugin.js`
-- `public/vendor/tinymce/plugins/code/plugin.min.js`
-- `public/vendor/tinymce/plugins/codesample/plugin.js`
-- `public/vendor/tinymce/plugins/codesample/plugin.min.js`
-- `public/vendor/tinymce/plugins/directionality/plugin.js`
-- `public/vendor/tinymce/plugins/directionality/plugin.min.js`
-- `public/vendor/tinymce/plugins/emoticons/js/emojiimages.min.js`
-- `public/vendor/tinymce/plugins/emoticons/js/emojis.min.js`
-- `public/vendor/tinymce/plugins/emoticons/plugin.js`
-- `public/vendor/tinymce/plugins/emoticons/plugin.min.js`
-- `public/vendor/tinymce/plugins/fullscreen/plugin.js`
-- `public/vendor/tinymce/plugins/fullscreen/plugin.min.js`
-- `public/vendor/tinymce/plugins/help/js/i18n/keynav/bg-BG.js`
-- `public/vendor/tinymce/plugins/help/js/i18n/keynav/fr-FR.js`
-- `public/vendor/tinymce/plugins/help/js/i18n/keynav/he-IL.js`
-- `public/vendor/tinymce/plugins/help/js/i18n/keynav/hu-HU.js`
-- `public/vendor/tinymce/plugins/help/js/i18n/keynav/ko-KR.js`
-- `public/vendor/tinymce/plugins/help/js/i18n/keynav/nb-NO.js`
-- `public/vendor/tinymce/plugins/help/js/i18n/keynav/pt-BR.js`
-- `public/vendor/tinymce/plugins/help/js/i18n/keynav/pt-PT.js`
-- `public/vendor/tinymce/plugins/help/js/i18n/keynav/sl-SI.js`
-- `public/vendor/tinymce/plugins/help/js/i18n/keynav/sv-SE.js`
-- `public/vendor/tinymce/plugins/help/js/i18n/keynav/th-TH.js`
-- `public/vendor/tinymce/plugins/help/js/i18n/keynav/zh-CN.js`
-- `public/vendor/tinymce/plugins/help/js/i18n/keynav/zh-TW.js`
-- `public/vendor/tinymce/plugins/help/plugin.js`
-- `public/vendor/tinymce/plugins/help/plugin.min.js`
-- `public/vendor/tinymce/plugins/image/plugin.js`
-- `public/vendor/tinymce/plugins/image/plugin.min.js`
-- `public/vendor/tinymce/plugins/importcss/plugin.js`
-- `public/vendor/tinymce/plugins/importcss/plugin.min.js`
-- `public/vendor/tinymce/plugins/insertdatetime/plugin.js`
-- `public/vendor/tinymce/plugins/insertdatetime/plugin.min.js`
-- `public/vendor/tinymce/plugins/link/plugin.js`
-- `public/vendor/tinymce/plugins/link/plugin.min.js`
-- `public/vendor/tinymce/plugins/lists/plugin.js`
-- `public/vendor/tinymce/plugins/lists/plugin.min.js`
-- `public/vendor/tinymce/plugins/media/plugin.js`
-- `public/vendor/tinymce/plugins/media/plugin.min.js`
-- `public/vendor/tinymce/plugins/nonbreaking/plugin.js`
-- `public/vendor/tinymce/plugins/nonbreaking/plugin.min.js`
-- `public/vendor/tinymce/plugins/pagebreak/plugin.js`
-- `public/vendor/tinymce/plugins/pagebreak/plugin.min.js`
-- `public/vendor/tinymce/plugins/preview/plugin.js`
-- `public/vendor/tinymce/plugins/preview/plugin.min.js`
-- `public/vendor/tinymce/plugins/quickbars/plugin.js`
-- `public/vendor/tinymce/plugins/quickbars/plugin.min.js`
-- `public/vendor/tinymce/plugins/save/plugin.js`
-- `public/vendor/tinymce/plugins/save/plugin.min.js`
-- `public/vendor/tinymce/plugins/searchreplace/plugin.js`
-- `public/vendor/tinymce/plugins/searchreplace/plugin.min.js`
-- `public/vendor/tinymce/plugins/table/plugin.js`
-- `public/vendor/tinymce/plugins/table/plugin.min.js`
-- `public/vendor/tinymce/plugins/visualblocks/plugin.js`
-- `public/vendor/tinymce/plugins/visualblocks/plugin.min.js`
-- `public/vendor/tinymce/plugins/visualchars/plugin.js`
-- `public/vendor/tinymce/plugins/visualchars/plugin.min.js`
-- `public/vendor/tinymce/plugins/wordcount/plugin.js`
-- `public/vendor/tinymce/plugins/wordcount/plugin.min.js`
-- `public/vendor/tinymce/skins/content/dark/content.css`
-- `public/vendor/tinymce/skins/content/dark/content.js`
-- `public/vendor/tinymce/skins/content/dark/content.min.css`
-- `public/vendor/tinymce/skins/content/dark/content.min.ts`
-- `public/vendor/tinymce/skins/content/dark/content.ts`
-- `public/vendor/tinymce/skins/content/default/content.css`
-- `public/vendor/tinymce/skins/content/default/content.js`
-- `public/vendor/tinymce/skins/content/default/content.min.css`
-- `public/vendor/tinymce/skins/content/default/content.min.ts`
-- `public/vendor/tinymce/skins/content/default/content.ts`
-- `public/vendor/tinymce/skins/content/document/content.css`
-- `public/vendor/tinymce/skins/content/document/content.js`
-- `public/vendor/tinymce/skins/content/document/content.min.css`
-- `public/vendor/tinymce/skins/content/document/content.min.ts`
-- `public/vendor/tinymce/skins/content/document/content.ts`
-- `public/vendor/tinymce/skins/content/tinymce-5-dark/content.css`
-- `public/vendor/tinymce/skins/content/tinymce-5-dark/content.js`
-- `public/vendor/tinymce/skins/content/tinymce-5-dark/content.min.css`
-- `public/vendor/tinymce/skins/content/tinymce-5-dark/content.min.ts`
-- `public/vendor/tinymce/skins/content/tinymce-5-dark/content.ts`
-- `public/vendor/tinymce/skins/content/tinymce-5/content.css`
-- `public/vendor/tinymce/skins/content/tinymce-5/content.js`
-- `public/vendor/tinymce/skins/content/tinymce-5/content.min.css`
-- `public/vendor/tinymce/skins/content/tinymce-5/content.min.ts`
-- `public/vendor/tinymce/skins/content/tinymce-5/content.ts`
-- `public/vendor/tinymce/skins/content/writer/content.css`
-- `public/vendor/tinymce/skins/content/writer/content.js`
-- `public/vendor/tinymce/skins/content/writer/content.min.css`
-- `public/vendor/tinymce/skins/content/writer/content.min.ts`
-- `public/vendor/tinymce/skins/content/writer/content.ts`
-- `public/vendor/tinymce/skins/ui/oxide-dark/content.css`
-- `public/vendor/tinymce/skins/ui/oxide-dark/content.inline.css`
-- `public/vendor/tinymce/skins/ui/oxide-dark/content.inline.js`
-- `public/vendor/tinymce/skins/ui/oxide-dark/content.inline.min.css`
-- `public/vendor/tinymce/skins/ui/oxide-dark/content.inline.min.ts`
-- `public/vendor/tinymce/skins/ui/oxide-dark/content.inline.ts`
-- `public/vendor/tinymce/skins/ui/oxide-dark/content.js`
-- `public/vendor/tinymce/skins/ui/oxide-dark/content.min.css`
-- `public/vendor/tinymce/skins/ui/oxide-dark/content.min.ts`
-- `public/vendor/tinymce/skins/ui/oxide-dark/content.ts`
-- `public/vendor/tinymce/skins/ui/oxide-dark/skin.css`
-- `public/vendor/tinymce/skins/ui/oxide-dark/skin.js`
-- `public/vendor/tinymce/skins/ui/oxide-dark/skin.min.css`
-- `public/vendor/tinymce/skins/ui/oxide-dark/skin.min.ts`
-- `public/vendor/tinymce/skins/ui/oxide-dark/skin.shadowdom.js`
-- `public/vendor/tinymce/skins/ui/oxide-dark/skin.shadowdom.min.ts`
-- `public/vendor/tinymce/skins/ui/oxide-dark/skin.shadowdom.ts`
-- `public/vendor/tinymce/skins/ui/oxide-dark/skin.ts`
-- `public/vendor/tinymce/skins/ui/oxide/content.css`
-- `public/vendor/tinymce/skins/ui/oxide/content.inline.css`
-- `public/vendor/tinymce/skins/ui/oxide/content.inline.js`
-- `public/vendor/tinymce/skins/ui/oxide/content.inline.min.css`
-- `public/vendor/tinymce/skins/ui/oxide/content.inline.min.ts`
-- `public/vendor/tinymce/skins/ui/oxide/content.inline.ts`
-- `public/vendor/tinymce/skins/ui/oxide/content.js`
-- `public/vendor/tinymce/skins/ui/oxide/content.min.css`
-- `public/vendor/tinymce/skins/ui/oxide/content.min.ts`
-- `public/vendor/tinymce/skins/ui/oxide/content.ts`
-- `public/vendor/tinymce/skins/ui/oxide/skin.css`
-- `public/vendor/tinymce/skins/ui/oxide/skin.js`
-- `public/vendor/tinymce/skins/ui/oxide/skin.min.css`
-- `public/vendor/tinymce/skins/ui/oxide/skin.min.ts`
-- `public/vendor/tinymce/skins/ui/oxide/skin.shadowdom.js`
-- `public/vendor/tinymce/skins/ui/oxide/skin.shadowdom.min.ts`
-- `public/vendor/tinymce/skins/ui/oxide/skin.shadowdom.ts`
-- `public/vendor/tinymce/skins/ui/oxide/skin.ts`
-- `public/vendor/tinymce/skins/ui/tinymce-5-dark/content.css`
-- `public/vendor/tinymce/skins/ui/tinymce-5-dark/content.inline.css`
-- `public/vendor/tinymce/skins/ui/tinymce-5-dark/content.inline.js`
-- `public/vendor/tinymce/skins/ui/tinymce-5-dark/content.inline.min.css`
-- `public/vendor/tinymce/skins/ui/tinymce-5-dark/content.inline.min.ts`
-- `public/vendor/tinymce/skins/ui/tinymce-5-dark/content.inline.ts`
-- `public/vendor/tinymce/skins/ui/tinymce-5-dark/content.js`
-- `public/vendor/tinymce/skins/ui/tinymce-5-dark/content.min.css`
-- `public/vendor/tinymce/skins/ui/tinymce-5-dark/content.min.ts`
-- `public/vendor/tinymce/skins/ui/tinymce-5-dark/content.ts`
-- `public/vendor/tinymce/skins/ui/tinymce-5-dark/skin.css`
-- `public/vendor/tinymce/skins/ui/tinymce-5-dark/skin.js`
-- `public/vendor/tinymce/skins/ui/tinymce-5-dark/skin.min.css`
-- `public/vendor/tinymce/skins/ui/tinymce-5-dark/skin.min.ts`
-- `public/vendor/tinymce/skins/ui/tinymce-5-dark/skin.shadowdom.js`
-- `public/vendor/tinymce/skins/ui/tinymce-5-dark/skin.shadowdom.min.ts`
-- `public/vendor/tinymce/skins/ui/tinymce-5-dark/skin.shadowdom.ts`
-- `public/vendor/tinymce/skins/ui/tinymce-5-dark/skin.ts`
-- `public/vendor/tinymce/skins/ui/tinymce-5/content.css`
-- `public/vendor/tinymce/skins/ui/tinymce-5/content.inline.css`
-- `public/vendor/tinymce/skins/ui/tinymce-5/content.inline.js`
-- `public/vendor/tinymce/skins/ui/tinymce-5/content.inline.min.css`
-- `public/vendor/tinymce/skins/ui/tinymce-5/content.inline.min.ts`
-- `public/vendor/tinymce/skins/ui/tinymce-5/content.inline.ts`
-- `public/vendor/tinymce/skins/ui/tinymce-5/content.js`
-- `public/vendor/tinymce/skins/ui/tinymce-5/content.min.css`
-- `public/vendor/tinymce/skins/ui/tinymce-5/content.min.ts`
-- `public/vendor/tinymce/skins/ui/tinymce-5/content.ts`
-- `public/vendor/tinymce/skins/ui/tinymce-5/skin.css`
-- `public/vendor/tinymce/skins/ui/tinymce-5/skin.js`
-- `public/vendor/tinymce/skins/ui/tinymce-5/skin.min.css`
-- `public/vendor/tinymce/skins/ui/tinymce-5/skin.min.ts`
-- `public/vendor/tinymce/skins/ui/tinymce-5/skin.shadowdom.js`
-- `public/vendor/tinymce/skins/ui/tinymce-5/skin.shadowdom.min.ts`
-- `public/vendor/tinymce/skins/ui/tinymce-5/skin.shadowdom.ts`
-- `public/vendor/tinymce/skins/ui/tinymce-5/skin.ts`
-- `public/vendor/tinymce/themes/silver/theme.js`
-- `public/vendor/tinymce/themes/silver/theme.min.js`
-- `public/vendor/tinymce/tinymce.d.ts`
-- `public/vendor/tinymce/tinymce.js`
-- `public/vendor/tinymce/tinymce.min.js`
-- `resources/js/admin.js`
-- `resources/views/admin/applications/edit.blade.php`
-- `resources/views/admin/applications/show.blade.php`
-- `resources/views/admin/insights/create.blade.php`
-- `resources/views/admin/insights/edit.blade.php`
-- `resources/views/admin/profile/edit.blade.php`
-- `resources/views/frontend/home.blade.php`
-- `resources/views/profile/edit.blade.php`
-- `routes/auth.php`
-- `routes/console.php`
-- `routes/web.php`
-- `scripts/audit-vendored-assets.py`
-- `scripts/smoke-editor.py`
-- `tests/Feature/Auth/AuthenticationTest.php`
-- `tests/Feature/Auth/RegistrationTest.php`
-- `tests/Feature/ExampleTest.php`
-- `tests/Feature/Security/CriticalHardeningTest.php`
+- `M  .github/workflows/tests.yml`
+- `M  app/Http/Controllers/Admin/CareerApplicationController.php`
+- `M  app/Http/Controllers/Admin/CompanyDetailController.php`
+- `M  app/Http/Controllers/Admin/MediaLibraryController.php`
+- `M  app/Http/Controllers/Admin/ProductController.php`
+- `M  app/Http/Controllers/Admin/UserController.php`
+- `M  app/Http/Controllers/Auth/PasswordController.php`
+- `A  app/Http/Middleware/VerifyAuthVersion.php`
+- `M  app/Http/Requests/ProfileUpdateRequest.php`
+- `M  app/Models/CompanyDetails.php`
+- `M  app/Models/Employee.php`
+- `M  app/Models/MediaLibrary.php`
+- `M  app/Models/MenuItem.php`
+- `M  app/Models/Notification.php`
+- `M  app/Models/Product.php`
+- `M  app/Models/User.php`
+- `M  app/Providers/AppServiceProvider.php`
+- `A  app/Rules/MapEmbed.php`
+- `M  app/Rules/SafeLink.php`
+- `A  app/Services/ApplicantDocuments.php`
+- `A  app/Support/SafeUrls.php`
+- `M  bootstrap/app.php`
+- `A  database/migrations/2026_11_16_000001_add_auth_version_and_document_cleanup.php`
+- `M  docs/security/PHASE-1.md`
+- `A  docs/security/REVIEW-REMEDIATION.md`
+- `D  public/vendor/echarts/echarts.common.js`
+- `D  public/vendor/echarts/echarts.common.js.map`
+- `D  public/vendor/echarts/echarts.common.min.js`
+- `D  public/vendor/echarts/echarts.esm.js`
+- `D  public/vendor/echarts/echarts.esm.js.map`
+- `D  public/vendor/echarts/echarts.esm.min.js`
+- `D  public/vendor/echarts/echarts.esm.min.mjs`
+- `D  public/vendor/echarts/echarts.esm.mjs`
+- `D  public/vendor/echarts/echarts.esm.mjs.map`
+- `D  public/vendor/echarts/echarts.js`
+- `D  public/vendor/echarts/echarts.js.map`
+- `D  public/vendor/echarts/echarts.min.js`
+- `D  public/vendor/echarts/echarts.simple.js`
+- `D  public/vendor/echarts/echarts.simple.js.map`
+- `D  public/vendor/echarts/echarts.simple.min.js`
+- `D  public/vendor/echarts/extension/bmap.js`
+- `D  public/vendor/echarts/extension/bmap.js.map`
+- `D  public/vendor/echarts/extension/bmap.min.js`
+- `D  public/vendor/echarts/extension/dataTool.js`
+- `D  public/vendor/echarts/extension/dataTool.js.map`
+- `D  public/vendor/echarts/extension/dataTool.min.js`
+- `D  public/vendor/echarts/package.json`
+- `M  resources/js/admin.js`
+- `A  resources/views/admin/notifications/index.blade.php`
+- `M  resources/views/components/front-layout.blade.php`
+- `M  resources/views/frontend/about.blade.php`
+- `M  resources/views/frontend/contact.blade.php`
+- `M  resources/views/frontend/home.blade.php`
+- `M  resources/views/frontend/product.blade.php`
+- `M  resources/views/layouts/admin.blade.php`
+- `M  routes/console.php`
+- `M  routes/web.php`
+- `M  scripts/audit-vendored-assets.py`
+- `A  tests/Feature/Security/ReviewRemediationTest.php`
+- `M  tests/TestCase.php`
+
+## Cumulative PR changes from main baseline
+
+- `M  .github/workflows/tests.yml`
+- `A  app/Http/Controllers/Admin/ApplicantDocumentController.php`
+- `M  app/Http/Controllers/Admin/CareerApplicationController.php`
+- `M  app/Http/Controllers/Admin/ClientController.php`
+- `M  app/Http/Controllers/Admin/CompanyDetailController.php`
+- `M  app/Http/Controllers/Admin/EmployeeController.php`
+- `M  app/Http/Controllers/Admin/InsightController.php`
+- `M  app/Http/Controllers/Admin/InstitutionController.php`
+- `M  app/Http/Controllers/Admin/MediaLibraryController.php`
+- `M  app/Http/Controllers/Admin/MenuItemController.php`
+- `M  app/Http/Controllers/Admin/PartnerController.php`
+- `M  app/Http/Controllers/Admin/ProductController.php`
+- `M  app/Http/Controllers/Admin/ProfileController.php`
+- `M  app/Http/Controllers/Admin/ServiceController.php`
+- `M  app/Http/Controllers/Admin/UserController.php`
+- `M  app/Http/Controllers/Auth/AuthenticatedSessionController.php`
+- `M  app/Http/Controllers/Auth/PasswordController.php`
+- `M  app/Http/Controllers/Frontend/CareerApplicationController.php`
+- `M  app/Http/Controllers/Frontend/ContactController.php`
+- `M  app/Http/Controllers/Frontend/ServiceController.php`
+- `A  app/Http/Middleware/VerifyAuthVersion.php`
+- `M  app/Http/Requests/ProfileUpdateRequest.php`
+- `M  app/Models/CompanyDetails.php`
+- `M  app/Models/Employee.php`
+- `M  app/Models/Insight.php`
+- `M  app/Models/MediaLibrary.php`
+- `M  app/Models/MenuItem.php`
+- `M  app/Models/Notification.php`
+- `M  app/Models/Page.php`
+- `M  app/Models/Product.php`
+- `M  app/Models/Service.php`
+- `M  app/Models/User.php`
+- `M  app/Providers/AppServiceProvider.php`
+- `A  app/Rules/MapEmbed.php`
+- `A  app/Rules/SafeLink.php`
+- `A  app/Services/ApplicantDocuments.php`
+- `A  app/Support/CmsHtml.php`
+- `A  app/Support/SafeUrls.php`
+- `A  app/View/Components/AppLayout.php`
+- `M  bootstrap/app.php`
+- `M  composer.json`
+- `M  composer.lock`
+- `A  database/migrations/2026_11_16_000000_add_is_admin_to_users_table.php`
+- `A  database/migrations/2026_11_16_000001_add_auth_version_and_document_cleanup.php`
+- `A  docs/security/CHANGED-FILES.md`
+- `A  docs/security/PHASE-1.md`
+- `A  docs/security/REVIEW-REMEDIATION.md`
+- `A  docs/security/vendor-provenance.json`
+- `M  package-lock.json`
+- `M  public/.htaccess`
+- `D  public/vendor/echarts/echarts.common.js`
+- `D  public/vendor/echarts/echarts.common.js.map`
+- `D  public/vendor/echarts/echarts.common.min.js`
+- `D  public/vendor/echarts/echarts.esm.js`
+- `D  public/vendor/echarts/echarts.esm.js.map`
+- `D  public/vendor/echarts/echarts.esm.min.js`
+- `D  public/vendor/echarts/echarts.esm.min.mjs`
+- `D  public/vendor/echarts/echarts.esm.mjs`
+- `D  public/vendor/echarts/echarts.esm.mjs.map`
+- `D  public/vendor/echarts/echarts.js`
+- `D  public/vendor/echarts/echarts.js.map`
+- `D  public/vendor/echarts/echarts.min.js`
+- `D  public/vendor/echarts/echarts.simple.js`
+- `D  public/vendor/echarts/echarts.simple.js.map`
+- `D  public/vendor/echarts/echarts.simple.min.js`
+- `D  public/vendor/echarts/extension/bmap.js`
+- `D  public/vendor/echarts/extension/bmap.js.map`
+- `D  public/vendor/echarts/extension/bmap.min.js`
+- `D  public/vendor/echarts/extension/dataTool.js`
+- `D  public/vendor/echarts/extension/dataTool.js.map`
+- `D  public/vendor/echarts/extension/dataTool.min.js`
+- `D  public/vendor/echarts/package.json`
+- `M  public/vendor/tinymce/CHANGELOG.md`
+- `M  public/vendor/tinymce/README.md`
+- `M  public/vendor/tinymce/bower.json`
+- `M  public/vendor/tinymce/composer.json`
+- `M  public/vendor/tinymce/icons/default/icons.js`
+- `M  public/vendor/tinymce/icons/default/icons.min.js`
+- `M  public/vendor/tinymce/license.md`
+- `M  public/vendor/tinymce/models/dom/model.js`
+- `M  public/vendor/tinymce/models/dom/model.min.js`
+- `A  public/vendor/tinymce/notices.txt`
+- `M  public/vendor/tinymce/package.json`
+- `M  public/vendor/tinymce/plugins/accordion/plugin.js`
+- `M  public/vendor/tinymce/plugins/accordion/plugin.min.js`
+- `M  public/vendor/tinymce/plugins/advlist/plugin.js`
+- `M  public/vendor/tinymce/plugins/advlist/plugin.min.js`
+- `M  public/vendor/tinymce/plugins/anchor/plugin.js`
+- `M  public/vendor/tinymce/plugins/anchor/plugin.min.js`
+- `M  public/vendor/tinymce/plugins/autolink/plugin.js`
+- `M  public/vendor/tinymce/plugins/autolink/plugin.min.js`
+- `M  public/vendor/tinymce/plugins/autoresize/plugin.js`
+- `M  public/vendor/tinymce/plugins/autoresize/plugin.min.js`
+- `M  public/vendor/tinymce/plugins/autosave/plugin.js`
+- `M  public/vendor/tinymce/plugins/autosave/plugin.min.js`
+- `M  public/vendor/tinymce/plugins/charmap/plugin.js`
+- `M  public/vendor/tinymce/plugins/charmap/plugin.min.js`
+- `M  public/vendor/tinymce/plugins/code/plugin.js`
+- `M  public/vendor/tinymce/plugins/code/plugin.min.js`
+- `M  public/vendor/tinymce/plugins/codesample/plugin.js`
+- `M  public/vendor/tinymce/plugins/codesample/plugin.min.js`
+- `M  public/vendor/tinymce/plugins/directionality/plugin.js`
+- `M  public/vendor/tinymce/plugins/directionality/plugin.min.js`
+- `M  public/vendor/tinymce/plugins/emoticons/js/emojiimages.min.js`
+- `M  public/vendor/tinymce/plugins/emoticons/js/emojis.min.js`
+- `M  public/vendor/tinymce/plugins/emoticons/plugin.js`
+- `M  public/vendor/tinymce/plugins/emoticons/plugin.min.js`
+- `M  public/vendor/tinymce/plugins/fullscreen/plugin.js`
+- `M  public/vendor/tinymce/plugins/fullscreen/plugin.min.js`
+- `A  public/vendor/tinymce/plugins/help/js/i18n/keynav/bg-BG.js`
+- `A  public/vendor/tinymce/plugins/help/js/i18n/keynav/fr-FR.js`
+- `A  public/vendor/tinymce/plugins/help/js/i18n/keynav/he-IL.js`
+- `A  public/vendor/tinymce/plugins/help/js/i18n/keynav/hu-HU.js`
+- `A  public/vendor/tinymce/plugins/help/js/i18n/keynav/ko-KR.js`
+- `A  public/vendor/tinymce/plugins/help/js/i18n/keynav/nb-NO.js`
+- `A  public/vendor/tinymce/plugins/help/js/i18n/keynav/pt-BR.js`
+- `A  public/vendor/tinymce/plugins/help/js/i18n/keynav/pt-PT.js`
+- `A  public/vendor/tinymce/plugins/help/js/i18n/keynav/sl-SI.js`
+- `A  public/vendor/tinymce/plugins/help/js/i18n/keynav/sv-SE.js`
+- `A  public/vendor/tinymce/plugins/help/js/i18n/keynav/th-TH.js`
+- `A  public/vendor/tinymce/plugins/help/js/i18n/keynav/zh-CN.js`
+- `A  public/vendor/tinymce/plugins/help/js/i18n/keynav/zh-TW.js`
+- `M  public/vendor/tinymce/plugins/help/plugin.js`
+- `M  public/vendor/tinymce/plugins/help/plugin.min.js`
+- `M  public/vendor/tinymce/plugins/image/plugin.js`
+- `M  public/vendor/tinymce/plugins/image/plugin.min.js`
+- `M  public/vendor/tinymce/plugins/importcss/plugin.js`
+- `M  public/vendor/tinymce/plugins/importcss/plugin.min.js`
+- `M  public/vendor/tinymce/plugins/insertdatetime/plugin.js`
+- `M  public/vendor/tinymce/plugins/insertdatetime/plugin.min.js`
+- `M  public/vendor/tinymce/plugins/link/plugin.js`
+- `M  public/vendor/tinymce/plugins/link/plugin.min.js`
+- `M  public/vendor/tinymce/plugins/lists/plugin.js`
+- `M  public/vendor/tinymce/plugins/lists/plugin.min.js`
+- `M  public/vendor/tinymce/plugins/media/plugin.js`
+- `M  public/vendor/tinymce/plugins/media/plugin.min.js`
+- `M  public/vendor/tinymce/plugins/nonbreaking/plugin.js`
+- `M  public/vendor/tinymce/plugins/nonbreaking/plugin.min.js`
+- `M  public/vendor/tinymce/plugins/pagebreak/plugin.js`
+- `M  public/vendor/tinymce/plugins/pagebreak/plugin.min.js`
+- `M  public/vendor/tinymce/plugins/preview/plugin.js`
+- `M  public/vendor/tinymce/plugins/preview/plugin.min.js`
+- `M  public/vendor/tinymce/plugins/quickbars/plugin.js`
+- `M  public/vendor/tinymce/plugins/quickbars/plugin.min.js`
+- `M  public/vendor/tinymce/plugins/save/plugin.js`
+- `M  public/vendor/tinymce/plugins/save/plugin.min.js`
+- `M  public/vendor/tinymce/plugins/searchreplace/plugin.js`
+- `M  public/vendor/tinymce/plugins/searchreplace/plugin.min.js`
+- `M  public/vendor/tinymce/plugins/table/plugin.js`
+- `M  public/vendor/tinymce/plugins/table/plugin.min.js`
+- `M  public/vendor/tinymce/plugins/visualblocks/plugin.js`
+- `M  public/vendor/tinymce/plugins/visualblocks/plugin.min.js`
+- `M  public/vendor/tinymce/plugins/visualchars/plugin.js`
+- `M  public/vendor/tinymce/plugins/visualchars/plugin.min.js`
+- `M  public/vendor/tinymce/plugins/wordcount/plugin.js`
+- `M  public/vendor/tinymce/plugins/wordcount/plugin.min.js`
+- `M  public/vendor/tinymce/skins/content/dark/content.css`
+- `M  public/vendor/tinymce/skins/content/dark/content.js`
+- `M  public/vendor/tinymce/skins/content/dark/content.min.css`
+- `A  public/vendor/tinymce/skins/content/dark/content.min.ts`
+- `A  public/vendor/tinymce/skins/content/dark/content.ts`
+- `M  public/vendor/tinymce/skins/content/default/content.css`
+- `M  public/vendor/tinymce/skins/content/default/content.js`
+- `M  public/vendor/tinymce/skins/content/default/content.min.css`
+- `A  public/vendor/tinymce/skins/content/default/content.min.ts`
+- `A  public/vendor/tinymce/skins/content/default/content.ts`
+- `M  public/vendor/tinymce/skins/content/document/content.css`
+- `M  public/vendor/tinymce/skins/content/document/content.js`
+- `M  public/vendor/tinymce/skins/content/document/content.min.css`
+- `A  public/vendor/tinymce/skins/content/document/content.min.ts`
+- `A  public/vendor/tinymce/skins/content/document/content.ts`
+- `M  public/vendor/tinymce/skins/content/tinymce-5-dark/content.css`
+- `M  public/vendor/tinymce/skins/content/tinymce-5-dark/content.js`
+- `M  public/vendor/tinymce/skins/content/tinymce-5-dark/content.min.css`
+- `A  public/vendor/tinymce/skins/content/tinymce-5-dark/content.min.ts`
+- `A  public/vendor/tinymce/skins/content/tinymce-5-dark/content.ts`
+- `M  public/vendor/tinymce/skins/content/tinymce-5/content.css`
+- `M  public/vendor/tinymce/skins/content/tinymce-5/content.js`
+- `M  public/vendor/tinymce/skins/content/tinymce-5/content.min.css`
+- `A  public/vendor/tinymce/skins/content/tinymce-5/content.min.ts`
+- `A  public/vendor/tinymce/skins/content/tinymce-5/content.ts`
+- `M  public/vendor/tinymce/skins/content/writer/content.css`
+- `M  public/vendor/tinymce/skins/content/writer/content.js`
+- `M  public/vendor/tinymce/skins/content/writer/content.min.css`
+- `A  public/vendor/tinymce/skins/content/writer/content.min.ts`
+- `A  public/vendor/tinymce/skins/content/writer/content.ts`
+- `M  public/vendor/tinymce/skins/ui/oxide-dark/content.css`
+- `M  public/vendor/tinymce/skins/ui/oxide-dark/content.inline.css`
+- `M  public/vendor/tinymce/skins/ui/oxide-dark/content.inline.js`
+- `M  public/vendor/tinymce/skins/ui/oxide-dark/content.inline.min.css`
+- `A  public/vendor/tinymce/skins/ui/oxide-dark/content.inline.min.ts`
+- `A  public/vendor/tinymce/skins/ui/oxide-dark/content.inline.ts`
+- `M  public/vendor/tinymce/skins/ui/oxide-dark/content.js`
+- `M  public/vendor/tinymce/skins/ui/oxide-dark/content.min.css`
+- `A  public/vendor/tinymce/skins/ui/oxide-dark/content.min.ts`
+- `A  public/vendor/tinymce/skins/ui/oxide-dark/content.ts`
+- `M  public/vendor/tinymce/skins/ui/oxide-dark/skin.css`
+- `M  public/vendor/tinymce/skins/ui/oxide-dark/skin.js`
+- `M  public/vendor/tinymce/skins/ui/oxide-dark/skin.min.css`
+- `A  public/vendor/tinymce/skins/ui/oxide-dark/skin.min.ts`
+- `M  public/vendor/tinymce/skins/ui/oxide-dark/skin.shadowdom.js`
+- `A  public/vendor/tinymce/skins/ui/oxide-dark/skin.shadowdom.min.ts`
+- `A  public/vendor/tinymce/skins/ui/oxide-dark/skin.shadowdom.ts`
+- `A  public/vendor/tinymce/skins/ui/oxide-dark/skin.ts`
+- `M  public/vendor/tinymce/skins/ui/oxide/content.css`
+- `M  public/vendor/tinymce/skins/ui/oxide/content.inline.css`
+- `M  public/vendor/tinymce/skins/ui/oxide/content.inline.js`
+- `M  public/vendor/tinymce/skins/ui/oxide/content.inline.min.css`
+- `A  public/vendor/tinymce/skins/ui/oxide/content.inline.min.ts`
+- `A  public/vendor/tinymce/skins/ui/oxide/content.inline.ts`
+- `M  public/vendor/tinymce/skins/ui/oxide/content.js`
+- `M  public/vendor/tinymce/skins/ui/oxide/content.min.css`
+- `A  public/vendor/tinymce/skins/ui/oxide/content.min.ts`
+- `A  public/vendor/tinymce/skins/ui/oxide/content.ts`
+- `M  public/vendor/tinymce/skins/ui/oxide/skin.css`
+- `M  public/vendor/tinymce/skins/ui/oxide/skin.js`
+- `M  public/vendor/tinymce/skins/ui/oxide/skin.min.css`
+- `A  public/vendor/tinymce/skins/ui/oxide/skin.min.ts`
+- `M  public/vendor/tinymce/skins/ui/oxide/skin.shadowdom.js`
+- `A  public/vendor/tinymce/skins/ui/oxide/skin.shadowdom.min.ts`
+- `A  public/vendor/tinymce/skins/ui/oxide/skin.shadowdom.ts`
+- `A  public/vendor/tinymce/skins/ui/oxide/skin.ts`
+- `M  public/vendor/tinymce/skins/ui/tinymce-5-dark/content.css`
+- `M  public/vendor/tinymce/skins/ui/tinymce-5-dark/content.inline.css`
+- `M  public/vendor/tinymce/skins/ui/tinymce-5-dark/content.inline.js`
+- `M  public/vendor/tinymce/skins/ui/tinymce-5-dark/content.inline.min.css`
+- `A  public/vendor/tinymce/skins/ui/tinymce-5-dark/content.inline.min.ts`
+- `A  public/vendor/tinymce/skins/ui/tinymce-5-dark/content.inline.ts`
+- `M  public/vendor/tinymce/skins/ui/tinymce-5-dark/content.js`
+- `M  public/vendor/tinymce/skins/ui/tinymce-5-dark/content.min.css`
+- `A  public/vendor/tinymce/skins/ui/tinymce-5-dark/content.min.ts`
+- `A  public/vendor/tinymce/skins/ui/tinymce-5-dark/content.ts`
+- `M  public/vendor/tinymce/skins/ui/tinymce-5-dark/skin.css`
+- `M  public/vendor/tinymce/skins/ui/tinymce-5-dark/skin.js`
+- `M  public/vendor/tinymce/skins/ui/tinymce-5-dark/skin.min.css`
+- `A  public/vendor/tinymce/skins/ui/tinymce-5-dark/skin.min.ts`
+- `M  public/vendor/tinymce/skins/ui/tinymce-5-dark/skin.shadowdom.js`
+- `A  public/vendor/tinymce/skins/ui/tinymce-5-dark/skin.shadowdom.min.ts`
+- `A  public/vendor/tinymce/skins/ui/tinymce-5-dark/skin.shadowdom.ts`
+- `A  public/vendor/tinymce/skins/ui/tinymce-5-dark/skin.ts`
+- `M  public/vendor/tinymce/skins/ui/tinymce-5/content.css`
+- `M  public/vendor/tinymce/skins/ui/tinymce-5/content.inline.css`
+- `M  public/vendor/tinymce/skins/ui/tinymce-5/content.inline.js`
+- `M  public/vendor/tinymce/skins/ui/tinymce-5/content.inline.min.css`
+- `A  public/vendor/tinymce/skins/ui/tinymce-5/content.inline.min.ts`
+- `A  public/vendor/tinymce/skins/ui/tinymce-5/content.inline.ts`
+- `M  public/vendor/tinymce/skins/ui/tinymce-5/content.js`
+- `M  public/vendor/tinymce/skins/ui/tinymce-5/content.min.css`
+- `A  public/vendor/tinymce/skins/ui/tinymce-5/content.min.ts`
+- `A  public/vendor/tinymce/skins/ui/tinymce-5/content.ts`
+- `M  public/vendor/tinymce/skins/ui/tinymce-5/skin.css`
+- `M  public/vendor/tinymce/skins/ui/tinymce-5/skin.js`
+- `M  public/vendor/tinymce/skins/ui/tinymce-5/skin.min.css`
+- `A  public/vendor/tinymce/skins/ui/tinymce-5/skin.min.ts`
+- `M  public/vendor/tinymce/skins/ui/tinymce-5/skin.shadowdom.js`
+- `A  public/vendor/tinymce/skins/ui/tinymce-5/skin.shadowdom.min.ts`
+- `A  public/vendor/tinymce/skins/ui/tinymce-5/skin.shadowdom.ts`
+- `A  public/vendor/tinymce/skins/ui/tinymce-5/skin.ts`
+- `M  public/vendor/tinymce/themes/silver/theme.js`
+- `M  public/vendor/tinymce/themes/silver/theme.min.js`
+- `M  public/vendor/tinymce/tinymce.d.ts`
+- `M  public/vendor/tinymce/tinymce.js`
+- `M  public/vendor/tinymce/tinymce.min.js`
+- `M  resources/js/admin.js`
+- `M  resources/views/admin/applications/edit.blade.php`
+- `M  resources/views/admin/applications/show.blade.php`
+- `M  resources/views/admin/insights/create.blade.php`
+- `M  resources/views/admin/insights/edit.blade.php`
+- `A  resources/views/admin/notifications/index.blade.php`
+- `M  resources/views/admin/profile/edit.blade.php`
+- `M  resources/views/components/front-layout.blade.php`
+- `M  resources/views/frontend/about.blade.php`
+- `M  resources/views/frontend/contact.blade.php`
+- `M  resources/views/frontend/home.blade.php`
+- `M  resources/views/frontend/product.blade.php`
+- `M  resources/views/layouts/admin.blade.php`
+- `A  resources/views/profile/edit.blade.php`
+- `M  routes/auth.php`
+- `M  routes/console.php`
+- `M  routes/web.php`
+- `A  scripts/audit-vendored-assets.py`
+- `A  scripts/smoke-editor.py`
+- `M  tests/Feature/Auth/AuthenticationTest.php`
+- `M  tests/Feature/Auth/RegistrationTest.php`
+- `M  tests/Feature/ExampleTest.php`
+- `A  tests/Feature/Security/CriticalHardeningTest.php`
+- `A  tests/Feature/Security/ReviewRemediationTest.php`
+- `M  tests/TestCase.php`
