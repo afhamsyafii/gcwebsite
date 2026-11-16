@@ -13,10 +13,11 @@
       <div class="card">
         <div class="card-body">
           <h5 class="card-title">Users</h5>
+          @can('users.create')
           <button class="btn btn-primary mb-4" data-bs-toggle="modal" data-bs-target="#createUserModal">
             <i class="bi bi-plus me-1"></i> Create new
           </button>
-
+          @endcan
 
           <!-- Table with stripped rows -->
           <section class="section profile">
@@ -31,17 +32,21 @@
                   <h2>{{ $user->name }}</h2>
                   <h3>{{ $user->email }}</h3>
                   <div class="d-flex justify-content-center align-items-center gap-2">
+                    @can('update',$user)
                     <button 
                       class="btn btn-info btn-sm edit-btn" 
                       data-id="{{ $user->id }}" 
                       data-url="/admin/users/{{ $user->id }}/edit">
                       <i class="bi bi-pencil-square"></i>
                     </button>
+                    @endcan
+                    @can('delete',$user)
                     <form action="/admin/users/{{ $user->id }}" method="POST" onsubmit="return confirm('Are you sure you want to delete this content?');">
                     @csrf
                     @method('DELETE')
                       <button type="submit" class="btn btn-danger btn-sm"><i class="bi bi-trash3"></i></button>
                     </form>
+                    @endcan
                   </div>
                 </div>
               </div>

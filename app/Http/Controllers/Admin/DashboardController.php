@@ -3,15 +3,15 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
 use App\Models\CareerApplication;
-use App\Models\News;
-use App\Models\Insight;
 use App\Models\Contact;
+use App\Models\Insight;
+use App\Models\News;
 use App\Models\Visitor;
-use Illuminate\Support\Facades\Auth;
 use Carbon\Carbon;
-
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 
 class DashboardController extends Controller
 {
@@ -22,12 +22,10 @@ class DashboardController extends Controller
     {
         $user = Auth::user();
 
-        
-
         // === News & Blog/Event Counts ===
         $totalInsight = Insight::count();
-        $blogCount = Insight::whereHas('category', fn($q) => $q->where('name', 'blog'))->count();
-        $eventCount = Insight::whereHas('category', fn($q) => $q->where('name', 'event'))->count();
+        $blogCount = Insight::whereHas('category', fn ($q) => $q->where('name', 'blog'))->count();
+        $eventCount = Insight::whereHas('category', fn ($q) => $q->where('name', 'event'))->count();
 
         // === Application Statistics ===
         $filter = $request->get('filter', 'all');
@@ -68,28 +66,27 @@ class DashboardController extends Controller
             $applicationsChange = $applicationsCount > 0 ? 100 : 0;
         }
 
-        $careerApplication = CareerApplication::latest()->take(5)->get();
+        $careerApplication = Gate::allows('applications.view') ? CareerApplication::latest()->take(5)->get() : collect();
 
-        $latestInsights = Insight::latest()->take(5)->get();
+        $latestInsights = Gate::allows('insights.update') ? Insight::latest()->take(5)->get() : Insight::where('status', 'published')->latest()->take(5)->get();
 
-        $mailReceived = Contact::latest()->take(5)->get();
+        $mailReceived = Gate::allows('contacts.view') ? Contact::latest()->take(5)->get() : collect();
 
         $todayCount = Visitor::whereDate('visited_at', Carbon::today())->count();
         $monthCount = Visitor::whereMonth('visited_at', Carbon::now()->month)->count();
         $yearCount = Visitor::whereYear('visited_at', Carbon::now()->year)->count();
         $totalCount = Visitor::count();
 
-        $visitors = Visitor::orderBy('visited_at', 'desc')->get();
+        $visitors = Gate::allows('analytics.view') ? Visitor::orderBy('visited_at', 'desc')->get() : collect();
 
         // Get last 7 days visitors for chart
-        $last7Days = collect(range(6, 0))->map(fn($i) => Carbon::now()->subDays($i)->format('Y-m-d'));
-        $last7Counts = $last7Days->map(fn($date) => 
-            Visitor::whereDate('visited_at', $date)->count()
+        $last7Days = collect(range(6, 0))->map(fn ($i) => Carbon::now()->subDays($i)->format('Y-m-d'));
+        $last7Counts = $last7Days->map(fn ($date) => Visitor::whereDate('visited_at', $date)->count()
         );
 
         // === Return View ===
         return view('admin.dashboard', compact(
-            
+
             'totalInsight',
             'blogCount',
             'eventCount',
@@ -100,12 +97,12 @@ class DashboardController extends Controller
             'careerApplication',
             'latestInsights',
             'mailReceived',
-            'todayCount', 
-            'monthCount', 
-            'totalCount', 
+            'todayCount',
+            'monthCount',
+            'totalCount',
             'visitors',
-            'yearCount', 
-            'last7Days', 
+            'yearCount',
+            'last7Days',
             'last7Counts'
         ));
     }

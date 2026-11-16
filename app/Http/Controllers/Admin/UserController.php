@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
@@ -30,6 +31,7 @@ class UserController extends Controller
                 'file_path' => 'nullable|image|mimes:jpg,jpeg,png,gif,webp|extensions:jpg,jpeg,png,gif,webp|max:2048',
                 'is_admin' => 'prohibited',
                 'auth_version' => 'prohibited',
+                'roles' => 'prohibited', 'permissions' => 'prohibited', 'is_active' => 'prohibited', 'rbac_managed' => 'prohibited',
                 'name' => 'required|string|max:255',
                 'email' => 'required|email|unique:users,email',
                 'password' => ['required', Password::defaults()],
@@ -72,16 +74,20 @@ class UserController extends Controller
 
     public function edit(User $user)
     {
+        Gate::authorize('update', $user);
+
         return response()->json($user);
     }
 
     public function update(Request $request, User $user)
     {
+        Gate::authorize('update', $user);
         try {
             $validated = $request->validate([
                 'file_path' => 'nullable|image|mimes:jpg,jpeg,png,gif,webp|extensions:jpg,jpeg,png,gif,webp|max:2048',
                 'is_admin' => 'prohibited',
                 'auth_version' => 'prohibited',
+                'roles' => 'prohibited', 'permissions' => 'prohibited', 'is_active' => 'prohibited', 'rbac_managed' => 'prohibited',
                 'name' => 'required|string|max:255',
                 'email' => 'required|email|unique:users,email,'.$user->id,
                 'password' => ['nullable', Password::defaults()],
@@ -117,10 +123,12 @@ class UserController extends Controller
 
     public function destroy(User $user)
     {
-        if ($user->file_path && Storage::disk('public')->exists($user->file_path)) {
-            Storage::disk('public')->delete($user->file_path);
-        }
+        Gate::authorize('delete', $user);
+        $path = $user->file_path;
         $user->delete();
+        if ($path) {
+            Storage::disk('public')->delete($path);
+        }
 
         return redirect('/admin/users')->with('success', 'User deleted successfully.');
     }

@@ -8,6 +8,7 @@ use App\Models\InsightCategory;
 use App\Models\InsightTag;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -53,6 +54,9 @@ class InsightController extends Controller
      */
     public function store(Request $request)
     {
+        if ($request->input('status') === 'published') {
+            Gate::authorize('insights.publish');
+        }
         $request->validate([
             'author' => 'nullable|string|max:255',
             'category_id' => 'required|exists:insight_categories,id',
@@ -142,6 +146,9 @@ class InsightController extends Controller
      */
     public function update(Request $request, $id)
     {
+        if ($request->input('status') === 'published' || Insight::findOrFail($id)->status === 'published') {
+            Gate::authorize('insights.publish');
+        }
         $insight = Insight::findOrFail($id);
 
         $request->validate([

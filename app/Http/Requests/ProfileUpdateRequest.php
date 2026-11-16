@@ -21,6 +21,7 @@ class ProfileUpdateRequest extends FormRequest
             'profile_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'extensions:jpg,jpeg,png,gif,webp', 'max:2048'],
             'is_admin' => ['prohibited'],
             'auth_version' => ['prohibited'],
+            'roles' => ['prohibited'], 'permissions' => ['prohibited'], 'is_active' => ['prohibited'], 'rbac_managed' => ['prohibited'],
             'email' => [
                 'required',
                 'string',

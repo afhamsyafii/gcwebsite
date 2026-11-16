@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Page;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 
 class PageController extends Controller
@@ -12,7 +13,7 @@ class PageController extends Controller
     public function index()
     {
         return view('admin.pages.index', [
-            'pages' => Page::all() // Replace with actual page data retrieval
+            'pages' => Page::all(), // Replace with actual page data retrieval
         ]);
     }
 
@@ -20,9 +21,12 @@ class PageController extends Controller
     {
         return view('admin.pages.create');
     }
- 
+
     public function store(Request $request)
     {
+        if ($request->boolean('is_active')) {
+            Gate::authorize('pages.publish');
+        }
         $request->validate([
             'page_name' => 'required|string|max:255',
             'slug' => 'nullable|string|unique:pages,slug',
@@ -48,9 +52,12 @@ class PageController extends Controller
 
     public function update(Request $request, Page $page)
     {
+        if ($page->is_active || $request->boolean('is_active')) {
+            Gate::authorize('pages.publish');
+        }
         $request->validate([
             'page_name' => 'required|string|max:255',
-            'slug' => 'nullable|string|unique:pages,slug,' . $page->id,
+            'slug' => 'nullable|string|unique:pages,slug,'.$page->id,
             'page_content' => 'nullable|string',
         ]);
 
@@ -69,6 +76,7 @@ class PageController extends Controller
     public function destroy(Page $page)
     {
         $page->delete();
+
         return redirect()->route('pages.index')->with('success', 'Page deleted successfully.');
     }
 }

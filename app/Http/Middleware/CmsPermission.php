@@ -1,0 +1,67 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use App\Security\Rbac;
+use Closure;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Route;
+use Illuminate\Support\Facades\Gate;
+
+class CmsPermission
+{
+    public static function requirement(Route $route): ?string
+    {
+        $uri = $route->uri();
+        $action = $route->getActionMethod();
+        if (str_starts_with($uri, 'admin/access/')) {
+            return null;
+        } // Dedicated gates on every access route.
+        if ($uri === 'admin' || $uri === 'dashboard' || $uri === 'admin/dashboard') {
+            return 'dashboard.view';
+        }
+        if (str_starts_with($uri, 'admin/profile')) {
+            return 'self';
+        }
+        $module = match (true) {
+            str_starts_with($uri, 'notifications') => 'notifications',
+            str_starts_with($uri, 'admin/applications') => 'applications',
+            str_starts_with($uri, 'admin/contacts') => 'contacts',
+            str_starts_with($uri, 'admin/company-setting') => 'settings',
+            str_starts_with($uri, 'admin/pricing') || str_starts_with($uri, 'admin/products') => 'products',
+            str_starts_with($uri, 'admin/menu-items') || str_starts_with($uri, 'admin/menus') => 'menus',
+            str_starts_with($uri, 'admin/categories') || str_starts_with($uri, 'admin/tags') => 'insights',
+            default => explode('/', $uri)[1] ?? '',
+        };
+        $verb = match ($action) {
+            'index', 'show' => 'view',
+            'create', 'store' => 'create',
+            'edit', 'update', 'updateStatus', 'markAsRead', 'markAllRead' => 'update',
+            'destroy' => 'delete',
+            default => null
+        };
+        if ($route->getName() === 'applications.document') {
+            $verb = 'download';
+        }
+
+        if (! $verb) {
+            return null;
+        }
+
+        return in_array("$module.$verb", Rbac::catalog(), true) ? "$module.$verb" : null;
+    }
+
+    public function handle(Request $request, Closure $next)
+    {
+        if (str_starts_with($request->route()->uri(), 'admin/access/')) {
+            return $next($request);
+        }
+        $permission = self::requirement($request->route());
+        abort_unless($permission, 403);
+        if ($permission !== 'self') {
+            Gate::authorize($permission);
+        }
+
+        return $next($request);
+    }
+}

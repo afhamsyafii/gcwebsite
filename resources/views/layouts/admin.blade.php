@@ -75,28 +75,31 @@
 
         </li>
 
+        @can('notifications.view')
         <li class="nav-item dropdown">
           <a class="nav-link nav-icon" href="#" data-bs-toggle="dropdown" title="Notifications">
             <i class="bi bi-bell"></i>
             @php
-              $unreadCount = \App\Models\Notification::where('is_read', false)->count();
+              $unreadCount = \App\Models\Notification::visibleTo(auth()->user())->where('is_read', false)->count();
             @endphp
             <span class="badge bg-primary badge-number">{{ $unreadCount }}</span>
           </a>
 
           <ul class="dropdown-menu dropdown-menu-end dropdown-menu-arrow notifications">
             @php
-              $notifications = \App\Models\Notification::latest()->take(5)->get();
+              $notifications = \App\Models\Notification::visibleTo(auth()->user())->latest()->take(5)->get();
             @endphp
 
             <li class="dropdown-header">
               You have {{ $unreadCount }} new notification{{ $unreadCount !== 1 ? 's' : '' }}
+              @can('notifications.update')
               <form method="POST" action="{{ route('admin.notifications.markAllRead') }}" class="d-inline">
                 @csrf @method('PATCH')
                 <button type="submit" class="border-0 bg-transparent p-0">
                 <span class="badge rounded-pill bg-primary p-2 ms-2">Mark all as read</span>
                 </button>
               </form>
+              @endcan
             </li>
             <li><hr class="dropdown-divider"></li>
 
@@ -107,10 +110,12 @@
                   <h4 >{{ $note->title }}</h4>
                   <p>{{ $note->message }}</p>
                   <small  >{{ $note->created_at->diffForHumans() }}</small>
+                  @can('notifications.update')
                   <form method="POST" action="{{ route('notifications.read', $note->id) }}">
                     @csrf @method('PATCH')
                     <button type="submit" class="stretched-link border-0 bg-transparent p-0" aria-label="Read notification"></button>
                   </form>
+                  @endcan
                 </div>
               </li>
               <li><hr class="dropdown-divider"></li>
@@ -122,6 +127,7 @@
         </li>
 
 
+        @endcan
         <li class="nav-item dropdown pe-3">
 
           <a class="nav-link nav-profile d-flex align-items-center pe-0" href="#" data-bs-toggle="dropdown">
@@ -168,66 +174,97 @@
   <aside id="sidebar" class="sidebar">
 
     <ul class="sidebar-nav" id="sidebar-nav">
+      @can('roles.view')
+      <li class="nav-item"><a class="nav-link collapsed" href="{{ route('access.roles') }}"><i class="bi bi-shield-lock"></i><span>Roles & Permissions</span></a></li>
+      @endcan
+      @can('users.view')
+      @can('roles.view')
+      <li class="nav-item"><a class="nav-link collapsed" href="{{ route('access.users') }}"><i class="bi bi-person-gear"></i><span>User Roles</span></a></li>
+      @endcan
+      @endcan
+      @can('audit.view')
+      <li class="nav-item"><a class="nav-link collapsed" href="{{ route('access.audit') }}"><i class="bi bi-journal-check"></i><span>Security Audit</span></a></li>
+      @endcan
 
-      <li class="nav-item">
+
+      @can('dashboard.view')
+<li class="nav-item">
         <a class="nav-link " href="/admin/dashboard">
           <i class="bi bi-grid"></i>
           <span>Dashboard</span>
         </a>
-      </li><!-- End Dashboard Nav -->
+      </li>
+@endcan<!-- End Dashboard Nav -->
 
-      <li class="nav-item">
+      @can('users.view')
+<li class="nav-item">
         <a class="nav-link collapsed" href="/admin/users">
           <i class="bi bi-person-circle"></i>
           <span>User</span>
         </a>
-      </li><!-- End Dashboard Nav -->
+      </li>
+@endcan<!-- End Dashboard Nav -->
 
-      <li class="nav-item">
+      @can('partners.view')
+<li class="nav-item">
         <a class="nav-link collapsed" href="/admin/partners">
           <i class="bi bi-menu-button-wide"></i>
           <span>Partners</span>
           <i class=" ms-auto"></i>
         </a>
-      </li><!-- End Components Nav -->
+      </li>
+@endcan<!-- End Components Nav -->
 
-      <li class="nav-item">
+      @can('institutions.view')
+<li class="nav-item">
         <a class="nav-link collapsed" href="/admin/institutions">
           <i class="bi bi-mortarboard"></i><span>Institution</span><i class=" ms-auto"></i>
         </a>
-      </li><!-- End Forms Nav -->
+      </li>
+@endcan<!-- End Forms Nav -->
 
-      <li class="nav-item">
+      @can('employees.view')
+<li class="nav-item">
         <a class="nav-link collapsed" href="/admin/employees">
           <i class="bi bi-person-vcard"></i><span>Employee</span><i class=" ms-auto"></i>
         </a>
-      </li><!-- End Tables Nav -->
+      </li>
+@endcan<!-- End Tables Nav -->
 
-      <li class="nav-item">
+      @can('services.view')
+<li class="nav-item">
         <a class="nav-link collapsed" href="/admin/services">
           <i class="bi bi-bar-chart"></i><span>Service</span><i class=" ms-auto"></i>
         </a>
-      </li><!-- End Charts Nav -->
+      </li>
+@endcan<!-- End Charts Nav -->
 
-      <li class="nav-item">
+      @can('clients.view')
+<li class="nav-item">
         <a class="nav-link collapsed" href="/admin/clients">
           <i class="bi bi-gem"></i><span>Client</span><i class=" ms-auto"></i>
         </a>
-      </li><!-- End Icons Nav -->
+      </li>
+@endcan<!-- End Icons Nav -->
       
-      <li class="nav-item">
+      @can('products.view')
+<li class="nav-item">
         <a class="nav-link collapsed" href="/admin/products">
           <i class="bi bi-layout-wtf"></i><span>Product</span><i class=" ms-auto"></i>
         </a>
-      </li><!-- End Icons Nav -->
+      </li>
+@endcan<!-- End Icons Nav -->
 
-      <li class="nav-item">
+      @can('menus.view')
+<li class="nav-item">
         <a class="nav-link collapsed" href="/admin/menus">
           <i class="bi bi-layout-wtf"></i><span>Manage Menu</span><i class=" ms-auto"></i>
         </a>
-      </li><!-- End Icons Nav -->
+      </li>
+@endcan<!-- End Icons Nav -->
 
-      <li class="nav-item">
+      @can('insights.view')
+<li class="nav-item">
         <a class="nav-link collapsed" data-bs-target="#news-nav" data-bs-toggle="collapse" href="#">
           <i class="bi bi-newspaper"></i><span>Insights</span><i class="bi bi-chevron-down ms-auto"></i>
         </a>
@@ -249,44 +286,57 @@
           </li>
         </ul>
       </li><!-- End Tables Nav -->
+      @endcan
 
-      <li class="nav-item">
+      @if(auth()->user()->can('careers.view') || auth()->user()->can('applications.view'))
+<li class="nav-item">
         <a class="nav-link collapsed" data-bs-target="#career-nav" data-bs-toggle="collapse" href="#">
           <i class="bi bi-person-workspace"></i><span>Career</span><i class="bi bi-chevron-down ms-auto"></i>
         </a>
         <ul id="career-nav" class="nav-content collapse " data-bs-parent="#sidebar-nav">
+          @can('careers.view')
           <li>
             <a class="nav-link collapsed" href="/admin/careers">
               <i class="bi bi-circle"></i><span>Job List</span><i class=" ms-auto"></i>
             </a>
           </li>
+@endcan
+          @can('applications.view')
           <li>
             <a class="nav-link collapsed" href="/admin/applications">
               <i class="bi bi-circle"></i><span>Job Applicants</span><i class=" ms-auto"></i>
             </a>
           </li>
+          @endcan
         </ul>
       </li><!-- End Tables Nav -->
+      @endif
 
 
-      <li class="nav-item">
+      @can('pages.view')
+<li class="nav-item">
         <a class="nav-link collapsed" href="/admin/pages">
           <i class="bi bi-layout-wtf"></i><span>Custom Page</span><i class=" ms-auto"></i>
         </a>
-      </li><!-- End Icons Nav -->
+      </li>
+@endcan<!-- End Icons Nav -->
 
 
-      <li class="nav-item">
+      @can('contacts.view')
+<li class="nav-item">
         <a class="nav-link collapsed" href="/admin/contacts">
           <i class="bi bi-chat-left-text"></i><span>Message</span><i class=" ms-auto"></i>
         </a>
-      </li><!-- End Icons Nav -->
+      </li>
+@endcan<!-- End Icons Nav -->
 
-      <li class="nav-item">
+      @can('settings.view')
+<li class="nav-item">
         <a class="nav-link collapsed" href="/admin/company-setting">
           <i class="bi bi-sliders"></i><span>Company Settings</span><i class=" ms-auto"></i>
         </a>
-      </li><!-- End Icons Nav -->
+      </li>
+@endcan<!-- End Icons Nav -->
 
     </ul>
 
