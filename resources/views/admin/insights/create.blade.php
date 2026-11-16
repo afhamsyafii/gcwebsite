@@ -169,6 +169,7 @@
 
     // Optional: Initialize a rich text editor, e.g., TinyMCE
     tinymce.init({
+    license_key: 'gpl',
         selector: '#content',
         height: 400,
         menubar: false,

@@ -2,11 +2,10 @@
 
 namespace App\Http\Controllers\Admin;
 
-use Illuminate\Support\Facades\Storage;
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
 use App\Models\Partner;
-use Illuminate\Types\Relations\Part;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class PartnerController extends Controller
 {
@@ -16,7 +15,7 @@ class PartnerController extends Controller
     public function index()
     {
         return view('admin.partners.index', [
-            'partner' => Partner::all() 
+            'partner' => Partner::all(),
         ]);
     }
 
@@ -35,14 +34,14 @@ class PartnerController extends Controller
     {
         request()->validate([
             'partner_name' => ('required'),
-            'file_path' => ('required|image|mimes:jpeg,png,jpg,gif|max:2048'),
+            'file_path' => ('required|image|mimes:jpeg,png,jpg,gif|extensions:jpeg,png,jpg,gif|max:2048'),
         ]);
 
         Partner::create([
             'partner_name' => request('partner_name'),
             'file_path' => request('file_path')->store('partner_images', 'public'),
         ]);
-        
+
         return redirect('/admin/partners')->with('success', 'Created successfully!');
     }
 
@@ -60,7 +59,7 @@ class PartnerController extends Controller
     public function edit(string $id)
     {
         return view('admin.partners.edit', [
-            'partner' => Partner::findOrFail($id)
+            'partner' => Partner::findOrFail($id),
         ]);
     }
 
@@ -71,7 +70,7 @@ class PartnerController extends Controller
     {
         request()->validate([
             'partner_name' => 'required',
-            'file_path' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048'
+            'file_path' => 'nullable|image|mimes:jpeg,png,jpg,gif|extensions:jpeg,png,jpg,gif|max:2048',
         ]);
 
         // Check if a new file is uploaded
@@ -87,7 +86,7 @@ class PartnerController extends Controller
             $filePath = $partner->file_path; // Keep existing file if no new file is uploaded
         }
 
-        $partner -> update([
+        $partner->update([
             'partner_name' => request('partner_name'),
             'file_path' => $filePath,
         ]);

@@ -3,9 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
-use App\Models\CareerApplication;
 use App\Models\Career;
+use App\Models\CareerApplication;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
 class CareerApplicationController extends Controller
@@ -15,8 +15,8 @@ class CareerApplicationController extends Controller
      */
     public function index()
     {
-        $careerFilter = request('career'); 
-        $careers = Career::all(); 
+        $careerFilter = request('career');
+        $careers = Career::all();
 
         $applications = CareerApplication::with('career')
             ->when($careerFilter, function ($query) use ($careerFilter) {
@@ -40,7 +40,8 @@ class CareerApplicationController extends Controller
     public function show($id)
     {
         $application = CareerApplication::with('career')->findOrFail($id);
-        return view('admin.applications.show', compact('application'));
+
+        return view('applications.show', compact('application'));
     }
 
     /**
@@ -49,6 +50,7 @@ class CareerApplicationController extends Controller
     public function edit($id)
     {
         $application = CareerApplication::findOrFail($id);
+
         return view('admin.applications.edit', compact('application'));
     }
 
@@ -66,24 +68,24 @@ class CareerApplicationController extends Controller
             'address' => 'required|string',
             'other' => 'nullable|string',
             'status' => 'required|in:pending,approved,rejected',
-            'resume_path' => 'nullable|file|mimes:pdf,doc,docx|max:4096',
-            'additional_doc_path' => 'nullable|file|mimes:pdf,doc,docx,jpg,png|max:4096',
+            'resume_path' => 'nullable|file|mimes:pdf,doc,docx|extensions:pdf,doc,docx|max:4096',
+            'additional_doc_path' => 'nullable|file|mimes:pdf,doc,docx,jpg,png|extensions:pdf,doc,docx,jpg,png|max:4096',
         ]);
 
         // Handle resume upload
         if ($request->hasFile('resume_path')) {
-            if ($application->resume_path && Storage::disk('public')->exists($application->resume_path)) {
-                Storage::disk('public')->delete($application->resume_path);
+            if ($application->resume_path && Storage::disk('local')->exists($application->resume_path)) {
+                Storage::disk('local')->delete($application->resume_path);
             }
-            $validated['resume_path'] = $request->file('resume_path')->store('resumes', 'public');
+            $validated['resume_path'] = $request->file('resume_path')->store('resumes', 'local');
         }
 
         // Handle additional doc upload
         if ($request->hasFile('additional_doc_path')) {
-            if ($application->additional_doc_path && Storage::disk('public')->exists($application->additional_doc_path)) {
-                Storage::disk('public')->delete($application->additional_doc_path);
+            if ($application->additional_doc_path && Storage::disk('local')->exists($application->additional_doc_path)) {
+                Storage::disk('local')->delete($application->additional_doc_path);
             }
-            $validated['additional_doc_path'] = $request->file('additional_doc_path')->store('additional_docs', 'public');
+            $validated['additional_doc_path'] = $request->file('additional_doc_path')->store('additional_docs', 'local');
         }
 
         $application->update($validated);
@@ -99,17 +101,17 @@ class CareerApplicationController extends Controller
     {
         $application = CareerApplication::findOrFail($id);
 
-        if ($application->resume_path && Storage::disk('public')->exists($application->resume_path)) {
-            Storage::disk('public')->delete($application->resume_path);
+        if ($application->resume_path && Storage::disk('local')->exists($application->resume_path)) {
+            Storage::disk('local')->delete($application->resume_path);
         }
 
-        if ($application->additional_doc_path && Storage::disk('public')->exists($application->additional_doc_path)) {
-            Storage::disk('public')->delete($application->additional_doc_path);
+        if ($application->additional_doc_path && Storage::disk('local')->exists($application->additional_doc_path)) {
+            Storage::disk('local')->delete($application->additional_doc_path);
         }
 
         $application->delete();
 
-        return redirect()->route('applications.index')
+        return redirect()->route('admin.applications.index')
             ->with('success', 'Application deleted successfully!');
     }
 

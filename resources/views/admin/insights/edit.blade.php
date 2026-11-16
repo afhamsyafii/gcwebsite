@@ -149,6 +149,7 @@
 
     // Optional: Initialize TinyMCE for content
     tinymce.init({
+    license_key: 'gpl',
         selector: '#content',
         height: 400,
         menubar: false,

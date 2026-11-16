@@ -2,11 +2,11 @@
 
 namespace App\Http\Controllers\Admin;
 
-use Illuminate\Support\Facades\Storage;
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
 use App\Models\Product;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class ProductController extends Controller
 {
@@ -16,7 +16,7 @@ class ProductController extends Controller
     public function index()
     {
         return view('admin.products.index', [
-            'product' => Product::all() 
+            'product' => Product::all(),
         ]);
     }
 
@@ -43,31 +43,28 @@ class ProductController extends Controller
             'features' => 'required|array|min:1',
             'features.*.feature_title' => 'required|string|max:255',
 
-            'file_path' => 'required|image|mimes:jpeg,png,jpg,gif|max:2048',
+            'file_path' => 'required|image|mimes:jpeg,png,jpg,gif|extensions:jpeg,png,jpg,gif|max:2048',
         ]);
 
         DB::transaction(function () use ($request) {
 
-            
             $imagePath = $request->file('file_path')
                 ->store('product_logo', 'public');
 
-            
             $product = Product::create([
-                'product_name'        => $request->product_name,
-                'product_type'        => $request->product_type,
-                'product_group'       => $request->product_group,
-                'product_desc'        => $request->product_desc, 
-                'product_url'         => $request->product_url,
-                'file_path'           => $imagePath,
-                'status'              => true,
+                'product_name' => $request->product_name,
+                'product_type' => $request->product_type,
+                'product_group' => $request->product_group,
+                'product_desc' => $request->product_desc,
+                'product_url' => $request->product_url,
+                'file_path' => $imagePath,
+                'status' => true,
             ]);
 
-            
             foreach ($request->features as $index => $feature) {
                 $product->features()->create([
-                    'feature_title'       => $feature['feature_title'],
-                    'sort_order'          => $index,
+                    'feature_title' => $feature['feature_title'],
+                    'sort_order' => $index,
                 ]);
             }
         });
@@ -90,6 +87,7 @@ class ProductController extends Controller
     public function edit(Product $product)
     {
         $product->load('features');
+
         return view('admin.products.edit', compact('product'));
     }
 
@@ -99,21 +97,20 @@ class ProductController extends Controller
     public function update(Request $request, Product $product)
     {
         $request->validate([
-            'product_name'  => 'required|string|max:255',
-            'product_type'  => 'required|string|max:255',
+            'product_name' => 'required|string|max:255',
+            'product_type' => 'required|string|max:255',
             'product_group' => 'required|string|max:255',
-            'product_desc'  => 'required|string',
-            'product_url'   => 'nullable|string|max:255',
+            'product_desc' => 'required|string',
+            'product_url' => 'nullable|string|max:255',
 
             'features' => 'required|array|min:1',
             'features.*.feature_title' => 'required|string|max:255',
 
-            'file_path' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
+            'file_path' => 'nullable|image|mimes:jpeg,png,jpg,gif|extensions:jpeg,png,jpg,gif|max:2048',
         ]);
 
         DB::transaction(function () use ($request, $product) {
 
-            
             if ($request->hasFile('file_path')) {
 
                 if ($product->file_path && Storage::disk('public')->exists($product->file_path)) {
@@ -126,23 +123,21 @@ class ProductController extends Controller
                 $filePath = $product->file_path;
             }
 
-           
             $product->update([
-                'product_name'        => $request->product_name,
-                'product_type'        => $request->product_type,
-                'product_group'       => $request->product_group,
-                'product_desc'        => $request->product_desc, 
-                'product_url'         => $request->product_url,
-                'file_path'           => $filePath,
+                'product_name' => $request->product_name,
+                'product_type' => $request->product_type,
+                'product_group' => $request->product_group,
+                'product_desc' => $request->product_desc,
+                'product_url' => $request->product_url,
+                'file_path' => $filePath,
             ]);
 
-            
             $product->features()->delete();
 
             foreach ($request->features as $index => $feature) {
                 $product->features()->create([
-                    'feature_title'       => $feature['feature_title'],
-                    'sort_order'          => $index,
+                    'feature_title' => $feature['feature_title'],
+                    'sort_order' => $index,
                 ]);
             }
         });

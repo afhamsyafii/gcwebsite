@@ -3,11 +3,11 @@
 namespace App\Http\Controllers\Frontend;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
 use App\Models\Client;
-use App\Models\Service;
 use App\Models\Contact;
 use App\Models\Notification;
+use App\Models\Service;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
 
 class ServiceController extends Controller
@@ -27,9 +27,9 @@ class ServiceController extends Controller
     {
         $request->validate([
             'full_name' => 'required|string|max:255',
-            'email'     => 'required|email',
-            'phone'     => 'required|string|max:20',
-            'message'   => 'required|string',
+            'email' => 'required|email',
+            'phone' => 'required|string|max:20',
+            'message' => 'required|string|max:10000',
         ]);
 
         $title = Service::where('service_slug', request()->slug)->first()->service_title;
@@ -38,7 +38,7 @@ class ServiceController extends Controller
             'full_name' => $request->full_name,
             'email' => $request->email,
             'phone' => $request->phone,
-            'subject' => 'Service Quote Request: ' . $title,
+            'subject' => 'Service Quote Request: '.$title,
             'message' => $request->message,
         ]);
 
@@ -46,13 +46,13 @@ class ServiceController extends Controller
             $m->from('admin@goldcheers.com.my', 'Gold Cheers Website');
             $m->replyTo($contact->email, $contact->full_name);
             $m->to('admin@goldcheers.com.my', 'Admin')
-            ->subject('New Service Quote Request from ' . $contact->full_name);
+                ->subject('New Service Quote Request from '.$contact->full_name);
         });
 
         Notification::create([
             'type' => 'quote',
             'title' => 'New Quote Request Received',
-            'message' => $contact->full_name . ' sent a new quote request: ',
+            'message' => $contact->full_name.' sent a new quote request: ',
             'link' => route('admin.contacts.show', $contact->id),
             'is_read' => false,
         ]);
@@ -86,7 +86,7 @@ class ServiceController extends Controller
         // ]);
 
         $service = Service::where('service_slug', $slug)
-                    ->firstOrFail();
+            ->firstOrFail();
 
         return view('frontend.services.show', [
             'service' => $service,

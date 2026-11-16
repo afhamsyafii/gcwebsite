@@ -69,13 +69,13 @@
                             <h5 class="card-title">Attached Documents</h5>
 
                             @if($application->resume_path)
-                                <a href="{{ asset('storage/' . $application->resume_path) }}" target="_blank" class="btn btn-outline-primary w-100 mb-2">
+                                <a href="{{ route('applications.document', [$application, 'resume']) }}" target="_blank" class="btn btn-outline-primary w-100 mb-2">
                                     <i class="bi bi-file-earmark-text"></i> View Resume
                                 </a>
                             @endif
 
                             @if($application->additional_doc_path)
-                                <a href="{{ asset('storage/' . $application->additional_doc_path) }}" target="_blank" class="btn btn-outline-success w-100 mb-2">
+                                <a href="{{ route('applications.document', [$application, 'additional']) }}" target="_blank" class="btn btn-outline-success w-100 mb-2">
                                     <i class="bi bi-file-earmark"></i> View Additional Document
                                 </a>
                             @endif

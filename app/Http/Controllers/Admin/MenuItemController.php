@@ -3,11 +3,12 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
 use App\Models\Menu;
 use App\Models\MenuItem;
 use App\Models\Page;
 use App\Models\Service;
+use App\Rules\SafeLink;
+use Illuminate\Http\Request;
 
 class MenuItemController extends Controller
 {
@@ -27,7 +28,7 @@ class MenuItemController extends Controller
 
     /**
      * Show the form for creating a new resource.
-     */ 
+     */
     public function create($menu_id)
     {
         $menu = Menu::findOrFail($menu_id);
@@ -35,7 +36,7 @@ class MenuItemController extends Controller
         $pages = Page::all();
         $services = Service::all();
 
-        return view('admin.menu_items.create', compact('menu', 'parents','pages', 'services'));
+        return view('admin.menu_items.create', compact('menu', 'parents', 'pages', 'services'));
     }
 
     /**
@@ -46,10 +47,13 @@ class MenuItemController extends Controller
         $request->validate([
             'menu_id' => 'required|exists:menus,id',
             'item_name' => 'required|string|max:255',
+            'link_type' => 'required|in:custom,page,internal',
+            'custom_url' => ['nullable', 'required_if:link_type,custom', 'max:2048', new SafeLink],
+            'internal_url' => ['nullable', 'required_if:link_type,page,internal', 'max:2048', new SafeLink],
             'parent_id' => 'nullable|exists:menu_items,id',
             'url' => 'nullable|string',
             'page_id' => 'nullable|exists:pages,id',
-            'sort_order' => 'nullable|integer'
+            'sort_order' => 'nullable|integer',
         ]);
 
         $url = null;
@@ -95,7 +99,7 @@ class MenuItemController extends Controller
         $pages = Page::all();
         $services = Service::all();
 
-        return view('admin.menu_items.edit', compact('menu', 'parents', 'menuItem','pages', 'services'));
+        return view('admin.menu_items.edit', compact('menu', 'parents', 'menuItem', 'pages', 'services'));
     }
 
     /**
@@ -105,8 +109,11 @@ class MenuItemController extends Controller
     {
         $request->validate([
             'item_name' => 'required|string|max:255',
+            'link_type' => 'required|in:custom,page,internal',
+            'custom_url' => ['nullable', 'required_if:link_type,custom', 'max:2048', new SafeLink],
+            'internal_url' => ['nullable', 'required_if:link_type,page,internal', 'max:2048', new SafeLink],
             'parent_id' => 'nullable|exists:menu_items,id',
-            'sort_order' => 'nullable|integer'
+            'sort_order' => 'nullable|integer',
         ]);
 
         $url = null;
@@ -118,19 +125,18 @@ class MenuItemController extends Controller
         }
 
         $menuItem->update([
-            'item_name'   => $request->item_name,
-            'parent_id'   => $request->parent_id,
-            'url'         => $url,
-            'sort_order'  => $request->sort_order ?? 0,
-            'visibility'  => $request->boolean('visibility'),
-            'link_type'   => $request->link_type,
+            'item_name' => $request->item_name,
+            'parent_id' => $request->parent_id,
+            'url' => $url,
+            'sort_order' => $request->sort_order ?? 0,
+            'visibility' => $request->boolean('visibility'),
+            'link_type' => $request->link_type,
         ]);
 
         return redirect()
             ->route('menu.items.index', $menuItem->menu_id)
             ->with('success', 'Menu item updated successfully');
     }
-
 
     /**
      * Remove the specified resource from storage.
@@ -144,5 +150,4 @@ class MenuItemController extends Controller
             ->route('menu.items.index', $menu_id)
             ->with('success', 'Menu item deleted');
     }
-
 }

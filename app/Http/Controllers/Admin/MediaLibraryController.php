@@ -3,21 +3,20 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
 use App\Models\MediaLibrary;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class MediaLibraryController extends Controller
 {
-    
-
     /**
      * Display a listing of media files.
      */
     public function index()
     {
         $mediaFiles = MediaLibrary::orderBy('created_at', 'desc')->get();
+
         return view('admin.media_library.index', compact('mediaFiles'));
     }
 
@@ -35,23 +34,23 @@ class MediaLibraryController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate([
-            'file' => 'required|file|max:10240', // max 10MB, adjust as needed
+            'file' => 'required|file|mimes:jpg,jpeg,png,gif,webp,pdf|extensions:jpg,jpeg,png,gif,webp,pdf|max:10240', // max 10MB, adjust as needed
             'alt_text' => 'nullable|string|max:255',
         ]);
 
         $file = $request->file('file');
 
         // Generate unique file name
-        $filename = Str::uuid() . '.' . $file->getClientOriginalExtension();
+        $filename = Str::uuid().'.'.$file->extension();
 
         // Store file in 'public/media' folder
-        $path = $file->storeAs('public/media', $filename);
+        $path = $file->storeAs('media', $filename, 'public');
 
         // Save media info in DB
         $media = MediaLibrary::create([
             'file_name' => $file->getClientOriginalName(),
-            'file_type' => $file->getClientOriginalExtension(),
-            'url' => Storage::url($path),
+            'file_type' => $file->extension(),
+            'url' => Storage::disk('public')->url($path),
             'uploaded_by' => auth()->id(),
             'size' => $file->getSize(),
             'alt_text' => $data['alt_text'] ?? null,
@@ -83,25 +82,25 @@ class MediaLibraryController extends Controller
     public function update(Request $request, MediaLibrary $mediaLibrary)
     {
         $data = $request->validate([
-            'file' => 'nullable|file|max:10240',
+            'file' => 'nullable|file|mimes:jpg,jpeg,png,gif,webp,pdf|extensions:jpg,jpeg,png,gif,webp,pdf|max:10240',
             'alt_text' => 'nullable|string|max:255',
         ]);
 
         // Replace file if a new one is uploaded
         if ($request->hasFile('file')) {
             // Delete old file
-            if ($mediaLibrary->url && Storage::exists(str_replace('/storage/', 'public/', $mediaLibrary->url))) {
-                Storage::delete(str_replace('/storage/', 'public/', $mediaLibrary->url));
+            if ($mediaLibrary->url && Storage::disk('public')->exists(str_replace('/storage/', '', $mediaLibrary->url))) {
+                Storage::disk('public')->delete(str_replace('/storage/', '', $mediaLibrary->url));
             }
 
             $file = $request->file('file');
-            $filename = Str::uuid() . '.' . $file->getClientOriginalExtension();
-            $path = $file->storeAs('public/media', $filename);
+            $filename = Str::uuid().'.'.$file->extension();
+            $path = $file->storeAs('media', $filename, 'public');
 
             $mediaLibrary->update([
                 'file_name' => $file->getClientOriginalName(),
-                'file_type' => $file->getClientOriginalExtension(),
-                'url' => Storage::url($path),
+                'file_type' => $file->extension(),
+                'url' => Storage::disk('public')->url($path),
                 'size' => $file->getSize(),
             ]);
         }
@@ -121,8 +120,8 @@ class MediaLibraryController extends Controller
     public function destroy(MediaLibrary $mediaLibrary)
     {
         // Delete the physical file
-        if ($mediaLibrary->url && Storage::exists(str_replace('/storage/', 'public/', $mediaLibrary->url))) {
-            Storage::delete(str_replace('/storage/', 'public/', $mediaLibrary->url));
+        if ($mediaLibrary->url && Storage::disk('public')->exists(str_replace('/storage/', '', $mediaLibrary->url))) {
+            Storage::disk('public')->delete(str_replace('/storage/', '', $mediaLibrary->url));
         }
 
         $mediaLibrary->delete(); // soft delete if SoftDeletes trait is used

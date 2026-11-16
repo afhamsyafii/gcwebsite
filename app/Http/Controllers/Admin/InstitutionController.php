@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers\Admin;
 
-use Illuminate\Support\Facades\Storage;;
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
 use App\Models\Institution;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rules\In;
 
 class InstitutionController extends Controller
@@ -16,7 +16,7 @@ class InstitutionController extends Controller
     public function index()
     {
         return view('admin.institutions.index', [
-            'institution' => Institution::all() // Replace with actual institution data retrieval
+            'institution' => Institution::all(), // Replace with actual institution data retrieval
         ]);
     }
 
@@ -36,7 +36,7 @@ class InstitutionController extends Controller
         // Validate and store the new institution
         request()->validate([
             'institution_name' => 'required|string|max:255',
-            'file_path' => 'required|file|mimes:jpg,jpeg,png,pdf,doc,docx',
+            'file_path' => 'required|file|mimes:jpg,jpeg,png,pdf,doc,docx|extensions:jpg,jpeg,png,pdf,doc,docx|max:4096',
         ]);
 
         Institution::create([
@@ -61,7 +61,7 @@ class InstitutionController extends Controller
     public function edit(string $id)
     {
         return view('admin.institutions.edit', [
-            'institutions' => Institution::findOrFail($id)
+            'institutions' => Institution::findOrFail($id),
         ]);
     }
 
@@ -72,7 +72,7 @@ class InstitutionController extends Controller
     {
         request()->validate([
             'institution_name' => 'required',
-            'file_path' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048'
+            'file_path' => 'nullable|image|mimes:jpeg,png,jpg,gif|extensions:jpeg,png,jpg,gif|max:2048',
         ]);
 
         // Check if a new file is uploaded
@@ -88,7 +88,7 @@ class InstitutionController extends Controller
             $filePath = $institution->file_path; // Keep existing file if no new file is uploaded
         }
 
-        $institution -> update([
+        $institution->update([
             'institution_name' => request('institution_name'),
             'file_path' => $filePath,
         ]);

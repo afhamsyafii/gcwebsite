@@ -52,7 +52,7 @@
                 </form>
 
               <!-- Profile Edit Form -->
-              <form method="POST" action="{{ route('admin.profile.update') }}" enctype="multipart/form-data">
+              <form method="POST" action="{{ route('profile.update') }}" enctype="multipart/form-data">
                 @csrf
                 @method('patch')
 

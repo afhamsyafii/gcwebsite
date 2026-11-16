@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
 use App\Models\CompanyDetails;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
 class CompanyDetailController extends Controller
@@ -59,21 +59,21 @@ class CompanyDetailController extends Controller
         $company = CompanyDetails::first();
 
         $validated = $request->validate([
-            'company_name'      => 'required|string|max:255',
-            'brand_name'        => 'nullable|string|max:255',
-            'logo_path'         => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
-            'favicon_path'      => 'nullable|image|mimes:ico,png,jpg,gif|max:1024',
-            'meta_description'  => 'nullable|string',
-            'meta_keywords'     => 'nullable|string',
-            'email'             => 'nullable|email|max:255',
-            'phone'             => 'nullable|string|max:50',
-            'address'           => 'nullable|string',
-            'map_embed'         => 'nullable|string',
-            'facebook'          => 'nullable|url',
-            'tiktok'            => 'nullable|url',
-            'instagram'         => 'nullable|url',
-            'youtube'           => 'nullable|url',
-            'operating_hour'    => 'nullable|string|max:255',
+            'company_name' => 'required|string|max:255',
+            'brand_name' => 'nullable|string|max:255',
+            'logo_path' => 'nullable|image|mimes:jpeg,png,jpg,gif|extensions:jpeg,png,jpg,gif|max:2048',
+            'favicon_path' => 'nullable|image|mimes:ico,png,jpg,gif|extensions:ico,png,jpg,gif|max:1024',
+            'meta_description' => 'nullable|string',
+            'meta_keywords' => 'nullable|string',
+            'email' => 'nullable|email|max:255',
+            'phone' => 'nullable|string|max:50',
+            'address' => 'nullable|string',
+            'map_embed' => 'nullable|string',
+            'facebook' => 'nullable|url',
+            'tiktok' => 'nullable|url',
+            'instagram' => 'nullable|url',
+            'youtube' => 'nullable|url',
+            'operating_hour' => 'nullable|string|max:255',
         ]);
 
         // Handle logo upload
