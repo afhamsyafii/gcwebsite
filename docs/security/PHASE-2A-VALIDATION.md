@@ -6,7 +6,7 @@ Run date: 2026-11-16. Base: `0299a1d88ed8fb0b6d0e75e59c4e8607aa43ec1b`. Local PH
 
 | Check | Result |
 | --- | --- |
-| Complete Laravel suite (`php artisan test`) | **103 passed, 858 assertions** |
+| Complete Laravel suite (`php artisan test`) | **103 passed, 1,254 assertions** |
 | New RBAC regression tests | **26 tests**; existing security, profile and recovery suites retained |
 | Composer strict manifest validation | Passed |
 | Composer actual platform requirements | Passed on PHP 8.4.24 |
@@ -20,7 +20,7 @@ Run date: 2026-11-16. Base: `0299a1d88ed8fb0b6d0e75e59c4e8607aa43ec1b`. Local PH
 | `git diff --check` | Passed |
 | Chromium/Playwright, isolated local server | Passed: role creation, matrix desktop/mobile, user assignment, denied requests, stale-session revocation, subsequent login and audit UI; no page errors in the role workflow |
 
-The existing `Tests` GitHub Actions workflow runs the complete suite, locked dependency audits, vendored audit and production build independently on **PHP 8.2, 8.3 and 8.4** for the draft PR. Exact-commit results are available in the PR checks and [workflow history](https://github.com/afhamsyafii/gcwebsite/actions/workflows/tests.yml). Local PHP 8.2/8.3 execution is not claimed. All three jobs must pass before merge approval.
+The existing `Tests` GitHub Actions workflow runs the complete suite, locked dependency audits, vendored audit and production build independently on **PHP 8.2, 8.3 and 8.4** for the draft PR. Exact-commit results are available in the PR checks and [workflow history](https://github.com/afhamsyafii/gcwebsite/actions/workflows/tests.yml). The initial implementation at `af948dc` passed all three matrix jobs in [run 43800219858](https://github.com/afhamsyafii/gcwebsite/actions/runs/43800219858). The final follow-up strengthens route discovery tests; inspect the latest PR head checks as well. Local PHP 8.2/8.3 execution is not claimed. All three jobs must pass before merge approval.
 
 Evidence retained outside the checkout at `/workspace/security-rbac-evidence/`: test output, audits, build/cache/platform logs, browser script/output and screenshots. These files contain synthetic fixture identities only. Public frontend/hero templates, images, branding CSS and public JavaScript sources have no diff. The public `style-zpmZJUpu.css` and `main1-CEEQWu2w.js` build hashes remain unchanged; generated app/admin assets can change as their templates change. Builds are generated artifacts and are not committed.
 

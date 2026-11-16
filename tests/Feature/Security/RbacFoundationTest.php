@@ -177,10 +177,12 @@ it('enforces publish separately and does not leak contact or applicant identitie
 
 it('covers every CMS route with a catalog requirement or dedicated gate', function () {
     foreach (app('router')->getRoutes() as $route) {
-        if (! in_array(CmsPermission::class, $route->gatherMiddleware())) {
+        $uri = $route->uri();
+        if (! (str_starts_with($uri, 'admin') || $uri === 'dashboard' || str_starts_with($uri, 'notifications'))) {
             continue;
         }
-        if (str_starts_with($route->uri(), 'admin/access')) {
+        expect($route->gatherMiddleware())->toContain('auth', 'can:admin', CmsPermission::class);
+        if (str_starts_with($uri, 'admin/access/')) {
             expect(collect($route->gatherMiddleware())->contains(fn ($m) => str_starts_with($m, 'can:') && $m !== 'can:admin'))->toBeTrue();
         } else {
             expect(CmsPermission::requirement($route))->not->toBeNull();
