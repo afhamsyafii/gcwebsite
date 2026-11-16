@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\CompanyDetails;
+use App\Rules\MapEmbed;
+use App\Rules\SafeLink;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
@@ -68,11 +70,11 @@ class CompanyDetailController extends Controller
             'email' => 'nullable|email|max:255',
             'phone' => 'nullable|string|max:50',
             'address' => 'nullable|string',
-            'map_embed' => 'nullable|string',
-            'facebook' => 'nullable|url',
-            'tiktok' => 'nullable|url',
-            'instagram' => 'nullable|url',
-            'youtube' => 'nullable|url',
+            'map_embed' => ['nullable', 'max:2048', new MapEmbed],
+            'facebook' => ['nullable', 'max:2048', new SafeLink],
+            'tiktok' => ['nullable', 'max:2048', new SafeLink],
+            'instagram' => ['nullable', 'max:2048', new SafeLink],
+            'youtube' => ['nullable', 'max:2048', new SafeLink],
             'operating_hour' => 'nullable|string|max:255',
         ]);
 

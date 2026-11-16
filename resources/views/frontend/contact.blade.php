@@ -71,10 +71,10 @@
               <div class="social-connect">
                 <span>Follow Us</span>
                 <div class="social-icons">
-                  <a href="{{ $company->facebook }}" aria-label="Facebook"><i class="bi bi-facebook"></i></a>
-                  <a href="{{ $company->tiktok }}" aria-label="Tiktok"><i class="bi bi-tiktok"></i></a>
-                  <a href="{{ $company->instagram }}" aria-label="Instagram"><i class="bi bi-instagram"></i></a>
-                  <a href="{{ $company->youtube }}" aria-label="Youtube"><i class="bi bi-youtube"></i></a>
+                  <a href="{{ $company->facebook ?: '#' }}" aria-label="Facebook"><i class="bi bi-facebook"></i></a>
+                  <a href="{{ $company->tiktok ?: '#' }}" aria-label="Tiktok"><i class="bi bi-tiktok"></i></a>
+                  <a href="{{ $company->instagram ?: '#' }}" aria-label="Instagram"><i class="bi bi-instagram"></i></a>
+                  <a href="{{ $company->youtube ?: '#' }}" aria-label="Youtube"><i class="bi bi-youtube"></i></a>
                 </div>
               </div>
             </div>
@@ -196,7 +196,9 @@
     <section class="map-section">
       <div class="container">
         <div class="map_link">
-          <iframe src="{{ $company->map_embed }}" frameborder="0" allowfullscreen></iframe>
+          @if($company->map_embed)
+          <iframe src="{{ $company->map_embed }}" sandbox="allow-scripts allow-same-origin allow-popups" referrerpolicy="no-referrer" frameborder="0" allowfullscreen></iframe>
+          @endif
         </div>
       </div>
     </section>

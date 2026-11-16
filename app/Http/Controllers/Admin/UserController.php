@@ -29,6 +29,7 @@ class UserController extends Controller
             $validated = $request->validate([
                 'file_path' => 'nullable|image|mimes:jpg,jpeg,png,gif,webp|extensions:jpg,jpeg,png,gif,webp|max:2048',
                 'is_admin' => 'prohibited',
+                'auth_version' => 'prohibited',
                 'name' => 'required|string|max:255',
                 'email' => 'required|email|unique:users,email',
                 'password' => ['required', Password::defaults()],
@@ -80,6 +81,7 @@ class UserController extends Controller
             $validated = $request->validate([
                 'file_path' => 'nullable|image|mimes:jpg,jpeg,png,gif,webp|extensions:jpg,jpeg,png,gif,webp|max:2048',
                 'is_admin' => 'prohibited',
+                'auth_version' => 'prohibited',
                 'name' => 'required|string|max:255',
                 'email' => 'required|email|unique:users,email,'.$user->id,
                 'password' => ['nullable', Password::defaults()],

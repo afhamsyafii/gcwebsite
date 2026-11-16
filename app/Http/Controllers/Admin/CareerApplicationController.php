@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Career;
 use App\Models\CareerApplication;
+use App\Services\ApplicantDocuments;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
@@ -21,7 +22,7 @@ class CareerApplicationController extends Controller
         $applications = CareerApplication::with('career')
             ->when($careerFilter, function ($query) use ($careerFilter) {
                 $query->whereHas('career', function ($q) use ($careerFilter) {
-                    $q->where('title', $careerFilter); // Correct field
+                    $q->where('career_title', $careerFilter); // Correct field
                 });
             })
             ->latest()
@@ -41,7 +42,7 @@ class CareerApplicationController extends Controller
     {
         $application = CareerApplication::with('career')->findOrFail($id);
 
-        return view('applications.show', compact('application'));
+        return view('admin.applications.show', compact('application'));
     }
 
     /**
@@ -72,23 +73,18 @@ class CareerApplicationController extends Controller
             'additional_doc_path' => 'nullable|file|mimes:pdf,doc,docx,jpg,png|extensions:pdf,doc,docx,jpg,png|max:4096',
         ]);
 
-        // Handle resume upload
-        if ($request->hasFile('resume_path')) {
-            if ($application->resume_path && Storage::disk('local')->exists($application->resume_path)) {
-                Storage::disk('local')->delete($application->resume_path);
-            }
-            $validated['resume_path'] = $request->file('resume_path')->store('resumes', 'local');
-        }
+        $files = array_filter([
+            'resume_path' => $request->file('resume_path'),
+            'additional_doc_path' => $request->file('additional_doc_path'),
+        ]);
+        unset($validated['resume_path'], $validated['additional_doc_path']);
+        try {
+            app(ApplicantDocuments::class)->replace($application->id, $validated, $files);
+        } catch (\Throwable $e) {
+            report($e);
 
-        // Handle additional doc upload
-        if ($request->hasFile('additional_doc_path')) {
-            if ($application->additional_doc_path && Storage::disk('local')->exists($application->additional_doc_path)) {
-                Storage::disk('local')->delete($application->additional_doc_path);
-            }
-            $validated['additional_doc_path'] = $request->file('additional_doc_path')->store('additional_docs', 'local');
+            return response()->json(['message' => 'Document update failed. Existing documents have been retained.'], 503);
         }
-
-        $application->update($validated);
 
         return redirect()->route('applications.show', $application->id)
             ->with('success', 'Application updated successfully!');

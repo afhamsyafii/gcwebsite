@@ -285,7 +285,7 @@
                               <span class="feature more">+ More</span>
                           @endif
                       </div>
-                  <a href="{{ Str::startsWith($product->product_url, ['http://', 'https://']) ? $product->product_url : 'http://' . $product->product_url }}" target="_blank" rel="noopener noreferrer" class="learn-more-btn">
+                  <a href="{{ $product->product_url ?: '#' }}" target="_blank" rel="noopener noreferrer" class="learn-more-btn">
                       Learn More >
                   </a>
                 </div>

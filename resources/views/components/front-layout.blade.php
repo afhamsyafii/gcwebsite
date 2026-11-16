@@ -164,10 +164,10 @@
         <div> © Copyright <strong><span>Gold-Cheers Holding (M) Sdn. Bhd. (167649-P)</span></strong>. <script>document.write(new Date().getFullYear())</script>. All Rights Reserved </div> 
       </div> 
       <div class="social-links order-first order-lg-last mb-3 mb-lg-0"> 
-        <a href="{{ $company->tiktok }}" target="_blank"><i class="bi bi-tiktok"></i></a> 
-        <a href="{{ $company->facebook }}" target="_blank"><i class="bi bi-facebook"></i></a> 
-        <a href="{{ $company->instagram }}" target="_blank"><i class="bi bi-instagram"></i></a> 
-        <a href="{{ $company->youtube }}" target="_blank"><i class="bi bi-youtube"></i></a> 
+        <a href="{{ $company->tiktok ?: '#' }}" target="_blank"><i class="bi bi-tiktok"></i></a>
+        <a href="{{ $company->facebook ?: '#' }}" target="_blank"><i class="bi bi-facebook"></i></a>
+        <a href="{{ $company->instagram ?: '#' }}" target="_blank"><i class="bi bi-instagram"></i></a>
+        <a href="{{ $company->youtube ?: '#' }}" target="_blank"><i class="bi bi-youtube"></i></a>
       </div> 
     </div> 
   </div> 

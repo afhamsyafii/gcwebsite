@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Product;
+use App\Support\SafeUrls;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -38,7 +39,11 @@ class ProductController extends Controller
             'product_type' => 'required|string|max:255',
             'product_group' => 'required|string|max:255',
             'product_desc' => 'required|string',
-            'product_url' => 'nullable|string|max:255',
+            'product_url' => ['nullable', 'max:255', function ($attribute, $value, $fail) {
+                if (! SafeUrls::product($value)) {
+                    $fail('Invalid product URL.');
+                }
+            }],
 
             'features' => 'required|array|min:1',
             'features.*.feature_title' => 'required|string|max:255',
@@ -101,7 +106,11 @@ class ProductController extends Controller
             'product_type' => 'required|string|max:255',
             'product_group' => 'required|string|max:255',
             'product_desc' => 'required|string',
-            'product_url' => 'nullable|string|max:255',
+            'product_url' => ['nullable', 'max:255', function ($attribute, $value, $fail) {
+                if (! SafeUrls::product($value)) {
+                    $fail('Invalid product URL.');
+                }
+            }],
 
             'features' => 'required|array|min:1',
             'features.*.feature_title' => 'required|string|max:255',

@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Support\SafeUrls;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -32,4 +34,28 @@ class CompanyDetails extends Model
         'operating_hour',
     ];
 
+    protected function facebook(): Attribute
+    {
+        return Attribute::make(get: fn ($value) => SafeUrls::link($value));
+    }
+
+    protected function instagram(): Attribute
+    {
+        return Attribute::make(get: fn ($value) => SafeUrls::link($value));
+    }
+
+    protected function youtube(): Attribute
+    {
+        return Attribute::make(get: fn ($value) => SafeUrls::link($value));
+    }
+
+    protected function tiktok(): Attribute
+    {
+        return Attribute::make(get: fn ($value) => SafeUrls::link($value));
+    }
+
+    protected function mapEmbed(): Attribute
+    {
+        return Attribute::make(get: fn ($value) => SafeUrls::map($value));
+    }
 }

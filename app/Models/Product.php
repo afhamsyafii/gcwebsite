@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Support\SafeUrls;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -49,5 +51,10 @@ class Product extends Model
     public function scopeActive($query)
     {
         return $query->where('status', true);
+    }
+
+    protected function productUrl(): Attribute
+    {
+        return Attribute::make(get: fn ($value) => SafeUrls::product($value));
     }
 }

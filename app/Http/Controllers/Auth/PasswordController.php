@@ -24,6 +24,9 @@ class PasswordController extends Controller
             'password' => Hash::make($validated['password']),
         ]);
 
+        $request->session()->regenerate();
+        $request->session()->put('auth_version', (string) $request->user()->auth_version);
+
         return back()->with('status', 'password-updated');
     }
 }

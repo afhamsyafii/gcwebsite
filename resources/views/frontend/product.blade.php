@@ -44,7 +44,7 @@
 
                         <div class="cta-url">
                             @if($product->product_url)
-                                <a href="{{ $product->product_url }}" target="_blank">
+                                <a href="{{ $product->product_url ?: '#' }}" target="_blank">
                                     Visit Product >
                                 </a>
                             @endif
@@ -93,7 +93,7 @@
                                     @endif
 
                                     <div class="text-center mt-4">
-                                        <a href="{{ $product->product_url }}"
+                                        <a href="{{ $product->product_url ?: '#' }}"
                                         class="pricing-btn">
                                             Get Started
                                         </a>

@@ -1,5 +1,7 @@
 # Phase 1: critical security hardening
 
+> Historical implementation at `fb8c1d6`. The independent review found gaps in this version. Current fixes, migration instructions, validation and release gates are in [REVIEW-REMEDIATION.md](REVIEW-REMEDIATION.md); do not deploy using this historical record alone.
+
 This branch fixes repository vulnerabilities. It does not establish production recovery, remove deployed persistence, modify DNS or clean the Hostinger database. Review alongside the original audit and preserve incident evidence before any production changes.
 
 ## Vulnerability-to-fix mapping

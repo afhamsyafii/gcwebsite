@@ -9,7 +9,7 @@ class MediaLibrary extends Model
 {
     use HasFactory;
 
-    protected $table = 'media_library';
+    protected $table = 'media_libraries';
 
     protected $fillable = [
         'file_name',
@@ -17,7 +17,7 @@ class MediaLibrary extends Model
         'url',
         'uploaded_by',
         'size',
-        'alt_text'
+        'alt_text',
     ];
 
     /**
