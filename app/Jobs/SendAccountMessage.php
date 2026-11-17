@@ -10,7 +10,6 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
-use Illuminate\Support\Facades\URL;
 
 class SendAccountMessage implements ShouldBeEncrypted, ShouldQueue
 {
@@ -35,7 +34,7 @@ class SendAccountMessage implements ShouldBeEncrypted, ShouldQueue
                 if (! $user->pending_email) {
                     return;
                 }
-                $link = URL::temporarySignedRoute('staff.email.verify', now()->addHour(), ['hash' => hash('sha256', $user->pending_email), 'version' => $this->versionHash]);
+                $link = SecureMail::urls()->temporarySignedRoute('staff.email.verify', now()->addHour(), ['hash' => hash('sha256', $user->pending_email), 'version' => $this->versionHash]);
                 Notification::route('mail', $user->pending_email)->notify(new StaffMessage('verify-email', $link));
             } else {
                 $user->notify(new StaffMessage($this->kind));

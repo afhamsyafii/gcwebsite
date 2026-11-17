@@ -5,11 +5,13 @@ use App\Models\CompanyDetails;
 use App\Models\Role;
 use App\Models\StaffInvitation;
 use App\Models\User;
+use App\Notifications\StaffMessage;
 use App\Security\Rbac;
 use App\Services\RbacAdministration;
 use App\Services\StaffInvitations;
 use App\Services\StaffLifecycle;
 use App\Services\UserAccounts;
+use App\Support\SecureMail;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Database\QueryException;
@@ -425,4 +427,18 @@ it('lets manually created unverified staff verify their current address without 
     expect($user->fresh()->email)->toBe($email);
     expect($user->fresh()->is_admin)->toBeFalse();
     expect($user->fresh()->roles()->count())->toBe(0);
+});
+
+it('pins credential mail to configured application origin instead of request host', function () {
+    $root = staffRoot();
+    $invite = staffInvite($root);
+    URL::route('login'); // Warm the generator before simulating an untrusted origin.
+    URL::forceRootUrl('http://untrusted.invalid');
+    staffJob($invite)->handle();
+    Notification::assertSentOnDemand(StaffMessage::class, function ($message, $channels, $notifiable) {
+        return str_starts_with($message->toMail($notifiable)->actionUrl, rtrim(config('app.url'), '/').'/');
+    });
+    config(['app.url' => 'http://unsafe.invalid']);
+    $this->app->instance('env', 'production');
+    expect(fn () => SecureMail::urls())->toThrow(RuntimeException::class);
 });

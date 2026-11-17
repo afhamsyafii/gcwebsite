@@ -36,7 +36,7 @@ class SendStaffInvitation implements ShouldBeEncrypted, ShouldQueue
                 }
                 SecureMail::check();
                 // URI fragments are not sent to HTTP servers, access logs or referrers.
-                $link = route('staff.invitation.form', $invite).'#token='.$this->token;
+                $link = SecureMail::urls()->route('staff.invitation.form', $invite).'#token='.$this->token;
                 Notification::route('mail', $invite->email)->notify(new StaffMessage($this->reminder ? 'reminder' : 'invitation', $link));
                 $invite->forceFill(['last_sent_at' => now(), 'delivery_failed_at' => null])->save();
                 Rbac::audit('invitation.sent', 'invitation:'.$invite->id, ['transport_accepted' => true], $invite->issuer_id);
