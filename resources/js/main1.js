@@ -1,4 +1,8 @@
 
+if (window.Lenis && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    new window.Lenis({ autoRaf: true });
+}
+
 
 document.addEventListener('DOMContentLoaded', () => {
     "use strict";

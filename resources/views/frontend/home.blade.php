@@ -1,82 +1,74 @@
 <x-front-layout>
-
+@php
+          $partners = \App\Models\Partner::select('partner_name', 'file_path')
+                      ->get();
+        @endphp
   <section class="hero2">
     <div class="overlay"></div>
-      <div class="content-grid">
+      <div class="container content-grid">
         <div class="content-left">
           <div class="hero-highlight">
             <p><i class="bi bi-play"></i> Innovation . Technology . Solutions</p>
           </div>
           <div class="hero-title">
-            <h2>Your Ideas Deserve a Better Reality.</h2>
+            <h1>Your Ideas Deserve a Better Reality.</h1>
+           
           </div>
         </div>
         <div class="content-right">
           <p class="hero-desc">
-            Design and deliver intelligent digital systems that simplify operations, enhance compliance, and empower organisations to grow with confidence. Our technology-driven solutions help improve efficiency, and achieve sustainable digital growth.
+            Design and deliver intelligent digital systems that simplify operations, enhance compliance, and empower organisations to grow with confidence.
           </p>
           <div class="hero-button">
             <a href="" class="btn btn-primary">Get Started <i class="bi bi-arrow-right"></i></a>
+            <a href="#our-approach" class="hero-discover">Discover our approach <i class="bi bi-arrow-right" ></i></a>
           </div>
         </div>
-        <div class="content-bottom-left">
-          <div class="trusted-orga">
-            <div class="container">
-            
+
+        
+        
+
+        <div class="hero-trust">
+          @if ($partners->isNotEmpty())
+            <div class="hero-partners">
               <p class="trusted-label">
-                  Trusted for Excellence <br> and Integrity
+                Growing Together Through Collaboration
+                <span></span>
               </p>
-
-              @php
-                $partners = \App\Models\Partner::select('partner_name', 'file_path')
-                              ->get();
-              @endphp
-
-                <!-- Swiper -->
               <div class="trusted-logos swiper trusted-swiper">
-                
-                  <div class="swiper-wrapper">
-                    @foreach ( $partners as $partners )
-                      <div class="swiper-slide">
-                        <img src="{{ asset('storage/' . $partners->file_path) }}" class="trusted-logo" alt="{{ $partners->partner_name }}">
-                      </div>
-                    @endforeach
-                    
-                    <!-- duplicate if few logos -->
+                <div class="swiper-wrapper">
+                  @foreach ($partners as $partner)
                     <div class="swiper-slide">
-                        <img src="{{ asset('img/md-status.png') }}" class="trusted-logo" alt="">
+                      <img
+                        src="{{ asset('storage/' . $partner->file_path) }}" class="trusted-logo" alt="{{ $partner->partner_name }}"
+                        loading="lazy">
                     </div>
-                    <!-- <div class="swiper-slide">
-                        <img src="{{ asset('img/Logo SME Corp.png') }}" class="trusted-logo" alt="">
-                    </div>
+                  @endforeach
+                </div>
+              </div>
+            </div>
+          @endif
+          @if ($partners->isNotEmpty())
+            <div class="hero-recognition" aria-label="Company recognition">
+              <p class="trusted-label">
+                Recognised for Excellence and Innovation
+                <span></span>
+              </p>
+              <div class="award-logos swiper award-swiper">
+                <div class="swiper-wrapper">
+                  @foreach ($partners as $partner)
                     <div class="swiper-slide">
-                        <img src="{{ asset('img/peppol.png') }}" class="trusted-logo" alt="">
-                    </div> -->
-                  </div>
+                      <img
+                        src="{{ asset('storage/' . $partner->file_path) }}" class="trusted-logo" alt="{{ $partner->partner_name }}"
+                        loading="lazy">
+                    </div>
+                  @endforeach
+                </div>
               </div>
-
             </div>
-          </div>
+          @endif
         </div>
-        <div class="content-bottom-right">
-          <div class="awards-section">
-            <div class="awards-container">
-
-              <!-- <p class="awards-label">
-                Bumiputera Business <br> Excellence Awards
-              </p> -->
-
-              <div class="awards-card">
-                <img src="{{ asset('img/Outlook-infc5tsx.png') }}" class="awards-logo" alt="Awards Logo">
-              </div>
-
-            </div>
-          </div>
-        </div>
-        <div class="content-line"></div>
       </div>
-      
-    </div>
   </section>
 
 

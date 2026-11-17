@@ -36,6 +36,8 @@
     <link href="{{ asset('vendor/simple-datatables/style.css') }}" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css">
 
+    <script src="https://unpkg.com/lenis@1.3.27/dist/lenis.min.js"></script>
+
     <!-- Template Main CSS File -->
     <link href="{{ asset('css/style.css') }}" rel="stylesheet">
     @vite(['resources/css/style.css', 'resources/js/main1.js'])
@@ -49,13 +51,18 @@
                     ->where('visibility', 1)
                     ->first();
 @endphp
+<div class="header01" id="header01">
+  <div class="utility">
+    <div class="container">
+      <span>{{ $company->company_name ?? 'Gold-Cheers Holding (M) Sdn. Bhd.' }}</span><span class="u-right">Technology.
+          Partnership. Progress.</span>
+    </div>
+  </div>
   <header id="header" class="header d-flex align-items-center fixed-top">
-        <div class="position-relative d-flex align-items-center justify-content-between">
-
+    <div class="container header-row w-full">
         <a href="/" class="logo d-flex align-items-center me-auto me-xl-0">
-            <img src="{{ asset('storage/' . $company->logo_path) }}" alt="">
+            <img src="{{ asset('storage/' . $company->logo_path) }}" alt="{{ $company->brand_name }}">
         </a>
-
         <!-- Desktop Nav -->
         <nav id="navmenu" class="navmenu d-none d-xl-block">
             <ul>
@@ -94,19 +101,27 @@
               <a class="a-log" href="{{ route('login') }}" target="_blank">Login</a>
             @endauth
           @endif -->
-          <a class="btn-getstarted" href="/contact-us/#contact">Let's Talk</a>
+          <a class="btn-getstarted" href="/contact-us/#contact">Let's talk <i class="bi bi-arrow-right"></i></a>
 
         </div>
 
         
 
-        <button class="mobile-toggle d-xl-none" id="openSideMenu">
-          <i class="bi bi-list"></i>
-        </button>
-      </div>
+      <button class="mobile-toggle d-xl-none" id="openSideMenu">
+        <i class="bi bi-list"></i>
+      </button>
+    </div>
   </header>
+</div>
 
-  {{ $slot }}
+<main class="mt-28 pt-2 md:pt-0">
+
+    {{ $slot }}
+
+</main>
+  
+
+
 
 @php
     // Get the footer menu
@@ -272,31 +287,48 @@
       selector: '.glightbox'
     });
     
-    new Swiper('.trusted-swiper', {
+    const trustedSwiper = new Swiper('.trusted-swiper', {
+        loop: true,
+        speed: 800,
+        slidesPerView: 2,
+        slidesPerGroup: 1,
+        spaceBetween: 25,
+        watchOverflow: true,
+
+        autoplay: {
+            delay: 2500,
+            disableOnInteraction: false,
+            pauseOnMouseEnter: true,
+        },
+
+        breakpoints: {
+            320: {
+                slidesPerView: 2,
+                slidesPerGroup: 1,
+                spaceBetween: 15,
+            },
+            768: {
+                slidesPerView: 2,
+                slidesPerGroup: 1,
+                spaceBetween: 25,
+            },
+        },
+    });
+
+    const awardSwiper = new Swiper('.award-swiper', {
     loop: true,
-    speed: 4000,
+    speed: 800,
+    slidesPerView: 1,
+    slidesPerGroup: 1,
+    spaceBetween: 0,
+    watchOverflow: true,
+
     autoplay: {
-      delay: 0,
-      disableOnInteraction: false,
+        delay: 3000,
+        disableOnInteraction: false,
+        pauseOnMouseEnter: true,
     },
-    slidesPerView: 'auto',
-    spaceBetween: 60,
-    grabCursor: true,
-    breakpoints: {
-      320: {
-        slidesPerView: 1,
-        spaceBetween: 40,
-      },
-      768: {
-        slidesPerView: 3,
-        spaceBetween: 60,
-      },
-      992: {
-        slidesPerView: 3,
-        spaceBetween: 80,
-      }
-    }
-  });
+});
 
   new Swiper('.trusted-swiper-2', {
     loop: true,
@@ -323,18 +355,7 @@
       }
     }
   });
-
   
-
-  window.addEventListener("scroll", function () {
-    const header = document.getElementById("header");
-
-    if (window.scrollY > 80) {
-      header.classList.add("scrolled");
-    } else {
-      header.classList.remove("scrolled");
-    }
-  });
 
   // Toggle side menu open/close
   const openBtn = document.getElementById('openSideMenu');
@@ -373,6 +394,24 @@
       }
     });
   });
+
+  const header = document.getElementById('header01');
+  let lastScrollPosition = window.scrollY;
+
+  const updateHeader = () => {
+    const currentScrollPosition = window.scrollY;
+
+    if (currentScrollPosition > lastScrollPosition && currentScrollPosition > header.offsetHeight) {
+      header.style.transform = 'translateY(-100%)';
+    } else if (currentScrollPosition < lastScrollPosition) {
+      header.style.transform = 'translateY(0)';
+    }
+
+    lastScrollPosition = currentScrollPosition;
+  };
+
+  header.style.transition = 'transform 300ms ease-in-out';
+  window.addEventListener('scroll', updateHeader, { passive: true });
   </script>
 
 
