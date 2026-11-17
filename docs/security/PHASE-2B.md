@@ -31,7 +31,7 @@ stateDiagram-v2
 
 Reactivation never adds roles or sets a new administrator latch. A legacy administrator entering this lifecycle is enrolled into role-managed enforcement to prevent broad legacy fallback from returning on reactivation. Existing role membership is retained and dominance is rechecked against current definitions. Self lifecycle changes are denied; last-root invariants and concurrent actor revalidation remain mandatory.
 
-Invitation state is separate: **Pending Invitation is not a User access state**. Pending becomes Accepted only when its owner completes activation; it can expire or be revoked. Resending an unaccepted/unrevoked invitation rotates the token, reviews current role eligibility and restarts the 48-hour window; all previous links stop working. Accepted/revoked records are retained. A pending badge does not guarantee continuing eligibility after issuer/security/role changes: acceptance rechecks these, and a reviewed resend is required if they changed.
+Invitation state is separate: **Pending Invitation is not a User access state**. A recorded expiry remains terminal even if the server clock moves backward; only reviewed resend clears it and replaces the token. Pending becomes Accepted only when its owner completes activation; it can expire or be revoked. Resending an unaccepted/unrevoked invitation rotates the token, reviews current role eligibility and restarts the 48-hour window; all previous links stop working. Accepted/revoked records are retained. A pending badge does not guarantee continuing eligibility after issuer/security/role changes: acceptance rechecks these, and a reviewed resend is required if they changed.
 
 ## Security and transaction contract
 

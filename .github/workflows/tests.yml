@@ -198,7 +198,7 @@ jobs:
   staff-browser:
     name: Staff browser workflows
     timeout-minutes: 10
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       APP_ENV: testing
       DB_CONNECTION: sqlite
@@ -226,7 +226,7 @@ jobs:
       - run: composer install --prefer-dist --no-interaction --no-progress
       - run: cp .env.example .env && php artisan key:generate
       - run: npm ci && npm run build
-      - run: pip install playwright==1.58.0 && python -m playwright install --with-deps chromium
+      - run: pip install playwright==1.62.0 && python -m playwright install --with-deps chromium
       - name: Exercise synthetic staff UI
         run: |
           touch "$DB_DATABASE"
