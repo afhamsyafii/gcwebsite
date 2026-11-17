@@ -79,7 +79,7 @@
                                                     <i class="bi bi-pencil-square"></i>
                                                 </a>
                                                 @endif
-                                                @can('insights.delete')
+                                                @if(auth()->user()->can('insights.delete') && ($insight->status !== 'published' || auth()->user()->can('insights.publish')))
                                                 <form action="{{ route('insights.destroy', $insight->id) }}" 
                                                       method="POST" 
                                                       onsubmit="return confirm('Are you sure you want to delete this insight?');">
@@ -89,7 +89,7 @@
                                                         <i class="bi bi-trash3"></i>
                                                     </button>
                                                 </form>
-                                                @endcan
+                                                @endif
                                             </div>
                                         </td>
                                     </tr>

@@ -51,13 +51,13 @@
                       <i class="bi bi-pencil-square"></i>
                     </a>
                     @endif
-                    @can('pages.delete')
+                    @if(auth()->user()->can('pages.delete') && (!$page->is_active || auth()->user()->can('pages.publish')))
                     <form action="/admin/pages/{{ $page->id }}" method="POST" onsubmit="return confirm('Are you sure you want to delete this content?');">
                     @csrf
                     @method('DELETE')
                       <button type="submit" class="btn btn-danger btn-sm"><i class="bi bi-trash3"></i></button>
                     </form>
-                    @endcan
+                    @endif
                   </div>
                 </td>
               </tr>

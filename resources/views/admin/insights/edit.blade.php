@@ -18,6 +18,7 @@
                 method="POST" enctype="multipart/form-data">
               @csrf
               @method('PUT')
+              <input type="hidden" name="_content_version" value="{{ old('_content_version', \App\Services\CmsPublishing::version($insight)) }}">
 
               <div class="row g-3">
 
@@ -65,6 +66,7 @@
 
                 <div class="col-md-6">
                   <label for="tags" class="form-label">Tags</label>
+                  <input type="hidden" name="tags_present" value="1">
                   <select id="tags" name="tags[]" class="form-select select2-tags" multiple>
                         @foreach ($tags as $tag)
                             <option value="{{ $tag->id }}"
