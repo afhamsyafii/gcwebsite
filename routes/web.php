@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\Admin\ApplicantDocumentController;
 use App\Http\Controllers\Frontend;
+use App\Http\Middleware\CmsPermission;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -32,7 +33,19 @@ Route::get('/insights', function () {
 Route::get('/insights/{slug}', [Frontend\InsightController::class, 'show'])->name('insights.show');
 Route::post('/contact-us', [Frontend\ContactController::class, 'store'])->middleware('throttle:5,1')->name('contact.store');
 
-Route::middleware(['auth', 'can:admin'])->group(function () {
+Route::middleware(['auth', 'can:admin', CmsPermission::class])->group(function () {
+    Route::prefix('admin/access')->group(function () {
+        Route::get('roles', [Admin\AccessController::class, 'index'])->middleware('can:roles.view')->name('access.roles');
+        Route::get('roles/create', [Admin\AccessController::class, 'create'])->middleware(['can:roles.manage', 'can:permissions.manage'])->name('access.roles.create');
+        Route::post('roles', [Admin\AccessController::class, 'store'])->middleware(['can:roles.manage', 'can:permissions.manage'])->name('access.roles.store');
+        Route::get('roles/{role}/edit', [Admin\AccessController::class, 'edit'])->middleware(['can:roles.manage', 'can:permissions.manage'])->name('access.roles.edit');
+        Route::put('roles/{role}', [Admin\AccessController::class, 'update'])->middleware(['can:roles.manage', 'can:permissions.manage'])->name('access.roles.update');
+        Route::delete('roles/{role}', [Admin\AccessController::class, 'destroy'])->middleware('can:roles.manage')->name('access.roles.destroy');
+        Route::get('users', [Admin\AccessController::class, 'users'])->middleware(['can:roles.view', 'can:users.view'])->name('access.users');
+        Route::get('users/{user}/roles', [Admin\AccessController::class, 'assignment'])->middleware(['can:roles.manage', 'can:users.update'])->name('access.assignment');
+        Route::put('users/{user}/roles', [Admin\AccessController::class, 'assign'])->middleware(['can:roles.manage', 'can:users.update'])->name('access.assign');
+        Route::get('audit', [Admin\AccessController::class, 'audit'])->middleware('can:audit.view')->name('access.audit');
+    });
     Route::redirect('/admin', '/admin/dashboard');
     Route::get('/admin/applications/{application}/documents/{document}', ApplicantDocumentController::class)
         ->whereIn('document', ['resume', 'additional'])->name('applications.document');
@@ -51,6 +64,7 @@ Route::middleware(['auth', 'can:admin'])->group(function () {
     // Route::resource('admin/categories', Admin\NewsCategoryController::class);
     // Route::resource('admin/news', Admin\NewsController::class);
     Route::resource('admin/categories', Admin\InsightCategoryController::class);
+    Route::get('admin/insights/{insight}/read', [Admin\InsightController::class, 'read'])->name('admin.insights.read');
     Route::resource('admin/insights', Admin\InsightController::class)->names(['show' => 'admin.insights.show']);
     Route::resource('admin/tags', Admin\TagController::class);
     Route::resource('admin/institutions', Admin\InstitutionController::class);

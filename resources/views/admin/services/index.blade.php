@@ -13,9 +13,11 @@
       <div class="card">
         <div class="card-body">
           <h5 class="card-title">Services</h5>
-          <a href="{{ route('services.create') }}" class="btn btn-primary">
+          @can('services.create')
+<a href="{{ route('services.create') }}" class="btn btn-primary">
             <i class="bi bi-plus me-1"></i> Create new
           </a>
+@endcan
 
           <!-- Table with stripped rows -->
           <table class="table datatable">
@@ -36,14 +38,18 @@
                 <td class="align-middle">{{ $services['service_desc'] }}</td>
                 <td class="align-middle"><img style="width:100px;"src="{{ asset('storage/' . $services->file_path) }}"></td>
                 <td class="align-middle">
-                  <a href="/admin/services/{{ $services->id }}/edit" class="btn btn-info">
+                  @can('services.update')
+<a href="/admin/services/{{ $services->id }}/edit" class="btn btn-info">
                     <i class="bi bi-pencil text-white"></i>
                   </a>
-                  <form action="/admin/services/{{ $services->id }}" method="POST" onsubmit="return confirm('Are you sure you want to delete this content?');">
+@endcan
+                  @can('services.delete')
+<form action="/admin/services/{{ $services->id }}" method="POST" onsubmit="return confirm('Are you sure you want to delete this content?');">
                   @csrf
                   @method('DELETE')
                     <button type="submit" class="btn btn-danger"><i class="bi bi-trash3"></i></button>
                   </form>
+@endcan
                   
                 </td>
               </tr>

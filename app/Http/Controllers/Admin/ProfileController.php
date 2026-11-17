@@ -4,11 +4,14 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ProfileUpdateRequest;
+use App\Security\Rbac;
+use App\Services\UserAccounts;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Redirect;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class ProfileController extends Controller
@@ -28,31 +31,12 @@ class ProfileController extends Controller
      */
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
-        $user = $request->user();
-
-        // Validate name and email only
-        $validated = $request->safe()->only(['name', 'email']);
-
-        // Update name and email first
-        $user->fill($validated);
-
-        // Handle profile image upload separately
-        if ($request->hasFile('profile_image')) {
-            // Delete old image if exists
-            if ($user->file_path && Storage::disk('public')->exists($user->file_path)) {
-                Storage::disk('public')->delete($user->file_path);
-            }
-
-            // Store new image and assign directly
-            $user->file_path = $request->file('profile_image')->store('profile_images', 'public');
-        }
-
-        // Reset email verification if email changes
-        if ($user->isDirty('email')) {
-            $user->email_verified_at = null;
-        }
-
-        $user->save();
+        app(UserAccounts::class)->profile(
+            $request->user(),
+            (string) $request->session()->get('auth_version'),
+            $request->safe()->only(['name', 'email']),
+            $request->file('profile_image'),
+        );
 
         return Redirect::route('profile.edit')->with('status', 'profile-updated');
     }
@@ -68,9 +52,15 @@ class ProfileController extends Controller
 
         $user = $request->user();
 
-        Auth::logout();
+        Rbac::mutate(function () use ($request, $user) {
+            $current = Rbac::actor($user, (string) $request->session()->get('auth_version'));
+            if (! Hash::check($request->input('password'), $current->password)) {
+                throw ValidationException::withMessages(['password' => 'The password is incorrect.']);
+            }
+            $current->delete();
+        });
 
-        $user->delete();
+        Auth::logout();
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();

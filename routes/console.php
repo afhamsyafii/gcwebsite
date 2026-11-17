@@ -2,6 +2,7 @@
 
 use App\Models\CareerApplication;
 use App\Models\User;
+use App\Security\Rbac;
 use App\Services\ApplicantDocuments;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -16,10 +17,24 @@ Artisan::command('inspire', function () {
 
 // Administrator membership can only be changed through trusted server-side CLI access.
 Artisan::command('security:admin {email} {--revoke}', function () {
-    $user = User::where('email', $this->argument('email'))->firstOrFail();
-    $user->forceFill(['is_admin' => ! $this->option('revoke'), 'auth_version' => Str::random(64), 'remember_token' => Str::random(60)])->save();
-    Password::deleteToken($user);
-    $this->info('Administrator membership updated for the selected existing account.');
+    return Rbac::mutate(function () {
+        if (! $this->option('revoke') && Rbac::state()->enforced) {
+            $this->error('Use reviewed RBAC assignment or rbac:super-admin after enforcement.');
+
+            return 1;
+        }
+
+        $user = User::where('email', $this->argument('email'))->lockForUpdate()->firstOrFail();
+        if (! $this->option('revoke') && $user->roles()->exists()) {
+            $this->error('Use reviewed RBAC assignment or Super Admin bootstrap for role-bearing accounts.');
+
+            return 1;
+        }
+        $user->forceFill(['is_admin' => ! $this->option('revoke'), 'auth_version' => Str::random(64), 'remember_token' => Str::random(60)])->save();
+        Password::deleteToken($user);
+        Rbac::audit('administrator.cli', 'user:'.$user->id, ['cms_access' => $user->is_admin]);
+        $this->info('Administrator membership updated for the selected existing account.');
+    });
 })->purpose('Grant or revoke administrator access for a reviewed existing account');
 
 Artisan::command('security:privatize-applicant-documents {--apply}', function () {
@@ -76,3 +91,98 @@ Artisan::command('security:cleanup-document-files {--apply}', function () {
         }
     }
 })->purpose('Inventory or retry journaled orphan/retired document cleanup after a grace period');
+
+Artisan::command('rbac:install', function () {
+    Rbac::mutate(function () {
+        Rbac::lock();
+        Rbac::install();
+    });
+    $this->info('Default definitions installed. No accounts were assigned roles.');
+});
+Artisan::command('rbac:super-admin {user : Reviewed existing user ID} {--reviewed} {--revoke}', function () {
+    if (! $this->option('reviewed')) {
+        $this->error('Verify identity/recovery ownership, then supply --reviewed.');
+
+        return 1;
+    }
+    Rbac::mutate(function () {
+        Rbac::lock();
+        Rbac::install();
+        $user = User::findOrFail($this->argument('user'));
+        Rbac::$bootstrap = true;
+        try {
+            if ($this->option('revoke')) {
+                $user->removeRole('Super Admin');
+                $user->forceFill(['is_admin' => false, 'rbac_managed' => true])->save();
+            } else {
+                $user->forceFill(['is_admin' => true, 'is_active' => true, 'rbac_managed' => true])->save();
+                $user->assignRole('Super Admin');
+                DB::table('rbac_state')->where('id', 1)->update(['bootstrapped' => true]);
+            }
+            Rbac::invariant();
+            Rbac::revoke($user);
+            Rbac::audit('super-admin.cli', 'user:'.$user->id, ['revoke' => (bool) $this->option('revoke')]);
+        } finally {
+            Rbac::$bootstrap = false;
+        }
+    });
+    $this->info('Reviewed membership updated; sessions and recovery tokens revoked.');
+});
+Artisan::command('rbac:enforce {--reviewed}', function () {
+    if (! $this->option('reviewed')) {
+        return 1;
+    }
+    Rbac::mutate(function () {
+        Rbac::lock();
+        if (Rbac::activeSupers() < 1) {
+            throw new RuntimeException('Bootstrap a reviewed Super Admin first.');
+        }
+        DB::table('rbac_state')->where('id', 1)->update(['enforced' => true]);
+        foreach (User::where('is_admin', true)->get() as $user) {
+            Rbac::revoke($user);
+        }
+        Rbac::audit('rbac.enforced', 'system', ['enforced' => true]);
+    });
+    $this->info('Explicit permissions now required for every CMS account. Unassigned legacy administrators fail closed.');
+});
+Artisan::command('rbac:rollback {--reviewed}', function () {
+    if (! $this->option('reviewed')) {
+        return 1;
+    }
+    Rbac::mutate(function () {
+        Rbac::lock();
+        // Before removing RBAC, demote every managed account. Never restore broad admin access.
+        $managed = User::where('rbac_managed', true)->get();
+        DB::table('rbac_state')->where('id', 1)->update(['bootstrapped' => false, 'enforced' => false]);
+        foreach ($managed as $user) {
+            $user->forceFill(['is_admin' => false, 'rbac_managed' => false])->save();
+            Rbac::revoke($user);
+        }
+        Rbac::audit('rbac.rollback', 'system', ['demoted_user_ids' => $managed->modelKeys()]);
+    });
+    $this->info('Managed accounts demoted. Restore only identity-reviewed legacy administrators through CLI after approved rollback.');
+});
+
+Artisan::command('rbac:repair-state {--reviewed}', function () {
+    if (! $this->option('reviewed')) {
+        $this->error('Use a maintenance window and verify account/state integrity, then supply --reviewed.');
+
+        return 1;
+    }
+    // Explicit break-glass repair only. All CMS-capable accounts are demoted before commit.
+    // Incomplete DDL must be reconciled separately; this command never creates missing tables.
+    DB::transaction(function () {
+        $before = DB::table('rbac_state')->orderBy('id')->lockForUpdate()->get()->toArray();
+        DB::table('rbac_state')->delete();
+        DB::table('rbac_state')->insert(['id' => 1, 'enforced' => false, 'bootstrapped' => false]);
+        Rbac::mutate(function () use ($before) {
+            $users = User::where('is_admin', true)->orWhere('rbac_managed', true)->lockForUpdate()->get();
+            foreach ($users as $user) {
+                $user->forceFill(['is_admin' => false, 'rbac_managed' => true])->save();
+                Rbac::revoke($user);
+            }
+            Rbac::audit('rbac.state-repaired', 'system', ['before' => $before, 'demoted_user_ids' => $users->modelKeys()]);
+        });
+    });
+    $this->info('State repaired; CMS accounts demoted and sessions revoked. Bootstrap only identity-reviewed accounts before enforcement.');
+});

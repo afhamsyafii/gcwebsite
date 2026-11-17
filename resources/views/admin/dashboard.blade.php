@@ -140,7 +140,8 @@
               });
             </script>
 
-            <!-- Customers Card -->
+            @can('applications.view')
+<!-- Customers Card -->
             <div class="col-xxl-4 col-xl-12">
 
               <div class="card info-card customers-card">
@@ -183,6 +184,8 @@
 
 
             </div><!-- End Customers Card -->
+@endcan
+
 
             <!-- Visitor Reports -->
             <div class="col-12">
@@ -243,7 +246,8 @@
             </div><!-- End Visitor Reports -->
 
 
-            <!-- Recent Sales -->
+            @can('applications.view')
+<!-- Recent Sales -->
             <div class="col-12">
               <div class="card recent-sales overflow-auto">
 
@@ -277,8 +281,11 @@
 
               </div>
             </div><!-- End Recent Sales -->
+@endcan
 
-            <!-- Top Selling -->
+
+            @can('analytics.view')
+<!-- Top Selling -->
             <div class="col-12">
               <div class="card top-selling overflow-auto">
 
@@ -301,7 +308,7 @@
                           <td>{{ $visitor->visited_at }}</td>
                       </tr>
                       @endforeach
-                      
+
                     </tbody>
                   </table>
 
@@ -309,6 +316,8 @@
 
               </div>
             </div><!-- End Top Selling -->
+@endcan
+
 
           </div>
         </div><!-- End Left side columns -->
@@ -316,7 +325,8 @@
         <!-- Right side columns -->
         <div class="col-lg-4">
 
-          <!-- Recent Activity -->
+          @can('contacts.view')
+<!-- Recent Activity -->
           <div class="card">
 
             <div class="card-body">
@@ -337,9 +347,11 @@
             </div>
           </div><!-- End Recent Activity -->
 
-          <!-- News & Updates Traffic -->
+
+@endcan
+<!-- News & Updates Traffic -->
           <div class="card">
-          
+
 
             <div class="card-body pb-0">
               <h5 class="card-title">Insights &amp; Updates</h5>
@@ -363,7 +375,11 @@
                 @foreach ($latestInsights as $insight)
                 <div class="post-item clearfix">
                   <img src="{{ asset('storage/' . $insight->featured_image) }}" alt="Insight Image">
-                  <h4><a href="/admin/insights/{{ $insight->id }}/edit">{{ \Illuminate\Support\Str::words(strip_tags($insight->title), 6, '...') }}</a></h4>
+                  @can('insights.view')
+                  <h4><a href="{{ auth()->user()->can('insights.update') ? url('/admin/insights/'.$insight->id.'/edit') : route('admin.insights.read',$insight->id) }}">{{ \Illuminate\Support\Str::words(strip_tags($insight->title), 6, '...') }}</a></h4>
+                  @else
+                  <h4>{{ \Illuminate\Support\Str::words(strip_tags($insight->title), 6, '...') }}</h4>
+                  @endcan
                   <p>{{ \Illuminate\Support\Str::words(strip_tags($insight->content), 10, '...') }}</p>
                 </div>
                 @endforeach

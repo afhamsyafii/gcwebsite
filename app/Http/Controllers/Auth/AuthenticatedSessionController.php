@@ -26,6 +26,13 @@ class AuthenticatedSessionController extends Controller
     {
         $request->authenticate();
 
+        $fresh = $request->user()->fresh();
+        if (! $fresh || ! $fresh->is_active || ! hash_equals((string) $fresh->auth_version, (string) $request->session()->get('auth_version'))) {
+            Auth::logout();
+            $request->session()->invalidate();
+
+            return back()->withErrors(['email' => 'Unable to complete sign in. Please try again.']);
+        }
         $request->session()->regenerate();
 
         return redirect()->intended(route($request->user()->is_admin ? 'dashboard' : 'profile.edit', absolute: false));

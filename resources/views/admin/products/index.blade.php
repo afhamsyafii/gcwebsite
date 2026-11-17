@@ -13,9 +13,11 @@
       <div class="card">
         <div class="card-body">
           <h5 class="card-title">Products</h5>
-          <a href="{{ route('products.create') }}" class="btn btn-primary">
+          @can('products.create')
+<a href="{{ route('products.create') }}" class="btn btn-primary">
             <i class="bi bi-plus me-1"></i> Create new
           </a>
+@endcan
 
           <!-- Table with stripped rows -->
           <table class="table datatable">
@@ -40,17 +42,21 @@
                 <td class="align-middle">{{ $products['product_url'] }}</td>
                 <td class="align-middle"><img style="width:100px;"src="{{ asset('storage/' . $products->file_path) }}"></td>
                 <td class="align-middle">
-                  <a href="/admin/products/{{ $products->id }}/edit" class="btn btn-info">
+                  @can('products.update')
+<a href="/admin/products/{{ $products->id }}/edit" class="btn btn-info">
                     <i class="bi bi-pencil text-white"></i>
                   </a>
+@endcan
                   <a href="/admin/products/{{ $products->id }}/pricing" class="btn btn-success">
                     <i class="bi bi-coin text-white"></i>
                   </a>
-                  <form action="/admin/products/{{ $products->id }}" method="POST" onsubmit="return confirm('Are you sure you want to delete this content?');">
+                  @can('products.delete')
+<form action="/admin/products/{{ $products->id }}" method="POST" onsubmit="return confirm('Are you sure you want to delete this content?');">
                   @csrf
                   @method('DELETE')
                     <button type="submit" class="btn btn-danger"><i class="bi bi-trash3"></i></button>
                   </form>
+@endcan
                   
                 </td>
               </tr>

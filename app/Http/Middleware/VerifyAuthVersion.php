@@ -12,7 +12,7 @@ class VerifyAuthVersion
     {
         if ($user = Auth::user()) {
             $fresh = $user->fresh();
-            if (! $fresh || ! $request->session()->has('auth_version') ||
+            if (! $fresh || ! $fresh->is_active || ! $request->session()->has('auth_version') ||
                 ! hash_equals((string) $fresh->auth_version, (string) $request->session()->get('auth_version'))) {
                 Auth::logout();
                 $request->session()->invalidate();

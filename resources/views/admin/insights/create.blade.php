@@ -57,11 +57,11 @@
                   <label for="status" class="form-label">Status</label>
                   <select id="status" name="status" class="form-select" required>
                       @php
-                        $statuses = ['draft','published','archived'];
+                        $statuses = auth()->user()->can('insights.publish') ? ['draft','published','archived'] : ['draft','archived'];
                       @endphp
                       @foreach($statuses as $status)
                           <option value="{{ $status }}"
-                              {{ (isset($insight) && $insight->status == $status) ? 'selected' : '' }}>
+                              {{ old('status', $insight->status ?? 'draft') == $status ? 'selected' : '' }}>
                               {{ ucfirst($status) }}
                           </option>
                       @endforeach

@@ -14,9 +14,11 @@
 
                     <div class="d-flex justify-content-between align-items-center mb-3">
                         <h5 class="card-title mb-0">All Insights</h5>
-                        <a href="{{ route('insights.create') }}" class="btn btn-primary">
+                        @can('insights.create')
+<a href="{{ route('insights.create') }}" class="btn btn-primary">
                             + Create Insight
                         </a>
+@endcan
                     </div>
 
                     <!-- Alerts for success/error -->
@@ -72,9 +74,12 @@
                                         <td>{{ $insight->view_count }}</td>
                                         <td>
                                             <div class="d-flex gap-1">
+                                                @if(auth()->user()->can('insights.update') && ($insight->status !== 'published' || auth()->user()->can('insights.publish')))
                                                 <a href="{{ route('insights.edit', $insight->id) }}" class="btn btn-sm btn-info">
                                                     <i class="bi bi-pencil-square"></i>
                                                 </a>
+                                                @endif
+                                                @if(auth()->user()->can('insights.delete') && ($insight->status !== 'published' || auth()->user()->can('insights.publish')))
                                                 <form action="{{ route('insights.destroy', $insight->id) }}" 
                                                       method="POST" 
                                                       onsubmit="return confirm('Are you sure you want to delete this insight?');">
@@ -84,6 +89,7 @@
                                                         <i class="bi bi-trash3"></i>
                                                     </button>
                                                 </form>
+                                                @endif
                                             </div>
                                         </td>
                                     </tr>
