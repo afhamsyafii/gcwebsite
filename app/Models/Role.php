@@ -3,18 +3,29 @@
 namespace App\Models;
 
 use App\Security\Rbac;
-use Illuminate\Support\Facades\DB;
+use App\Security\Relations\HasGuardedRbacRelations;
 use Illuminate\Validation\ValidationException;
 
 class Role extends \Spatie\Permission\Models\Role
 {
+    use HasGuardedRbacRelations;
+
+    public function save(array $options = [])
+    {
+        Rbac::assertMutation();
+
+        return Rbac::mutate(fn () => parent::save($options));
+    }
+
     protected $guarded = ['id'];
 
     protected $casts = ['is_system' => 'boolean'];
 
     public function syncPermissions(...$permissions)
     {
-        return DB::transaction(function () use ($permissions) {
+        Rbac::assertMutation();
+
+        return Rbac::mutate(function () use ($permissions) {
             Rbac::lock();
 
             return parent::syncPermissions(...$permissions);
@@ -23,7 +34,9 @@ class Role extends \Spatie\Permission\Models\Role
 
     public function givePermissionTo(...$permissions)
     {
-        return DB::transaction(function () use ($permissions) {
+        Rbac::assertMutation();
+
+        return Rbac::mutate(function () use ($permissions) {
             Rbac::lock();
 
             return parent::givePermissionTo(...$permissions);
@@ -32,7 +45,9 @@ class Role extends \Spatie\Permission\Models\Role
 
     public function revokePermissionTo($permission)
     {
-        return DB::transaction(function () use ($permission) {
+        Rbac::assertMutation();
+
+        return Rbac::mutate(function () use ($permission) {
             Rbac::lock();
 
             return parent::revokePermissionTo($permission);
@@ -41,7 +56,9 @@ class Role extends \Spatie\Permission\Models\Role
 
     public function delete()
     {
-        return DB::transaction(function () {
+        Rbac::assertMutation();
+
+        return Rbac::mutate(function () {
             Rbac::lock();
             if ($this->users()->exists()) {
                 throw ValidationException::withMessages(['role' => 'Assigned roles cannot be deleted.']);

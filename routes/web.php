@@ -64,6 +64,7 @@ Route::middleware(['auth', 'can:admin', CmsPermission::class])->group(function (
     // Route::resource('admin/categories', Admin\NewsCategoryController::class);
     // Route::resource('admin/news', Admin\NewsController::class);
     Route::resource('admin/categories', Admin\InsightCategoryController::class);
+    Route::get('admin/insights/{insight}/read', [Admin\InsightController::class, 'read'])->name('admin.insights.read');
     Route::resource('admin/insights', Admin\InsightController::class)->names(['show' => 'admin.insights.show']);
     Route::resource('admin/tags', Admin\TagController::class);
     Route::resource('admin/institutions', Admin\InstitutionController::class);

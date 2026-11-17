@@ -15,9 +15,11 @@
       <div class="card">
         <div class="card-body">
           <h5 class="card-title">Page List</h5>
+          @can('pages.create')
           <a href="{{ route('pages.create') }}" class="btn btn-primary">
             <i class="bi bi-plus me-1"></i> Create new
           </a>
+          @endcan
 
           <!-- Table with stripped rows -->
           <table class="table datatable">
@@ -44,14 +46,18 @@
                       @endif</td>
                 <td class="align-middle">
                   <div class="d-flex justify-content-center align-items-center gap-2">
+                    @if(auth()->user()->can('pages.update') && (!$page->is_active || auth()->user()->can('pages.publish')))
                     <a href="/admin/pages/{{ $page->id }}/edit" class="btn btn-info btn-sm">
                       <i class="bi bi-pencil-square"></i>
                     </a>
+                    @endif
+                    @can('pages.delete')
                     <form action="/admin/pages/{{ $page->id }}" method="POST" onsubmit="return confirm('Are you sure you want to delete this content?');">
                     @csrf
                     @method('DELETE')
                       <button type="submit" class="btn btn-danger btn-sm"><i class="bi bi-trash3"></i></button>
                     </form>
+                    @endcan
                   </div>
                 </td>
               </tr>

@@ -26,11 +26,12 @@ class AuthenticatedSessionController extends Controller
     {
         $request->authenticate();
 
-        if (! $request->user()->is_active) {
+        $fresh = $request->user()->fresh();
+        if (! $fresh || ! $fresh->is_active || ! hash_equals((string) $fresh->auth_version, (string) $request->session()->get('auth_version'))) {
             Auth::logout();
             $request->session()->invalidate();
 
-            return back()->withErrors(['email' => 'This account is inactive.']);
+            return back()->withErrors(['email' => 'Unable to complete sign in. Please try again.']);
         }
         $request->session()->regenerate();
 

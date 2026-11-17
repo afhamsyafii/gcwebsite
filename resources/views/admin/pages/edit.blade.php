@@ -33,10 +33,14 @@
                         <label for="page_content">Content:</label>
                         <textarea id="content" name="page_content" class="form-control" required>{{ $page->page_content }}</textarea>
                     </div>                  
+                    @can('pages.publish')
                     <div class="form-check mb-3">
-                      <input type="checkbox" name="is_active" checked class="form-check-input" value="1">
+                      <input type="checkbox" name="is_active" @checked(old('is_active', $page->is_active ?? true)) class="form-check-input" value="1">
                       <label class="form-check-label">Visible</label>
                     </div>
+                    @else
+                    <p class="text-muted">This content will be saved as a draft. Publishing requires approval.</p>
+                    @endcan
                     
                     <div class="text-center col-12" >
                         <button type="submit" class="btn btn-primary">Submit</button>

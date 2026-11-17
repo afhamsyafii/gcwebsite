@@ -2,22 +2,85 @@
 
 namespace App\Security;
 
+use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
-use Spatie\Permission\Models\Permission;
 
 final class Rbac
 {
     public static bool $bootstrap = false;
 
+    private static int $mutationDepth = 0;
+
+    public static function state(bool $lock = false): object
+    {
+        $query = DB::table('rbac_state')->orderBy('id')->limit(2);
+        $rows = ($lock ? $query->lockForUpdate() : $query)->get();
+        $state = $rows->first();
+        $boolean = static fn ($v) => in_array($v, [0, 1, '0', '1', false, true], true);
+        if ($rows->count() !== 1 || (int) $state->id !== 1 || ! $boolean($state->enforced) || ! $boolean($state->bootstrapped) || ($state->enforced && ! $state->bootstrapped)) {
+            throw new \RuntimeException('RBAC state is missing or invalid. Restore reviewed state under maintenance.');
+        }
+
+        return $state;
+    }
+
     public static function lock(): object
     {
-        return DB::table('rbac_state')->where('id', 1)->lockForUpdate()->first();
+        return self::state(true);
+    }
+
+    public static function available(): bool
+    {
+        try {
+            $state = self::state();
+
+            $supers = self::activeSupers();
+
+            return $state->bootstrapped ? $supers > 0 : $supers === 0;
+        } catch (QueryException|\RuntimeException $e) {
+            report($e);
+
+            return false;
+        }
+    }
+
+    // Trusted internal boundary. Only reviewed services/CLI and model deletion enter it.
+    public static function mutate(callable $operation): mixed
+    {
+        return DB::transaction(function () use ($operation) {
+            self::lock();
+            self::$mutationDepth++;
+            try {
+                return $operation();
+            } finally {
+                self::$mutationDepth--;
+            }
+        });
+    }
+
+    public static function assertMutation(): void
+    {
+        if (self::$mutationDepth < 1) {
+            throw ValidationException::withMessages(['roles' => 'Use the reviewed RBAC administration service or CLI.']);
+        }
+    }
+
+    public static function actor(User $snapshot, ?string $version = null): User
+    {
+        $actor = User::whereKey($snapshot->id)->lockForUpdate()->first();
+        if (! $actor || ! $actor->is_active || ! hash_equals((string) $actor->auth_version, $version ?? (string) $snapshot->auth_version)) {
+            throw new AuthenticationException('Security state changed. Sign in again.');
+        }
+
+        return $actor;
     }
 
     public static function catalog(): array
@@ -50,7 +113,7 @@ final class Rbac
 
     public static function allows(User $user, string $permission): bool
     {
-        if (! $user->is_active || ! $user->is_admin || ! in_array($permission, self::catalog(), true)) {
+        if (! $user->is_active || ! $user->is_admin || ! self::available() || ! in_array($permission, self::catalog(), true)) {
             return false;
         }
         if (self::isSuper($user)) {
@@ -60,7 +123,7 @@ final class Rbac
         if (in_array(explode('.', $permission)[0], ['roles', 'permissions', 'audit'])) {
             return self::assigned($user, $permission);
         }
-        if (! $user->rbac_managed && ! DB::table('rbac_state')->where('id', 1)->value('enforced')) {
+        if (! $user->rbac_managed && ! self::state()->enforced) {
             return true;
         }
 
@@ -74,7 +137,7 @@ final class Rbac
 
     public static function invariant(): void
     {
-        if (DB::table('rbac_state')->where('id', 1)->value('bootstrapped') && self::activeSupers() < 1) {
+        if (self::state()->bootstrapped && self::activeSupers() < 1) {
             throw ValidationException::withMessages(['roles' => 'At least one active Super Admin must remain.']);
         }
     }
@@ -111,6 +174,7 @@ final class Rbac
 
     public static function install(): void
     {
+        self::assertMutation();
         foreach (self::catalog() as $name) {
             Permission::findOrCreate($name, 'web');
         }

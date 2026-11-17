@@ -127,12 +127,20 @@ class InsightController extends Controller
         return response()->json($insight);
     }
 
+    public function read(Insight $insight)
+    {
+        return view('admin.insights.show', ['insight' => $insight->load(['category', 'tags'])]);
+    }
+
     /**
      * Show the form for editing the specified resource.
      */
     public function edit(string $id)
     {
         $insight = Insight::with('tags')->findOrFail($id);
+        if ($insight->status === 'published') {
+            Gate::authorize('insights.publish');
+        }
 
         return view('admin.insights.edit', [
             'insight' => $insight,

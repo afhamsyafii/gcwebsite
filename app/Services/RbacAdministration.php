@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Models\Role;
 use App\Models\User;
 use App\Security\Rbac;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
@@ -20,9 +19,9 @@ class RbacAdministration
 
     public function role(User $actor, ?Role $role, array $data): Role
     {
-        return DB::transaction(function () use ($actor, $role, $data) {
+        return Rbac::mutate(function () use ($actor, $role, $data) {
             Rbac::lock();
-            $actor = $actor->fresh();
+            $actor = Rbac::actor($actor);
             Gate::forUser($actor)->authorize('roles.manage');
             Gate::forUser($actor)->authorize('permissions.manage');
             $role = $role?->fresh();
@@ -34,6 +33,9 @@ class RbacAdministration
                 $this->subset($actor, $role->permissions()->pluck('name')->all());
             }
             $this->subset($actor, $data['permissions'] ?? []);
+            if (Role::where('guard_name', 'web')->where('name', $data['name'])->when($role, fn ($q) => $q->whereKeyNot($role->id))->exists()) {
+                throw ValidationException::withMessages(['name' => 'This role name is already in use.']);
+            }
             $before = $role ? array_merge($role->only(['id', 'name', 'description']), ['permissions' => $role->permissions()->pluck('name')->all()]) : null;
             $role ??= new Role(['guard_name' => 'web']);
             if ($role->is_system && $role->name !== $data['name']) {
@@ -49,9 +51,9 @@ class RbacAdministration
 
     public function delete(User $actor, Role $role): void
     {
-        DB::transaction(function () use ($actor, $role) {
+        Rbac::mutate(function () use ($actor, $role) {
             Rbac::lock();
-            $actor = $actor->fresh();
+            $actor = Rbac::actor($actor);
             Gate::forUser($actor)->authorize('roles.manage');
             $role = $role->fresh();
             $this->subset($actor, $role->permissions()->pluck('name')->all());
@@ -66,14 +68,17 @@ class RbacAdministration
 
     public function assign(User $actor, User $target, array $data): void
     {
-        DB::transaction(function () use ($actor, $target, $data) {
+        Rbac::mutate(function () use ($actor, $target, $data) {
             Rbac::lock();
-            $actor = $actor->fresh();
+            $actor = Rbac::actor($actor);
             Gate::forUser($actor)->authorize('roles.manage');
             $target = $target->fresh();
             Gate::forUser($actor)->authorize('update', $target);
             abort_if($actor->id === $target->id || $target->roles()->where('name', 'Super Admin')->exists(), 403);
             $roles = Role::whereIn('id', $data['roles'] ?? [])->where('guard_name', 'web')->get();
+            if ($roles->count() !== count(array_unique($data['roles'] ?? []))) {
+                throw ValidationException::withMessages(['roles' => 'Selected roles changed. Reload and retry.']);
+            }
             abort_if($roles->contains('name', 'Super Admin'), 403);
             $this->subset($actor, $target->roles()->with('permissions')->get()->flatMap(fn ($r) => $r->permissions->pluck('name'))->all());
             $this->subset($actor, $roles->flatMap(fn ($r) => $r->permissions()->pluck('name'))->all());

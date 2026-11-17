@@ -375,7 +375,11 @@
                 @foreach ($latestInsights as $insight)
                 <div class="post-item clearfix">
                   <img src="{{ asset('storage/' . $insight->featured_image) }}" alt="Insight Image">
-                  <h4><a href="{{ auth()->user()->can('insights.update') ? url('/admin/insights/'.$insight->id.'/edit') : route('insights.show',$insight->slug) }}">{{ \Illuminate\Support\Str::words(strip_tags($insight->title), 6, '...') }}</a></h4>
+                  @can('insights.view')
+                  <h4><a href="{{ auth()->user()->can('insights.update') ? url('/admin/insights/'.$insight->id.'/edit') : route('admin.insights.read',$insight->id) }}">{{ \Illuminate\Support\Str::words(strip_tags($insight->title), 6, '...') }}</a></h4>
+                  @else
+                  <h4>{{ \Illuminate\Support\Str::words(strip_tags($insight->title), 6, '...') }}</h4>
+                  @endcan
                   <p>{{ \Illuminate\Support\Str::words(strip_tags($insight->content), 10, '...') }}</p>
                 </div>
                 @endforeach

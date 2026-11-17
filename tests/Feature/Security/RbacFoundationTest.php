@@ -263,7 +263,8 @@ it('audits permission changes without persisting authentication secrets', functi
 it('enrolls package role assignments immediately and rejects unsaved pending-role bypasses', function () {
     $root = rbacRoot();
     $legacy = securityAdmin();
-    $legacy->assignRole('Viewer');
+    expect(fn () => $legacy->assignRole('Viewer'))->toThrow(ValidationException::class);
+    app(RbacAdministration::class)->assign($root, $legacy, ['roles' => [Role::findByName('Viewer')->id], 'cms_access' => true, 'is_active' => true]);
     expect($legacy->fresh()->rbac_managed)->toBeTrue();
     $this->actingAs($legacy->fresh())->get('/admin/users')->assertForbidden();
     $unsaved = new User(['name' => 'Unsaved', 'email' => 'unsaved@example.test', 'password' => 'test-password']);
@@ -279,7 +280,7 @@ it('does not let package permissions bypass the administrator latch', function (
     $root = rbacRoot();
     $user = User::factory()->create();
     $permission = Permission::findOrCreate('admin', 'web');
-    $user->givePermissionTo($permission);
+    expect(fn () => $user->givePermissionTo($permission))->toThrow(ValidationException::class);
     $this->actingAs($user->fresh())->get('/admin/users')->assertForbidden();
     $this->actingAs($root)->post('/admin/access/roles', ['name' => 'Invalid permission', 'permissions' => ['admin']])->assertSessionHasErrors('permissions.0');
 });
@@ -300,7 +301,9 @@ it('fails closed for future unmapped CMS actions', function () {
 });
 
 it('round trips the unused additive migration without changing existing administrator privileges', function () {
-    $legacy = securityAdmin();
+    $legacy = User::factory()->create();
+    DB::table('users')->where('id', $legacy->id)->update(['is_admin' => true]); // Simulate an existing pre-RBAC row, without generating post-upgrade audit events.
+    $legacy = $legacy->fresh();
     $ordinary = User::factory()->create();
     $nonce = $legacy->auth_version;
     $migration = require database_path('migrations/2026_11_16_000003_create_rbac_foundation.php');
@@ -328,7 +331,8 @@ it('revokes affected sessions for a role metadata-only change', function () {
     $viewer = rbacMember($root, 'Viewer');
     $nonce = $viewer->auth_version;
     $role = Role::findByName('Viewer');
-    $role->update(['description' => 'Reviewed viewer role']);
+    expect(fn () => $role->update(['description' => 'Unreviewed change']))->toThrow(ValidationException::class);
+    app(RbacAdministration::class)->role($root, $role->fresh(), ['name' => 'Viewer', 'description' => 'Reviewed viewer role', 'permissions' => $role->permissions()->pluck('name')->all()]);
     expect($viewer->fresh()->auth_version)->not->toBe($nonce);
     expect(DB::table('security_audit_logs')->where('action', 'role.metadata')->exists())->toBeTrue();
 });

@@ -1,5 +1,7 @@
 # Phase 2A: user management and RBAC foundation
 
+> Historical Phase 2A record at `29804ac`: the independent review found security and workflow gaps. Current corrections, mutation APIs, state repair and release instructions are in [PHASE-2A1-REMEDIATION.md](PHASE-2A1-REMEDIATION.md). Do not use this historical validation as release approval.
+
 ## Scope and baseline assessment
 
 Base: reviewed `main` at `0299a1d88ed8fb0b6d0e75e59c4e8607aa43ec1b`, including approved security remediation `68bc173`. Feature branch: `feature/user-management-rbac`. Repository remediation does not establish Hostinger incident recovery. No production database, infrastructure, DNS, credentials or hosting account was accessed.

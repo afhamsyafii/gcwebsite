@@ -47,6 +47,10 @@ class PageController extends Controller
 
     public function edit(Page $page)
     {
+        if ($page->is_active) {
+            Gate::authorize('pages.publish');
+        }
+
         return view('admin.pages.edit', compact('page'));
     }
 

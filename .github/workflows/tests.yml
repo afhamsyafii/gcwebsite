@@ -61,3 +61,52 @@ jobs:
 
       - name: Execute tests
         run: php artisan test
+
+      - name: Verify route and Blade caches
+        run: |
+          php artisan route:cache
+          php artisan view:cache
+          php artisan route:clear
+          php artisan view:clear
+
+  rbac-concurrency:
+    name: MariaDB RBAC concurrency
+    timeout-minutes: 5
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: '1'
+          MARIADB_DATABASE: gc_rbac_ci
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      APP_ENV: testing
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: '3306'
+      DB_DATABASE: gc_rbac_ci
+      DB_USERNAME: root
+      DB_PASSWORD: ''
+      BCRYPT_ROUNDS: '4'
+      CACHE_STORE: array
+      SESSION_DRIVER: array
+      QUEUE_CONNECTION: sync
+      RBAC_CONCURRENCY_TEST: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, dom, pdo_mysql
+          coverage: none
+      - run: composer install --prefer-dist --no-interaction --no-progress
+      - run: cp .env.example .env && php artisan key:generate
+      - run: php artisan migrate --force
+      - run: php tests/Integration/rbac-concurrency.php

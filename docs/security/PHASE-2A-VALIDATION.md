@@ -1,5 +1,7 @@
 # Phase 2A validation and changed-file inventory
 
+> Historical Phase 2A record at `29804ac`: the independent review found security and workflow gaps. Current corrections, mutation APIs, state repair and release instructions are in [PHASE-2A1-REMEDIATION.md](PHASE-2A1-REMEDIATION.md). Do not use this historical validation as release approval.
+
 ## Local results
 
 Run date: 2026-11-16. Base: `0299a1d88ed8fb0b6d0e75e59c4e8607aa43ec1b`. Local PHP: 8.4.24. Node: 24. Tests use isolated SQLite and synthetic users/documents. No production access.

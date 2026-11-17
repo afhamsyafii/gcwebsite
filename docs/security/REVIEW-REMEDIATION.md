@@ -1,5 +1,7 @@
 # Independent-review remediation
 
+> Later authentication-concurrency and RBAC corrections are documented in [PHASE-2A1-REMEDIATION.md](PHASE-2A1-REMEDIATION.md), which supersedes the affected authentication and release guidance below.
+
 This follow-up on `fix/security-critical-hardening` resolves the confirmed findings against `fb8c1d6`. It supersedes the historical Phase 1 validation and deferred-item list. It does not clean Hostinger files or data, revoke production credentials, alter DNS, or establish production recovery.
 
 ## Finding-to-fix mapping

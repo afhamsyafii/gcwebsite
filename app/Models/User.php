@@ -4,7 +4,9 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Security\Rbac;
+use App\Security\Relations\HasGuardedRbacRelations;
 use Database\Factories\UserFactory;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -19,6 +21,7 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
+    use HasGuardedRbacRelations;
     use HasRoles {
         assignRole as private packageAssignRole;
         syncRoles as private packageSyncRoles;
@@ -44,6 +47,8 @@ class User extends Authenticatable
 
     private function changeRoles(string $method, array $roles)
     {
+        Rbac::assertMutation();
+
         return DB::transaction(function () use ($method, $roles) {
             Rbac::lock();
             if (! $this->exists) {
@@ -66,6 +71,12 @@ class User extends Authenticatable
     {
         return DB::transaction(function () use ($options) {
             Rbac::lock();
+            if ($this->exists && $this->isDirty(['password', 'email', 'is_admin', 'is_active', 'rbac_managed'])) {
+                $current = static::whereKey($this->getKey())->lockForUpdate()->first();
+                if (! $current || ! hash_equals((string) $current->auth_version, (string) $this->getRawOriginal('auth_version'))) {
+                    throw new AuthenticationException('Account changed. Sign in again.');
+                }
+            }
             $result = parent::save($options);
             Rbac::invariant();
 
@@ -75,10 +86,12 @@ class User extends Authenticatable
 
     public function delete()
     {
-        return DB::transaction(function () {
-            Rbac::lock();
+        return Rbac::mutate(function () {
+            $current = static::whereKey($this->id)->lockForUpdate()->firstOrFail();
+            $before = ['roles' => $current->roles()->get(['roles.id', 'name'])->toArray(), 'cms_access' => $current->is_admin, 'active' => $current->is_active];
             $result = parent::delete();
             Rbac::invariant();
+            Rbac::audit('user.deleted', 'user:'.$this->id, $before);
 
             return $result;
         });
@@ -127,6 +140,12 @@ class User extends Authenticatable
     {
         static::creating(function (User $user): void {
             $user->auth_version = Str::random(64);
+        });
+        static::updated(function (User $user) {
+            $fields = array_intersect(['email', 'password', 'is_admin', 'is_active', 'rbac_managed'], array_keys($user->getChanges()));
+            if ($fields) {
+                Rbac::audit('user.security', 'user:'.$user->id, ['changed_fields' => array_values($fields), 'cms_access' => $user->is_admin, 'active' => $user->is_active, 'managed' => $user->rbac_managed]);
+            }
         });
         static::updating(function (User $user) {
             if ($user->isDirty(['password', 'email', 'is_admin', 'is_active', 'rbac_managed'])) {
