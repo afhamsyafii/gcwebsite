@@ -19,6 +19,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Queue\DatabaseQueue;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
@@ -442,3 +443,9 @@ it('pins credential mail to configured application origin instead of request hos
     $this->app->instance('env', 'production');
     expect(fn () => SecureMail::urls())->toThrow(RuntimeException::class);
 });
+
+it('renders a safe fallback instead of requesting unsafe legacy avatar paths', function (string $path) {
+    $user = User::factory()->make(['file_path' => $path]);
+    $html = Blade::render('<x-staff-avatar :user="$user"/>', ['user' => $user]);
+    expect(str_contains($html, '<img'))->toBeFalse();
+})->with(['profile_images/legacy.php', 'profile_images/legacy.php.png', 'profile_images/../photo.png', 'https://untrusted.invalid/photo.png']);

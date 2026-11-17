@@ -4,7 +4,7 @@ Baseline: merged main `7d6259a94dc81ccbaf026c1d025b387997ae960f`. Branch: `featu
 
 ## Results
 
-- Complete Laravel suite: **209 passed / 1,796 assertions**, PHP 8.4.24, isolated SQLite. Includes 46 new staff cases plus all 163 retained authentication/RBAC/publishing tests. The profile email-change expectation now correctly asserts pending ownership verification rather than immediate address replacement.
+- Complete Laravel suite: **213 passed / 1,800 assertions**, PHP 8.4.24, isolated SQLite. Includes 50 new staff cases plus all 163 retained authentication/RBAC/publishing tests. The profile email-change expectation now correctly asserts pending ownership verification rather than immediate address replacement.
 - Real MariaDB **11.4.13 / InnoDB / REPEATABLE-READ**: **13 new staff** scenarios, **6 retained RBAC/account** scenarios and **12 retained publishing** scenarios passed across separate processes/connections, including actual-engine audit-failure rollback. Concurrency barriers use pipes; secrets never travel in argv/stdout.
 - New staff engine cases cover duplicate acceptance, revoke/resend/expiry, issuer epoch and suspension, role-definition changes, concurrent manual account creation, concurrent invitation creation, pending profile versus suspension, competing roots and acceptance/status audit rollback.
 - Composer/npm/vendored audits reported no advisories. No dependency lock changes. Composer manifest/platform checks and production Vite build passed.
