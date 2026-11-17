@@ -400,3 +400,16 @@ it('preserves original avatars when an enclosing security transaction rolls back
     expect(DB::table('security_audit_logs')->count())->toBe($audits);
     $disk->assertExists($target->file_path);
 });
+
+it('preserves literal password input semantics even when a submitted password resembles a hash', function () {
+    $root = remediationRoot();
+    $target = User::factory()->create();
+    $submitted = Hash::make('short');
+    $this->actingAs($root)->patchJson('/admin/users/'.$target->id, ['name' => $target->name, 'email' => $target->email, 'password' => $submitted])->assertOk();
+    expect(Hash::check($submitted, $target->fresh()->password))->toBeTrue();
+    expect(Hash::check('short', $target->fresh()->password))->toBeFalse();
+    $this->postJson('/admin/users', ['name' => 'Literal password fixture', 'email' => 'literal-password@fixture.test', 'password' => $submitted])->assertOk();
+    $created = User::where('email', 'literal-password@fixture.test')->firstOrFail();
+    expect(Hash::check($submitted, $created->password))->toBeTrue();
+    expect(Hash::check('short', $created->password))->toBeFalse();
+});

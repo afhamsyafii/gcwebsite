@@ -7,6 +7,7 @@ use App\Security\Rbac;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 use Throwable;
@@ -15,6 +16,7 @@ class UserAccounts
 {
     public function create(User $actor, string $version, array $data, ?UploadedFile $avatar = null): User
     {
+        $data['password'] = Hash::make($data['password']);
         $newPath = null;
         try {
             return Rbac::mutate(function () use ($actor, $version, $data, $avatar, &$newPath) {
@@ -50,6 +52,9 @@ class UserAccounts
 
     private function persist(User $actor, User $target, string $version, array $data, ?UploadedFile $avatar, bool $self = false): User
     {
+        if (isset($data['password'])) {
+            $data['password'] = Hash::make($data['password']);
+        }
         $newPath = null;
         $oldPath = null;
         try {
