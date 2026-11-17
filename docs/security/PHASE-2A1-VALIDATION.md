@@ -6,10 +6,10 @@ Reviewed baseline: `29804ac5aa2ce2a49bb15b86b5ae44419042c879`. Branch: `feature/
 
 | Verification | Evidence/result |
 | --- | --- |
-| Complete Laravel suite | **134 passed, 1,448 assertions**, PHP 8.4.24, isolated SQLite |
-| New remediation tests | **29 cases**, deterministic interleavings and fault injection covering all eight findings, controlled recovery, provisioning and JSON compatibility |
-| Real database concurrency | **MariaDB 11.4.13 / InnoDB / REPEATABLE-READ**, independent PHP processes/connections; five checks passed: competing last-root demotions, promoted-target update denial, actor revocation, recovery/login ordering and audit-failure rollback |
-| PHP compatibility CI | Existing 8.2/8.3/8.4 matrix retained; dedicated MariaDB job added. Final-head results/run links are recorded in the PR description and GitHub checks after push. Local PHP 8.2/8.3 execution is not claimed. |
+| Complete Laravel suite | **135 passed, 1,454 assertions**, PHP 8.4.24, isolated SQLite |
+| New remediation tests | **32 cases**, deterministic interleavings and fault injection covering all eight findings, controlled recovery, provisioning and JSON compatibility |
+| Real database concurrency | **MariaDB 11.4.13 / InnoDB / REPEATABLE-READ**, independent PHP processes/connections; six checks passed: competing last-root demotions, promoted-target update denial, actor revocation, recovery/login ordering, audit-failure rollback and controlled state repair/bootstrap/enforcement/rollback |
+| PHP compatibility CI | PHP 8.2/8.3/8.4 and the MariaDB concurrency job all passed for implementation commit `01f5661234b7cea77c03b62bb57ecfc170686406` in [run 44009258549](https://github.com/afhamsyafii/gcwebsite/actions/runs/44009258549). This follow-up corrects validation documentation only; inspect its latest PR head checks as well. Local PHP 8.2/8.3 execution is not claimed. |
 | Composer strict manifest validation / platform checks | Passed on local PHP 8.4.24 |
 | Composer audit | No advisory/abandoned records |
 | npm audit | Zero vulnerabilities |
@@ -22,7 +22,7 @@ Reviewed baseline: `29804ac5aa2ce2a49bb15b86b5ae44419042c879`. Branch: `feature/
 | Editor smoke | Local TinyMCE 8.10.2 initialized with configured plugins, formatting/table/link round trip passed, no page errors |
 | Public regression smoke | Existing homepage and hero render at desktop/mobile sizes; no public templates/assets/branding CSS/JS sources changed |
 
-The new regression file contributes 31 cases, including parameterized cases. Raw logs, scans, browser scripts and screenshots are outside the checkout at `/workspace/security-rbac-remediation-evidence/`. The suite includes 32 new regression cases alongside the retained tests. The database runner is `tests/Integration/rbac-concurrency.php`; it requires explicit local test environment/database safeguards and never clears existing accounts. The baseline's unsafe reproduction assertions remain in the independent review directory; new repository tests assert that those outcomes are prevented.
+Raw logs, scans, browser scripts and screenshots are outside the checkout at `/workspace/security-rbac-remediation-evidence/`. The suite includes 32 new regression cases alongside the retained tests. The database runner is `tests/Integration/rbac-concurrency.php`; it requires explicit local test environment/database safeguards and never clears existing accounts. The baseline's unsafe reproduction assertions remain in the independent review directory; new repository tests assert that those outcomes are prevented.
 
 Browser external requests were blocked. The unchanged Summernote/Select2/CDN integrations therefore require staging UAT with intended CDN availability; draft submission checks used the underlying textarea where that editor was unavailable. No page errors occurred in the Root user/role/audit workflow. Fixture-dependent logos/avatars may be absent because no production uploads were imported. Source checks and targeted screenshots do not establish complete visual equivalence with every deployed CMS record.
 
