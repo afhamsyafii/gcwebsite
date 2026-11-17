@@ -143,7 +143,7 @@ class UserAccounts
     public function assertEmailAvailable(string $email, ?int $exceptUser = null, ?int $exceptInvite = null): void
     {
         $users = User::where(fn ($q) => $q->whereRaw('LOWER(email) = ?', [$email])->orWhereRaw('LOWER(pending_email) = ?', [$email]))->when($exceptUser, fn ($q) => $q->whereKeyNot($exceptUser))->exists();
-        $invites = StaffInvitation::where('email', $email)->whereNull('accepted_at')->whereNull('revoked_at')->where('expires_at', '>', now())->when($exceptInvite, fn ($q) => $q->whereKeyNot($exceptInvite))->exists();
+        $invites = StaffInvitation::where('email', $email)->whereNull('accepted_at')->whereNull('revoked_at')->whereNull('expired_at')->where('expires_at', '>', now())->when($exceptInvite, fn ($q) => $q->whereKeyNot($exceptInvite))->exists();
         if ($users || $invites) {
             throw ValidationException::withMessages(['email' => 'This address is already in use or reserved.']);
         }

@@ -21,8 +21,8 @@ class InvitationController extends Controller
         match ($request->input('status')) {
             'accepted' => $query->whereNotNull('accepted_at'),
             'revoked' => $query->whereNotNull('revoked_at'),
-            'pending' => $query->whereNull('accepted_at')->whereNull('revoked_at')->where('expires_at', '>', now()),
-            'expired' => $query->whereNull('accepted_at')->whereNull('revoked_at')->where('expires_at', '<=', now()),
+            'pending' => $query->whereNull('accepted_at')->whereNull('revoked_at')->whereNull('expired_at')->where('expires_at', '>', now()),
+            'expired' => $query->whereNull('accepted_at')->whereNull('revoked_at')->where(fn ($q) => $q->whereNotNull('expired_at')->orWhere('expires_at', '<=', now())),
             default => null,
         };
         $roles = Role::where('guard_name', 'web')->where('name', '!=', 'Super Admin')->with('permissions')->orderBy('name')->get()->filter(fn ($r) => Rbac::isSuper($request->user()) || $r->permissions->every(fn ($p) => Rbac::assigned($request->user(), $p->name)));

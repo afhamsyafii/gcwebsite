@@ -41,7 +41,7 @@ class UserController extends Controller
 
     public function overview()
     {
-        return view('admin.users.dashboard', ['total' => User::count(), 'active' => User::where('is_active', true)->count(), 'suspended' => User::whereNotNull('suspended_at')->where('is_active', false)->count(), 'pending' => StaffInvitation::whereNull('accepted_at')->whereNull('revoked_at')->where('expires_at', '>', now())->count()]);
+        return view('admin.users.dashboard', ['total' => User::count(), 'active' => User::where('is_active', true)->count(), 'suspended' => User::whereNotNull('suspended_at')->where('is_active', false)->count(), 'pending' => StaffInvitation::whereNull('accepted_at')->whereNull('revoked_at')->whereNull('expired_at')->where('expires_at', '>', now())->count()]);
     }
 
     private function roles()

@@ -40,7 +40,7 @@ class StaffInvitation extends Model
 
     public function getStatusAttribute(): string
     {
-        return $this->accepted_at ? 'Accepted' : ($this->revoked_at ? 'Revoked' : ($this->expires_at->isPast() ? 'Expired' : 'Pending'));
+        return $this->accepted_at ? 'Accepted' : ($this->revoked_at ? 'Revoked' : (($this->expired_at || $this->expires_at->isPast()) ? 'Expired' : 'Pending'));
     }
 
     public function pending(): bool

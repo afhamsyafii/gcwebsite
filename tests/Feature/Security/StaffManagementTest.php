@@ -246,13 +246,16 @@ it('rejects expired revoked wrong-owner and invalid-token acceptance', function 
     if ($kind === 'expired') {
         Rbac::mutate(fn () => $invite->forceFill(['expires_at' => now()->subMinute()])->save());
     }
+    if ($kind === 'recorded-expiry') {
+        Rbac::mutate(fn () => $invite->forceFill(['expired_at' => now()])->save());
+    }
     if ($kind === 'revoked') {
         app(StaffInvitations::class)->revoke($root, $root->auth_version, $invite);
     }
     $this->postJson(route('staff.invitation.accept', $invite), ['invitation_token' => $kind === 'invalid' ? str_repeat('f', 64) : $token, 'email' => $kind === 'owner' ? 'another@staff.test' : $invite->email, 'password' => 'synthetic-staff-password', 'password_confirmation' => 'synthetic-staff-password'])->assertUnprocessable();
     expect(User::where('email', $invite->email)->exists())->toBeFalse();
     expect($invite->fresh()->accepted_at)->toBeNull();
-})->with(['expired', 'revoked', 'owner', 'invalid']);
+})->with(['expired', 'recorded-expiry', 'revoked', 'owner', 'invalid']);
 
 it('rejects public role injection and keeps registration disabled', function () {
     $root = staffRoot();
