@@ -4,10 +4,12 @@ use App\Models\CareerApplication;
 use App\Models\User;
 use App\Security\Rbac;
 use App\Services\ApplicantDocuments;
+use App\Services\StaffInvitations;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -115,7 +117,7 @@ Artisan::command('rbac:super-admin {user : Reviewed existing user ID} {--reviewe
                 $user->removeRole('Super Admin');
                 $user->forceFill(['is_admin' => false, 'rbac_managed' => true])->save();
             } else {
-                $user->forceFill(['is_admin' => true, 'is_active' => true, 'rbac_managed' => true])->save();
+                $user->forceFill(['is_admin' => true, 'is_active' => true, 'suspended_at' => null, 'rbac_managed' => true])->save();
                 $user->assignRole('Super Admin');
                 DB::table('rbac_state')->where('id', 1)->update(['bootstrapped' => true]);
             }
@@ -186,3 +188,19 @@ Artisan::command('rbac:repair-state {--reviewed}', function () {
     });
     $this->info('State repaired; CMS accounts demoted and sessions revoked. Bootstrap only identity-reviewed accounts before enforcement.');
 });
+
+Artisan::command('staff:expire-invitations', function () {
+    $this->info(app(StaffInvitations::class)->expire().' invitations expired.');
+})->purpose('Audit expired staff invitations without removing history');
+Artisan::command('security:prune-auth-activity {--days=90}', function () {
+    $days = filter_var($this->option('days'), FILTER_VALIDATE_INT);
+    if ($days === false || $days < 7 || $days > 3650) {
+        $this->error('Choose a retention of 7 to 3650 days.');
+
+        return 1;
+    }
+    $count = DB::table('security_audit_logs')->whereIn('action', ['auth.login_succeeded', 'auth.login_failed', 'auth.login_denied'])->where('created_at', '<', now()->subDays($days))->delete();
+    $this->info($count.' authentication activity records pruned. Security mutation history is retained.');
+})->purpose('Prune only bounded authentication telemetry');
+Schedule::command('staff:expire-invitations')->hourly();
+Schedule::command('security:prune-auth-activity --days=90')->daily();

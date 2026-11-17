@@ -148,9 +148,9 @@ final class Rbac
         Password::deleteToken($user);
     }
 
-    public static function audit(string $action, string $subject, array $changes): void
+    public static function audit(string $action, string $subject, array $changes, ?int $actorId = null): void
     {
-        DB::table('security_audit_logs')->insert(['actor_id' => auth()->id(), 'action' => $action, 'subject' => $subject, 'changes' => json_encode($changes, JSON_THROW_ON_ERROR), 'ip' => app()->runningInConsole() ? null : request()->ip(), 'created_at' => now()]);
+        DB::table('security_audit_logs')->insert(['actor_id' => $actorId ?? auth()->id(), 'action' => $action, 'subject' => $subject, 'changes' => json_encode($changes, JSON_THROW_ON_ERROR), 'ip' => app()->runningInConsole() ? null : request()->ip(), 'created_at' => now()]);
     }
 
     public static function membershipEvent(object $event): void

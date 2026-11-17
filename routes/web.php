@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\Admin\ApplicantDocumentController;
+use App\Http\Controllers\Auth\AccountSecurityController;
+use App\Http\Controllers\Auth\StaffInvitationController;
 use App\Http\Controllers\Frontend;
 use App\Http\Middleware\CmsPermission;
 use Illuminate\Support\Facades\Route;
@@ -57,6 +59,15 @@ Route::middleware(['auth', 'can:admin', CmsPermission::class])->group(function (
     Route::get('/admin/dashboard', [Admin\DashboardController::class, 'index'])
         ->name('admin.dashboard');
 
+    Route::get('admin/users/overview', [Admin\UserController::class, 'overview'])->name('users.overview');
+    Route::prefix('admin/users/invitations')->middleware(['can:users.view', 'can:users.create', 'can:users.update', 'can:roles.manage', 'throttle:20,1'])->group(function () {
+        Route::get('/', [Admin\InvitationController::class, 'index'])->name('staff.invitations.index');
+        Route::post('/', [Admin\InvitationController::class, 'store'])->name('staff.invitations.store');
+        Route::post('{invitation}/resend', [Admin\InvitationController::class, 'resend'])->name('staff.invitations.resend');
+        Route::delete('{invitation}', [Admin\InvitationController::class, 'revoke'])->name('staff.invitations.revoke');
+    });
+    Route::patch('admin/users/{user}/status', [Admin\UserController::class, 'setStatus'])->name('users.status');
+    Route::get('admin/users/{user}/activity', [Admin\UserController::class, 'activity'])->middleware('can:audit.view')->name('users.activity');
     Route::resource('admin/users', Admin\UserController::class);
     Route::resource('admin/services', Admin\ServiceController::class)->names(['show' => 'admin.services.show']);
     Route::resource('admin/products', Admin\ProductController::class);
@@ -127,3 +138,14 @@ Route::middleware('auth')->group(function () {
 });
 
 require __DIR__.'/auth.php';
+
+Route::middleware(['guest', 'throttle:6,1'])->group(function () {
+    Route::get('staff/invitations/{invitation}', [StaffInvitationController::class, 'create'])->name('staff.invitation.form');
+    Route::post('staff/invitations/{invitation}', [StaffInvitationController::class, 'store'])->name('staff.invitation.accept');
+});
+Route::middleware('auth')->group(function () {
+    Route::get('account/security', [AccountSecurityController::class, 'show'])->name('account.security');
+    Route::post('account/security/sessions', [AccountSecurityController::class, 'revokeSessions'])->middleware('throttle:6,1')->name('account.sessions.revoke');
+    Route::get('account/email/verify', [AccountSecurityController::class, 'verify'])->middleware(['signed', 'throttle:6,1'])->name('staff.email.verify');
+    Route::post('account/email/resend', [AccountSecurityController::class, 'resend'])->middleware('throttle:3,1')->name('staff.email.resend');
+});

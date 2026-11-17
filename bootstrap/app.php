@@ -15,5 +15,5 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [VerifyAuthVersion::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        $exceptions->dontFlash(['password', 'password_confirmation', 'current_password', 'token', 'invitation_token']);
     })->create();

@@ -31,12 +31,15 @@ class ProfileController extends Controller
      */
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
-        app(UserAccounts::class)->profile(
+        $saved = app(UserAccounts::class)->profile(
             $request->user(),
             (string) $request->session()->get('auth_version'),
-            $request->safe()->only(['name', 'email']),
+            $request->safe()->only(['name', 'email', 'phone', 'remove_photo']),
             $request->file('profile_image'),
         );
+
+        $request->session()->regenerate();
+        $request->session()->put('auth_version', (string) $saved->auth_version);
 
         return Redirect::route('profile.edit')->with('status', 'profile-updated');
     }

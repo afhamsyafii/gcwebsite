@@ -2,13 +2,18 @@
 
 namespace App\Services;
 
+use App\Jobs\SendAccountMessage;
+use App\Models\StaffInvitation;
 use App\Models\User;
 use App\Security\Rbac;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use RuntimeException;
 use Throwable;
 
@@ -22,6 +27,10 @@ class UserAccounts
             return Rbac::mutate(function () use ($actor, $version, $data, $avatar, &$newPath) {
                 $actor = Rbac::actor($actor, $version);
                 Gate::forUser($actor)->authorize('users.create');
+                $data['email'] = Str::lower(trim($data['email']));
+                $this->assertEmailAvailable($data['email']);
+                $roleIds = $data['role_ids'] ?? null;
+                $data = Arr::only($data, ['name', 'email', 'phone', 'password']);
                 if ($avatar) {
                     $newPath = $avatar->store('profile_images', 'public');
                     if (! $newPath || ! Storage::disk('public')->exists($newPath)) {
@@ -30,7 +39,11 @@ class UserAccounts
                     $data['file_path'] = $newPath;
                 }
                 $user = User::create($data)->refresh();
-                Rbac::audit('user.created', 'user:'.$user->id, ['cms_access' => $user->is_admin, 'active' => $user->is_active]);
+                if ($roleIds !== null) {
+                    app(RbacAdministration::class)->assign($actor, $user, ['roles' => $roleIds, 'cms_access' => count($roleIds) > 0, 'is_active' => $user->is_active]);
+                    $user->refresh();
+                }
+                Rbac::audit('user.created', 'user:'.$user->id, ['cms_access' => $user->is_admin, 'active' => $user->is_active], $actor->id);
 
                 return $user;
             });
@@ -64,7 +77,23 @@ class UserAccounts
                 if (! $self) {
                     Gate::forUser($actor)->authorize('update', $target);
                 }
+                $before = $target->only(['name', 'email', 'phone']);
                 $oldPath = $target->file_path;
+                $roleIds = $data['role_ids'] ?? null;
+                $removePhoto = (bool) ($data['remove_photo'] ?? false);
+                $data = Arr::only($data, ['name', 'email', 'phone', 'password']);
+                if (isset($data['email'])) {
+                    $data['email'] = Str::lower(trim($data['email']));
+                    if ($data['email'] !== $target->email) {
+                        $this->assertEmailAvailable($data['email'], $target->id);
+                        $target->forceFill(['pending_email' => $data['email']]);
+                        unset($data['email']);
+                    }
+                }
+                if ($removePhoto && ! $avatar) {
+                    $data['file_path'] = null;
+                }
+
                 if ($avatar) {
                     $newPath = $avatar->store('profile_images', 'public');
                     if (! $newPath || ! Storage::disk('public')->exists($newPath)) {
@@ -73,12 +102,18 @@ class UserAccounts
                     $data['file_path'] = $newPath;
                 }
                 $target->fill($data);
-                if ($self && $target->isDirty('email')) {
-                    $target->email_verified_at = null;
-                }
+                $emailRequested = $target->isDirty('pending_email');
                 $target->save();
-                Rbac::audit('user.updated', 'user:'.$target->id, ['changed_fields' => array_values(array_diff(array_keys($data), ['file_path'])), 'avatar_changed' => $avatar !== null]);
-                if ($newPath && $oldPath !== $newPath) {
+                if ($roleIds !== null) {
+                    abort_if($self, 403);
+                    app(RbacAdministration::class)->assign($actor, $target, ['roles' => $roleIds, 'cms_access' => count($roleIds) > 0, 'is_active' => $target->is_active]);
+                    $target->refresh();
+                }
+                if ($emailRequested) {
+                    SendAccountMessage::dispatch($target->id, 'verify-email', hash('sha256', $target->auth_version));
+                }
+                Rbac::audit('user.updated', 'user:'.$target->id, ['changed_fields' => array_values(array_diff(array_keys($data), ['file_path'])), 'before' => $before, 'after' => $target->only(['name', 'email', 'phone']), 'email_confirmation_pending' => $target->pending_email !== null, 'avatar_changed' => $avatar !== null || $removePhoto], $actor->id);
+                if (($newPath || $removePhoto) && $oldPath !== $target->file_path) {
                     DB::afterCommit(fn () => $this->cleanup($oldPath));
                 }
 
@@ -105,9 +140,18 @@ class UserAccounts
         });
     }
 
+    public function assertEmailAvailable(string $email, ?int $exceptUser = null, ?int $exceptInvite = null): void
+    {
+        $users = User::where(fn ($q) => $q->whereRaw('LOWER(email) = ?', [$email])->orWhereRaw('LOWER(pending_email) = ?', [$email]))->when($exceptUser, fn ($q) => $q->whereKeyNot($exceptUser))->exists();
+        $invites = StaffInvitation::where('email', $email)->whereNull('accepted_at')->whereNull('revoked_at')->where('expires_at', '>', now())->when($exceptInvite, fn ($q) => $q->whereKeyNot($exceptInvite))->exists();
+        if ($users || $invites) {
+            throw ValidationException::withMessages(['email' => 'This address is already in use or reserved.']);
+        }
+    }
+
     private function cleanup(?string $path): void
     {
-        if (! $path || ! preg_match('#^profile_images/[a-zA-Z0-9._-]+$#D', $path)) {
+        if (! $path || in_array(basename($path), ['.', '..'], true) || ! preg_match('#^profile_images/[a-zA-Z0-9._-]+$#D', $path)) {
             return;
         }
         try {
