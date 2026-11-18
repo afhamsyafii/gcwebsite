@@ -155,7 +155,7 @@ jobs:
       SESSION_DRIVER: array
       QUEUE_CONNECTION: sync
       RBAC_CONCURRENCY_TEST: '1'
-      CONCURRENCY_REPORT_DIR: ${{ runner.temp }}/concurrency-rbac
+      CONCURRENCY_REPORT_DIR: storage/logs/concurrency-rbac
       CONCURRENCY_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}-rbac
     steps:
       - uses: actions/checkout@v4
@@ -217,7 +217,7 @@ jobs:
       SESSION_DRIVER: array
       QUEUE_CONNECTION: sync
       RBAC_CONCURRENCY_TEST: '1'
-      CONCURRENCY_REPORT_DIR: ${{ runner.temp }}/concurrency-publishing
+      CONCURRENCY_REPORT_DIR: storage/logs/concurrency-publishing
       CONCURRENCY_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}-publishing
     steps:
       - uses: actions/checkout@v4
@@ -279,7 +279,7 @@ jobs:
       SESSION_DRIVER: array
       QUEUE_CONNECTION: sync
       RBAC_CONCURRENCY_TEST: '1'
-      CONCURRENCY_REPORT_DIR: ${{ runner.temp }}/concurrency-staff
+      CONCURRENCY_REPORT_DIR: storage/logs/concurrency-staff
       CONCURRENCY_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}-staff
     steps:
       - uses: actions/checkout@v4

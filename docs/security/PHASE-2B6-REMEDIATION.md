@@ -40,12 +40,13 @@ The observer now waits 250 ms between metadata queries and requires an actual `I
 | Queue admission regressions | SQLite and MariaDB: committed activation, single-use retry, queue rejection and recovery checks passed |
 | Browser workflows | Nine synthetic groups, with fake mail and external requests blocked; desktop/mobile public hero retained |
 | Production build / route and Blade caches | Passed |
+| GitHub workflow semantic lint (actionlint) | Passed after correcting job-level report paths |
 | Composer / vendored audits | Passed: no reported advisories |
 | Full npm audit | **FAILED**: 13 High affected entries; GHSA-fc5q-39xc-vjpf remains visible |
 
 MariaDB evidence uses **11.4.13-MariaDB-ubu2404 / REPEATABLE-READ / InnoDB**, real separate processes/connections/transactions and fresh isolated databases. The final local staff run observes 12 actual row-lock waits (seven reservation cases and five issuer cases). These results are not Oracle MySQL or production-host verification. Deadlock/timeout diagnostic negative controls use synthetic PDOException metadata, not a claim that every engine fault was induced.
 
-Local commands ran before commit; their ledgers intentionally have no asserted final commit. Exact final-SHA PHP 8.2/8.3/8.4, MariaDB, negative-control, queue, browser and audit CI evidence must be read from the final PR #4 update and corresponding run/artifacts. A queued run or a green job label alone is insufficient evidence. CI is pending at the time this document is committed.
+Local commands ran before commit; their ledgers intentionally have no asserted final commit. Exact final-SHA PHP 8.2/8.3/8.4, MariaDB, negative-control, queue, browser and audit CI evidence must be read from the final PR #4 update and corresponding run/artifacts. A queued run or a green job label alone is insufficient evidence. CI is pending at the time this document is committed. The first candidate (`3e50bef`) was rejected before jobs started because job-level `env` does not support the `runner.temp` context. Report paths now use ignored checkout-relative storage directories, and actionlint passes; that rejected run provides no functional-test evidence.
 
 ## Mandatory scenario inventory
 
