@@ -1,5 +1,6 @@
 # Phase 2B.2 validation
 
+> Phase 2B.4 update: [final remediation and validation](PHASE-2B4-REMEDIATION.md); [dependency proposal — pending owner approval](PICOMATCH-RISK-ACCEPTANCE-PROPOSAL.md). Historical findings/results below retain their original scope.
 Baseline: ea87531, feature/user-management-phase-2b, Draft PR #4. 18 November 2026 (Malaysia). Synthetic accounts, local disposable databases and in-memory mail only. No production access, real mail, merge or deployment.
 
 ## Results

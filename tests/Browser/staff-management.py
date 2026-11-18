@@ -10,6 +10,9 @@ def inbox(kind):
     messages=json.loads(proc.stdout)
     choices=[m['link'] for m in messages if m['kind']==kind]
     assert choices,'Expected fake inbox message missing'
+    if kind=='verify-email':
+        text=[m['expiry_text'] for m in messages if m['kind']==kind][-1]
+        assert 'expires at ' in text and ' UTC.' in text and '60 minutes' not in text
     return choices[-1]
 def main():
  global stage
@@ -61,6 +64,13 @@ def main():
   ordinary.goto(base+'/profile');profile=ordinary.locator('form[action="'+base+'/profile"]').filter(has=ordinary.locator('[name=email]'));profile.locator('[name=email]').fill('ordinary-new@phase2b.test');profile.get_by_role('button',name='Save',exact=True).click();ordinary.wait_for_load_state('networkidle');ordinary.goto(base+'/account/security');assert 'ordinary-new@phase2b.test' in ordinary.locator('main').inner_text()
   ordinary.get_by_role('button',name='Cancel email request',exact=True).click();ordinary.wait_for_load_state('networkidle');assert 'Pending email:' not in ordinary.locator('main').inner_text();assert 'pagination-1@phase2b.test' in ordinary.locator('main').inner_text()
   results.append('PASS: ordinary security uses styled keyboard-focusable application controls at desktop/mobile; email cancellation keeps the current identity and session.')
+  stage='issuer-self expired reservation creation and session invalidation'
+  subprocess.run(['php',str(repo/'tests/Browser/staff-fixture.php'),'--expired-issuer-reservation'],cwd=str(repo),capture_output=True,text=True,check=True)
+  root=login(rootctx,'root@phase2b.test');root.goto(base+'/admin/users/invitations');form=root.locator('form[action="'+base+'/admin/users/invitations"]');form.locator('[name=name]').fill('Reclaimed Issuer Recipient');form.locator('[name=email]').fill('issuer-reclaimed@phase2b.test');form.get_by_label('Viewer',exact=True).check();form.get_by_role('button',name='Send invitation').click();root.wait_for_url('**/login')
+  root=login(rootctx,'root@phase2b.test');root.goto(base+'/admin/users/invitations');assert 'Pending' in root.get_by_role('row').filter(has_text='issuer-reclaimed@phase2b.test').inner_text()
+  recipient=context().new_page();recipient.goto(inbox('invitation'));recipient.wait_for_function("!location.hash");recipient.locator('[name=email]').fill('issuer-reclaimed@phase2b.test');recipient.locator('[name=password]').fill('synthetic-phase2b-browser-password');recipient.locator('[name=password_confirmation]').fill('synthetic-phase2b-browser-password');recipient.get_by_role('button',name='Activate staff account').click();recipient.wait_for_url('**/login')
+  root.goto(base+'/admin/users/invitations');assert 'Accepted' in root.get_by_role('row').filter(has_text='issuer-reclaimed@phase2b.test').inner_text()
+  results.append('PASS: issuer-self reclamation revokes the old browser session, while the newly created invitation remains immediately usable after reauthentication; verification mail displays a UTC deadline.')
   stage='public and responsive regression'
   public=context().new_page();assert public.goto(base+'/').status==200;assert public.locator('.hero-title h1').inner_text()=='Your Ideas Deserve a Better Reality.';public.screenshot(path=str(out/'homepage-desktop.png'));public.set_viewport_size({'width':390,'height':844});public.screenshot(path=str(out/'homepage-mobile.png'))
   results.append('PASS: public homepage and hero render at desktop/mobile. External requests blocked; full third-party editor/CDN and production-data UAT remain staging gates.')

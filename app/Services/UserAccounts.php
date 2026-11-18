@@ -28,7 +28,10 @@ class UserAccounts
                 $actor = Rbac::actor($actor, $version);
                 Gate::forUser($actor)->authorize('users.create');
                 $data['email'] = Str::lower(trim($data['email']));
+                app(EmailReservations::class)->releaseExpiredFor($actor, $data['email'], $actor->id);
                 $this->assertEmailAvailable($data['email']);
+                $actor = Rbac::actor($actor, (string) $actor->auth_version);
+                Gate::forUser($actor)->authorize('users.create');
                 $roleIds = $data['role_ids'] ?? null;
                 $data = Arr::only($data, ['name', 'email', 'phone', 'password']);
                 if ($avatar) {
@@ -85,6 +88,11 @@ class UserAccounts
                 if (isset($data['email'])) {
                     $data['email'] = Str::lower(trim($data['email']));
                     if ($data['email'] !== $target->email) {
+                        if ($actor->id !== $target->id) {
+                            app(EmailReservations::class)->releaseExpiredFor($actor, $data['email'], $actor->id);
+                            $actor = Rbac::actor($actor, (string) $actor->auth_version);
+                            Gate::forUser($actor)->authorize('update', $target);
+                        }
                         app(EmailReservations::class)->stage($target, $data['email']);
                         unset($data['email']);
                     } elseif ($target->pending_email !== null) {

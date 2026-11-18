@@ -1,5 +1,6 @@
 # Phase 2B — Staff User Management
 
+> Phase 2B.4 update: [final remediation and validation](PHASE-2B4-REMEDIATION.md); [dependency proposal — pending owner approval](PICOMATCH-RISK-ACCEPTANCE-PROPOSAL.md). Historical findings/results below retain their original scope.
 > Phase 2B.2 update: see [remediation and operations](PHASE-2B2-REMEDIATION.md) and [current validation](PHASE-2B2-VALIDATION.md). Original results below describe ea87531 and are historical; current reservation, queue and advisory behavior is documented in the update.
 Baseline: merged `main` at `7d6259a94dc81ccbaf026c1d025b387997ae960f` (PR #3). Feature branch: `feature/user-management-phase-2b`. This extends the existing Users, RBAC and audit modules. No production, Hostinger, DNS, production data or real mail transport was accessed. No merge or deployment is authorized by this report.
 

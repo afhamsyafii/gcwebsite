@@ -1,5 +1,6 @@
 # Phase 2B.2 — Review remediation
 
+> Phase 2B.4 update: [final remediation and validation](PHASE-2B4-REMEDIATION.md); [dependency proposal — pending owner approval](PICOMATCH-RISK-ACCEPTANCE-PROPOSAL.md). Historical findings/results below retain their original scope.
 Baseline: `ea87531fa653ffb7240d4a6beb9462e6e1ea013f`, Draft PR #4, branch `feature/user-management-phase-2b`. Date: 18 November 2026 (Malaysia). This phase addresses the four findings in the independent Phase 2B.1 report. It does not establish production incident recovery.
 
 ## Finding-to-fix mapping

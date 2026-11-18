@@ -70,7 +70,7 @@ if (($argv[1] ?? '') === '--worker') {
                 app(StaffInvitations::class)->revoke($actor, $actor->auth_version, StaffInvitation::findOrFail((int) $targetId));
             } elseif ($mode === 'resend-held') {
                 app(StaffInvitations::class)->resend($actor, $actor->auth_version, StaffInvitation::findOrFail((int) $targetId));
-            } elseif ($mode === 'issuer-revoke-held') {
+            } elseif ($mode === 'issuer-revoke-held' || $mode === 'issuer-revoke') {
                 Rbac::revoke($actor);
             } elseif ($mode === 'issuer-suspend-held' || $mode === 'suspend-held' || $mode === 'suspend') {
                 app(StaffLifecycle::class)->status($actor, $actor->auth_version, User::findOrFail((int) $targetId), 'suspended');
@@ -83,6 +83,15 @@ if (($argv[1] ?? '') === '--worker') {
                 app(UserAccounts::class)->profile($actor, $actor->auth_version, ['name' => 'Forbidden concurrent profile'], null);
             } elseif (str_starts_with($mode, 'create-user')) {
                 app(UserAccounts::class)->create($actor, $actor->auth_version, ['name' => 'Must not overwrite', 'email' => $wire['email'], 'password' => 'synthetic-concurrency-password']);
+            } elseif (str_starts_with($mode, 'issue-reviewed')) {
+                $invite = app(StaffInvitations::class)->create($actor, $wire['actor_version'], ['name' => 'Issuer lease fixture', 'email' => $wire['email'], 'role_ids' => [Role::findByName('Viewer')->id]]);
+                staffVerify(hash_equals($invite->issuer_version, hash('sha256', $actor->fresh()->auth_version)), 'Issuer snapshot was stale at creation');
+            } elseif ($mode === 'resend-reviewed') {
+                $invite = StaffInvitation::findOrFail((int) $targetId);
+                app(StaffInvitations::class)->resend($actor, $wire['actor_version'], $invite);
+                staffVerify(hash_equals($invite->fresh()->issuer_version, hash('sha256', $actor->fresh()->auth_version)), 'Issuer snapshot was stale at resend');
+            } elseif ($mode === 'hold-held') {
+                // Barrier-only transaction: the waiting request must perform its own reclamation.
             } elseif (str_starts_with($mode, 'create-invite')) {
                 staffFixtureInvite($actor, $wire['email']);
             } elseif (str_starts_with($mode, 'renew')) {
@@ -323,4 +332,59 @@ try {
     DB::unprepared('DROP TRIGGER staff_expiry_failure');
 }
 staffSignal('PASS: actual-engine audit failure rolls back reservation cleanup and nonce rotation');
+// Issuer-self reclamation must distinguish its own local epoch rotation from
+// another transaction's cleanup/revocation. All cases observe a real lock wait.
+foreach (['create', 'resend', 'revoke-before', 'cleanup-before', 'revoke-after'] as $case) {
+    $root->refresh();
+    $email = Str::uuid().'@issuer-concurrency.test';
+    $invite = $case === 'resend' ? staffFixtureInvite($root, $email) : null;
+    if ($invite) {
+        Rbac::mutate(fn () => $root->forceFill(['pending_email' => $email, 'pending_email_expires_at' => now()->subMinute()])->save());
+    } else {
+        app(UserAccounts::class)->profile($root, $root->auth_version, ['email' => $email], null);
+        $root->refresh();
+        Rbac::mutate(fn () => $root->forceFill(['pending_email_expires_at' => now()->subMinute()])->save());
+    }
+    $root->refresh();
+    $wire = ['email' => $email, 'actor_version' => $root->auth_version];
+    $before = $root->auth_version;
+    $firstMode = match ($case) {
+        'revoke-before' => 'issuer-revoke-held', 'cleanup-before' => 'cleanup-held', 'revoke-after' => 'issue-reviewed-held', default => 'hold-held'
+    };
+    $first = staffWorker($firstMode, $root->id, 0, $wire);
+    staffExpect($first, 'lock-held');
+    $secondMode = match ($case) {
+        'resend' => 'resend-reviewed', 'revoke-after' => 'issuer-revoke', default => 'issue-reviewed'
+    };
+    $second = staffWorker($secondMode, $root->id, $invite?->id ?? 0, [...$wire, 'observe_lock' => true]);
+    staffObservedPair($first, $second, in_array($case, ['revoke-before', 'cleanup-before']) ? 'blocked:AuthenticationException' : 'ok');
+    $saved = StaffInvitation::where('email', $email)->first();
+    $root->refresh();
+    staffVerify($root->auth_version !== $before, 'Issuer session epoch was not revoked');
+    if (in_array($case, ['revoke-before', 'cleanup-before'])) {
+        staffVerify($saved === null, 'Stale request adopted an externally changed epoch');
+    } else {
+        staffVerify($saved !== null && $saved->accepted_at === null, 'Issuer race lost invitation state');
+        staffVerify(hash_equals($saved->issuer_version, hash('sha256', $root->auth_version)) === ($case !== 'revoke-after'), 'Issuer snapshot did not distinguish later revocation');
+        $expected = Role::findByName('Viewer')->permissions->pluck('name')->sort()->values()->all();
+        staffVerify($saved->role_snapshot[0]['permissions'] === $expected, 'Reclamation changed delegation snapshot');
+    }
+    staffSignal('PASS: issuer-self '.$case.' preserves request-bound authentication and current delegation with an observed InnoDB wait');
+}
+$root->refresh();
+$email = Str::uuid().'@issuer-concurrency.test';
+Rbac::mutate(fn () => $root->forceFill(['pending_email' => $email, 'pending_email_expires_at' => now()->subMinute()])->save());
+$before = $root->auth_version;
+DB::unprepared("CREATE TRIGGER issuer_creation_failure BEFORE INSERT ON security_audit_logs FOR EACH ROW BEGIN IF NEW.action = 'invitation.created' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'synthetic audit failure'; END IF; END");
+try {
+    try {
+        staffFixtureInvite($root, $email);
+        throw new RuntimeException('Issuer invitation audit fault ignored');
+    } catch (QueryException $e) {
+        staffVerify($root->fresh()->auth_version === $before && $root->fresh()->pending_email === $email && ! StaffInvitation::where('email', $email)->exists(), 'Issuer cleanup did not roll back with failed invitation');
+    }
+} finally {
+    DB::unprepared('DROP TRIGGER issuer_creation_failure');
+}
+staffSignal('PASS: actual-engine invitation audit failure rolls back issuer-self cleanup and nonce');
 staffSignal('Database: '.DB::selectOne('select version() as version')->version.'; isolation: '.DB::selectOne('select @@tx_isolation as isolation_level')->isolation_level);

@@ -36,7 +36,7 @@ class SendAccountMessage implements ShouldBeEncrypted, ShouldQueue
                     return;
                 }
                 $link = SecureMail::urls()->temporarySignedRoute('staff.email.verify', $user->pending_email_expires_at, ['hash' => hash('sha256', $user->pending_email), 'version' => $this->versionHash]);
-                Notification::route('mail', $user->pending_email)->notify(new StaffMessage('verify-email', $link));
+                Notification::route('mail', $user->pending_email)->notify(new StaffMessage('verify-email', $link, $user->pending_email_expires_at));
             } else {
                 $user->notify(new StaffMessage($this->kind));
             }

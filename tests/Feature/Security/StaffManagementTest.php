@@ -1,5 +1,6 @@
 <?php
 
+use App\Jobs\SendAccountMessage;
 use App\Jobs\SendStaffInvitation;
 use App\Models\CompanyDetails;
 use App\Models\Role;
@@ -17,6 +18,7 @@ use Illuminate\Auth\AuthenticationException;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Queue\DatabaseQueue;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
@@ -615,4 +617,138 @@ it('revalidates current-address uniqueness at ownership confirmation without acc
     expect($holder->fresh()->email)->toBe($original);
     expect($holder->fresh()->pending_email)->toBe('conflicting-legacy@staff.test');
     expect($other->fresh()->email)->toBe('conflicting-legacy@staff.test');
+});
+
+it('creates an immediately usable invitation after reclaiming the issuers own expired lease and revokes its old session', function () {
+    $root = staffRoot();
+    $originalEmail = $root->email;
+    app(UserAccounts::class)->profile($root, $root->auth_version, ['email' => 'issuer-reclaimed@staff.test'], null);
+    $root->refresh();
+    $this->travel(61)->minutes();
+    $oldVersion = $root->auth_version;
+    $this->actingAs($root)->post('/admin/users/invitations', ['name' => 'New staff', 'email' => 'issuer-reclaimed@staff.test', 'role_ids' => [Role::findByName('Viewer')->id]])->assertRedirect();
+    $invite = StaffInvitation::where('email', 'issuer-reclaimed@staff.test')->firstOrFail();
+    expect($root->fresh()->auth_version)->not->toBe($oldVersion);
+    expect($root->fresh()->email)->toBe($originalEmail);
+    expect($root->fresh()->pending_email)->toBeNull();
+    expect($invite->issuer_version)->toBe(hash('sha256', $root->fresh()->auth_version));
+    $this->getJson('/admin/users/invitations')->assertUnauthorized();
+    $staff = staffAccept($invite);
+    expect($staff->hasRole('Viewer'))->toBeTrue();
+    expect(fn () => staffAccept($invite))->toThrow(ValidationException::class);
+    expect(User::where('email', $invite->email)->count())->toBe(1);
+});
+
+it('resends a legacy invitation after reclaiming the issuers expired lease without preserving its superseded token', function () {
+    $root = staffRoot();
+    $invite = staffInvite($root, 'issuer-resend@staff.test');
+    $oldToken = staffToken($invite);
+    // Imported legacy state can contain a reservation colliding with an invitation.
+    Rbac::mutate(fn () => $root->forceFill(['pending_email' => $invite->email, 'pending_email_expires_at' => now()->subMinute()])->save());
+    $before = $root->auth_version;
+    app(StaffInvitations::class)->resend($root, $root->auth_version, $invite);
+    expect($root->fresh()->auth_version)->not->toBe($before);
+    expect($invite->fresh()->issuer_version)->toBe(hash('sha256', $root->fresh()->auth_version));
+    expect(fn () => staffAccept($invite, $oldToken))->toThrow(ValidationException::class);
+    expect(staffAccept($invite)->hasRole('Viewer'))->toBeTrue();
+});
+
+it('rejects a genuinely revoked issuer before reclamation and rejects later revocation after successful creation', function () {
+    $root = staffRoot();
+    app(UserAccounts::class)->profile($root, $root->auth_version, ['email' => 'revoked-issuer@staff.test'], null);
+    $root->refresh();
+    $this->travel(61)->minutes();
+    $old = $root->auth_version;
+    Rbac::mutate(fn () => Rbac::revoke($root));
+    expect(fn () => app(StaffInvitations::class)->create($root, $old, ['name' => 'Forbidden', 'email' => 'revoked-issuer@staff.test', 'role_ids' => [Role::findByName('Viewer')->id]]))->toThrow(AuthenticationException::class);
+    expect($root->fresh()->pending_email)->toBe('revoked-issuer@staff.test');
+    expect(StaffInvitation::count())->toBe(0);
+    $root->refresh();
+    $invite = staffInvite($root, 'revoked-issuer@staff.test');
+    $root->refresh();
+    Rbac::mutate(fn () => Rbac::revoke($root));
+    expect(fn () => staffAccept($invite))->toThrow(ValidationException::class);
+    expect(User::where('email', $invite->email)->exists())->toBeFalse();
+});
+
+it('rolls back the local issuer epoch and reservation if invitation auditing fails', function () {
+    $root = staffRoot();
+    app(UserAccounts::class)->profile($root, $root->auth_version, ['email' => 'rollback-issuer@staff.test'], null);
+    $root->refresh();
+    $before = $root->auth_version;
+    $this->travel(61)->minutes();
+    DB::unprepared("CREATE TRIGGER issuer_audit_failure BEFORE INSERT ON security_audit_logs WHEN NEW.action = 'invitation.created' BEGIN SELECT RAISE(ABORT, 'synthetic audit failure'); END");
+    try {
+        expect(fn () => staffInvite($root, 'rollback-issuer@staff.test'))->toThrow(QueryException::class);
+    } finally {
+        DB::unprepared('DROP TRIGGER issuer_audit_failure');
+    }
+    expect($root->fresh()->auth_version)->toBe($before);
+    expect($root->fresh()->pending_email)->toBe('rollback-issuer@staff.test');
+    expect(StaffInvitation::count())->toBe(0);
+    Queue::assertNotPushed(SendStaffInvitation::class);
+});
+
+it('keeps a locally reclaimed provisioning actor current for reviewed user creation and edits', function (string $operation) {
+    $root = staffRoot();
+    $target = User::factory()->create();
+    app(UserAccounts::class)->profile($root, $root->auth_version, ['email' => 'provision-reclaimed@staff.test'], null);
+    $root->refresh();
+    $before = $root->auth_version;
+    $this->travel(61)->minutes();
+    $data = ['name' => 'Reviewed', 'email' => 'provision-reclaimed@staff.test', 'role_ids' => [Role::findByName('Viewer')->id]];
+    if ($operation === 'create') {
+        $saved = app(UserAccounts::class)->create($root, $root->auth_version, [...$data, 'password' => 'synthetic-staff-password']);
+        expect($saved->email)->toBe($data['email']);
+    } else {
+        $saved = app(UserAccounts::class)->update($root, $target, $root->auth_version, $data);
+        expect($saved->pending_email)->toBe($data['email']);
+    }
+    expect($saved->hasRole('Viewer'))->toBeTrue();
+    expect($root->fresh()->auth_version)->not->toBe($before);
+    expect($root->fresh()->pending_email)->toBeNull();
+})->with(['create', 'edit']);
+
+it('shows the authoritative UTC deadline on delayed verification and retries without extending its lease', function () {
+    $user = User::factory()->create();
+    app(UserAccounts::class)->profile($user, $user->auth_version, ['email' => 'delayed-deadline@staff.test'], null);
+    $user->refresh();
+    $deadline = $user->pending_email_expires_at->copy();
+    $job = new SendAccountMessage($user->id, 'verify-email', hash('sha256', $user->auth_version));
+    $this->travel(55)->minutes();
+    $job->handle();
+    $this->travel(2)->minutes();
+    $job->handle();
+    $messages = Notification::sent(new AnonymousNotifiable, StaffMessage::class);
+    expect($messages)->toHaveCount(2);
+    foreach ($messages as $message) {
+        $mail = $message->toMail(new AnonymousNotifiable);
+        parse_str(parse_url($mail->actionUrl, PHP_URL_QUERY), $query);
+        expect((int) $query['expires'])->toBe($deadline->timestamp);
+        expect(implode(' ', $mail->outroLines))->toContain($deadline->copy()->utc()->format('d M Y H:i:s').' UTC')->not->toContain('expires in 60 minutes');
+    }
+    expect($user->fresh()->pending_email_expires_at->timestamp)->toBe($deadline->timestamp);
+    Notification::fake();
+    $this->travel(4)->minutes();
+    $job->handle();
+    Notification::assertNothingSent();
+    $this->actingAs($user)->get($mail->actionUrl)->assertForbidden();
+});
+
+it('skips superseded verification jobs and uses only the replacement requests deadline', function () {
+    $user = User::factory()->create();
+    app(UserAccounts::class)->profile($user, $user->auth_version, ['email' => 'superseded-deadline@staff.test'], null);
+    $user->refresh();
+    $old = new SendAccountMessage($user->id, 'verify-email', hash('sha256', $user->auth_version));
+    $this->travel(10)->minutes();
+    app(UserAccounts::class)->profile($user, $user->auth_version, ['email' => 'replacement-deadline@staff.test'], null);
+    $user->refresh();
+    $old->handle();
+    Notification::assertNothingSent();
+    (new SendAccountMessage($user->id, 'verify-email', hash('sha256', $user->auth_version)))->handle();
+    Notification::assertSentOnDemand(StaffMessage::class, function ($notification) use ($user) {
+        $mail = $notification->toMail(new AnonymousNotifiable);
+
+        return str_contains(implode(' ', $mail->outroLines), $user->pending_email_expires_at->copy()->utc()->format('d M Y H:i:s').' UTC');
+    });
 });

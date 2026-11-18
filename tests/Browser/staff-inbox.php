@@ -27,7 +27,7 @@ $links = [];
 foreach ($messages as $message) {
     $mail = $message->toMail(new AnonymousNotifiable);
     if ($mail->actionUrl) {
-        $links[] = ['kind' => $message->kind, 'link' => $mail->actionUrl];
+        $links[] = ['kind' => $message->kind, 'link' => $mail->actionUrl, 'expiry_text' => $message->kind === 'verify-email' ? implode(' ', $mail->outroLines) : null];
     }
 }
 // Captured directly into the browser test process's memory, never a log or file.

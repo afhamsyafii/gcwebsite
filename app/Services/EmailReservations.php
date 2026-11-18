@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\User;
 use App\Security\Rbac;
+use Illuminate\Support\Str;
 
 final class EmailReservations
 {
@@ -26,6 +27,17 @@ final class EmailReservations
         Rbac::assertMutation();
         $user->forceFill(['pending_email' => null, 'pending_email_expires_at' => null])->save();
         Rbac::audit($event, 'user:'.$user->id, [], $actorId);
+    }
+
+    // The caller first authenticates/locks this actor under Rbac::mutate. Keep
+    // the locally rotated epoch on that same instance, rather than silently
+    // adopting an arbitrary fresh epoch after cleanup through another instance.
+    public function releaseExpiredFor(User $user, string $email, ?int $actorId = null): void
+    {
+        Rbac::assertMutation();
+        if ($user->pending_email !== null && Str::lower($user->pending_email) === $email && ! self::active($user)) {
+            $this->clear($user, 'user.email_reservation_expired', $actorId);
+        }
     }
 
     public function expire(?string $email = null, ?int $exceptUser = null): int
