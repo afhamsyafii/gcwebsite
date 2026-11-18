@@ -1,0 +1,23 @@
+<?php
+
+namespace Tests\Support;
+
+final class ConcurrencyScenarios
+{
+    public static function for(string $suite): array
+    {
+        return match ($suite) {
+            'staff' => [
+                ...array_map(fn ($case) => 'invitation.'.$case, ['accept', 'revoke', 'resend', 'issuer-revoke', 'issuer-suspend', 'roles', 'expire', 'create-user']),
+                'invitation.duplicate-create', 'profile.suspension', 'root.competing-suspension', 'audit.acceptance', 'audit.suspension',
+                ...array_map(fn ($case) => 'reservation.'.$case, ['verify-create', 'reclaim-verify', 'renew-cleanup', 'verify-cleanup', 'cleanup-renew', 'accept-verify', 'cleanup-invite']),
+                'audit.reservation-expiry',
+                ...array_map(fn ($case) => 'issuer.'.$case, ['create', 'resend', 'revoke-before', 'cleanup-before', 'revoke-after']),
+                'audit.issuer-invitation',
+            ],
+            'rbac' => ['root.competing-demotion', 'account.target-promotion', 'account.actor-revocation', 'authentication.reset-login', 'audit.rollback', 'state.recovery-rollback'],
+            'publishing' => array_merge(...array_map(fn ($module) => array_map(fn ($case) => $module.'.'.$case, ['draft', 'conflict', 'partial', 'revoked', 'permissions', 'row']), ['pages', 'insights'])),
+            default => throw new ConcurrencyFailure('Unknown concurrency suite'),
+        };
+    }
+}
