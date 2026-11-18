@@ -85,9 +85,10 @@ class UserAccounts
                 if (isset($data['email'])) {
                     $data['email'] = Str::lower(trim($data['email']));
                     if ($data['email'] !== $target->email) {
-                        $this->assertEmailAvailable($data['email'], $target->id);
-                        $target->forceFill(['pending_email' => $data['email']]);
+                        app(EmailReservations::class)->stage($target, $data['email']);
                         unset($data['email']);
+                    } elseif ($target->pending_email !== null) {
+                        app(EmailReservations::class)->clear($target, 'user.email_reservation_cancelled', $actor->id);
                     }
                 }
                 if ($removePhoto && ! $avatar) {
@@ -102,7 +103,7 @@ class UserAccounts
                     $data['file_path'] = $newPath;
                 }
                 $target->fill($data);
-                $emailRequested = $target->isDirty('pending_email');
+                $emailRequested = $target->pending_email !== null && $target->isDirty(['pending_email', 'pending_email_expires_at']);
                 $target->save();
                 if ($roleIds !== null) {
                     abort_if($self, 403);
@@ -110,7 +111,7 @@ class UserAccounts
                     $target->refresh();
                 }
                 if ($emailRequested) {
-                    SendAccountMessage::dispatch($target->id, 'verify-email', hash('sha256', $target->auth_version));
+                    StaffMail::schedule(new SendAccountMessage($target->id, 'verify-email', hash('sha256', $target->auth_version)));
                 }
                 Rbac::audit('user.updated', 'user:'.$target->id, ['changed_fields' => array_values(array_diff(array_keys($data), ['file_path'])), 'before' => $before, 'after' => $target->only(['name', 'email', 'phone']), 'email_confirmation_pending' => $target->pending_email !== null, 'avatar_changed' => $avatar !== null || $removePhoto], $actor->id);
                 if (($newPath || $removePhoto) && $oldPath !== $target->file_path) {
@@ -142,6 +143,8 @@ class UserAccounts
 
     public function assertEmailAvailable(string $email, ?int $exceptUser = null, ?int $exceptInvite = null): void
     {
+        Rbac::assertMutation();
+        app(EmailReservations::class)->expire($email, $exceptUser);
         $users = User::where(fn ($q) => $q->whereRaw('LOWER(email) = ?', [$email])->orWhereRaw('LOWER(pending_email) = ?', [$email]))->when($exceptUser, fn ($q) => $q->whereKeyNot($exceptUser))->exists();
         $invites = StaffInvitation::where('email', $email)->whereNull('accepted_at')->whereNull('revoked_at')->whereNull('expired_at')->where('expires_at', '>', now())->when($exceptInvite, fn ($q) => $q->whereKeyNot($exceptInvite))->exists();
         if ($users || $invites) {

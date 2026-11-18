@@ -1,5 +1,6 @@
 # Phase 2B validation and modified-file inventory
 
+> Phase 2B.2 update: see [remediation and operations](PHASE-2B2-REMEDIATION.md) and [current validation](PHASE-2B2-VALIDATION.md). Original results below describe ea87531 and are historical; current reservation, queue and advisory behavior is documented in the update.
 Baseline: merged main `7d6259a94dc81ccbaf026c1d025b387997ae960f`. Branch: `feature/user-management-phase-2b`. Local date: 17 November 2026 (Malaysia). No production access, real credentials or live email.
 
 ## Results

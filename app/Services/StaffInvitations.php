@@ -54,7 +54,7 @@ final class StaffInvitations
             $invite = new StaffInvitation;
             $invite->forceFill(['uuid' => Str::uuid(), 'name' => $data['name'], 'email' => $email, 'issuer_id' => $actor->id, 'issuer_version' => hash('sha256', $actor->auth_version), 'role_snapshot' => $snapshot, 'token_hash' => hash('sha256', $token), 'expires_at' => now()->addHours(48)])->save();
             Rbac::audit('invitation.created', 'invitation:'.$invite->id, ['role_ids' => array_column($snapshot, 'id'), 'expires_at' => $invite->expires_at->toIso8601String()], $actor->id);
-            SendStaffInvitation::dispatch($invite->id, $token);
+            StaffMail::schedule(new SendStaffInvitation($invite->id, $token));
 
             return $invite;
         });
@@ -72,7 +72,7 @@ final class StaffInvitations
             $token = bin2hex(random_bytes(32));
             $invite->forceFill(['issuer_id' => $actor->id, 'issuer_version' => hash('sha256', $actor->auth_version), 'role_snapshot' => $snapshot, 'token_hash' => hash('sha256', $token), 'expires_at' => now()->addHours(48), 'expired_at' => null, 'last_sent_at' => null, 'delivery_failed_at' => null, 'resend_count' => $invite->resend_count + 1])->save();
             Rbac::audit('invitation.resent', 'invitation:'.$invite->id, ['role_ids' => array_column($snapshot, 'id')], $actor->id);
-            SendStaffInvitation::dispatch($invite->id, $token, true);
+            StaffMail::schedule(new SendStaffInvitation($invite->id, $token, true));
         });
     }
 
@@ -121,7 +121,7 @@ final class StaffInvitations
             app(RbacAdministration::class)->assign($issuer, $user, ['roles' => $ids, 'cms_access' => true, 'is_active' => true]);
             $invite->forceFill(['accepted_at' => now(), 'accepted_user_id' => $user->id])->save();
             Rbac::audit('invitation.accepted', 'user:'.$user->id, ['invitation_id' => $invite->id, 'role_ids' => $ids], $user->id);
-            SendAccountMessage::dispatch($user->id, 'activated', hash('sha256', $user->fresh()->auth_version));
+            StaffMail::schedule(new SendAccountMessage($user->id, 'activated', hash('sha256', $user->fresh()->auth_version)));
 
             return $user->fresh();
         });

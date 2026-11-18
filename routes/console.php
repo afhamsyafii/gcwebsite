@@ -4,6 +4,7 @@ use App\Models\CareerApplication;
 use App\Models\User;
 use App\Security\Rbac;
 use App\Services\ApplicantDocuments;
+use App\Services\EmailReservations;
 use App\Services\StaffInvitations;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -192,6 +193,9 @@ Artisan::command('rbac:repair-state {--reviewed}', function () {
 Artisan::command('staff:expire-invitations', function () {
     $this->info(app(StaffInvitations::class)->expire().' invitations expired.');
 })->purpose('Audit expired staff invitations without removing history');
+Artisan::command('staff:expire-email-reservations', function () {
+    $this->info(app(EmailReservations::class)->expire().' expired email reservations released.');
+})->purpose('Release only expired or legacy unverified email requests, retaining current addresses');
 Artisan::command('security:prune-auth-activity {--days=90}', function () {
     $days = filter_var($this->option('days'), FILTER_VALIDATE_INT);
     if ($days === false || $days < 7 || $days > 3650) {
@@ -203,4 +207,5 @@ Artisan::command('security:prune-auth-activity {--days=90}', function () {
     $this->info($count.' authentication activity records pruned. Security mutation history is retained.');
 })->purpose('Prune only bounded authentication telemetry');
 Schedule::command('staff:expire-invitations')->hourly();
+Schedule::command('staff:expire-email-reservations')->hourly();
 Schedule::command('security:prune-auth-activity --days=90')->daily();

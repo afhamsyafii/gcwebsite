@@ -35,14 +35,14 @@ class InvitationController extends Controller
         $data = $request->validate(['name' => 'required|string|max:255', 'email' => 'required|email|max:255', 'role_ids' => 'required|array|min:1', 'role_ids.*' => 'integer|distinct|exists:roles,id']);
         $service->create($request->user(), (string) $request->session()->get('auth_version'), $data);
 
-        return back()->with('success', 'Invitation created. Delivery is queued; acceptance is recorded separately.');
+        return back()->with('success', 'Invitation created. Delivery is pending; check its mail status below.');
     }
 
     public function resend(Request $request, StaffInvitation $invitation, StaffInvitations $service)
     {
         $service->resend($request->user(), (string) $request->session()->get('auth_version'), $invitation);
 
-        return back()->with('success', 'Invitation replaced and queued. Previous links are invalid.');
+        return back()->with('success', 'Invitation replaced. Delivery is pending; previous links are invalid.');
     }
 
     public function revoke(Request $request, StaffInvitation $invitation, StaffInvitations $service)

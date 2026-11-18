@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Models\User;
 use App\Notifications\StaffMessage;
+use App\Services\EmailReservations;
 use App\Support\SecureMail;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -31,10 +32,10 @@ class SendAccountMessage implements ShouldBeEncrypted, ShouldQueue
             }
             SecureMail::check();
             if ($this->kind === 'verify-email') {
-                if (! $user->pending_email) {
+                if (! EmailReservations::active($user)) {
                     return;
                 }
-                $link = SecureMail::urls()->temporarySignedRoute('staff.email.verify', now()->addHour(), ['hash' => hash('sha256', $user->pending_email), 'version' => $this->versionHash]);
+                $link = SecureMail::urls()->temporarySignedRoute('staff.email.verify', $user->pending_email_expires_at, ['hash' => hash('sha256', $user->pending_email), 'version' => $this->versionHash]);
                 Notification::route('mail', $user->pending_email)->notify(new StaffMessage('verify-email', $link));
             } else {
                 $user->notify(new StaffMessage($this->kind));

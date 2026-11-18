@@ -53,14 +53,21 @@ jobs:
       - name: Build assets
         run: npm ci && npm run build
 
-      - name: Dependency security checks
-        run: |
-          composer audit --locked
-          npm audit
-          python3 scripts/audit-vendored-assets.py
-
       - name: Execute tests
         run: php artisan test
+
+      - name: Verify real post-commit queue admission failures
+        env:
+          APP_ENV: testing
+          DB_CONNECTION: sqlite
+          DB_DATABASE: /tmp/gc-phase2b-queue-ci.sqlite
+          MAIL_MAILER: array
+          SESSION_DRIVER: array
+          CACHE_STORE: array
+        run: |
+          touch "$DB_DATABASE"
+          php artisan migrate --force
+          php tests/Integration/staff-mail-admission.php
 
       - name: Verify route and Blade caches
         run: |
@@ -68,6 +75,31 @@ jobs:
           php artisan view:cache
           php artisan route:clear
           php artisan view:clear
+
+  dependency-security:
+    name: Dependency security checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, dom, pdo_sqlite
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: composer install --prefer-dist --no-interaction --no-progress
+      - run: npm ci
+      - name: Audit every dependency source and retain a failing gate
+        shell: bash
+        run: |
+          audit_status=0
+          composer audit --locked || audit_status=1
+          npm audit || audit_status=1
+          python3 scripts/audit-vendored-assets.py || audit_status=1
+          exit "$audit_status"
 
   rbac-concurrency:
     name: MariaDB RBAC concurrency
@@ -194,6 +226,9 @@ jobs:
       - run: cp .env.example .env && php artisan key:generate
       - run: php artisan migrate --force
       - run: php tests/Integration/staff-concurrency.php
+      - run: php tests/Integration/staff-mail-admission.php
+        env:
+          MAIL_MAILER: array
 
   staff-browser:
     name: Staff browser workflows

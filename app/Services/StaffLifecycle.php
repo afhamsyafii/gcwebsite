@@ -29,7 +29,7 @@ final class StaffLifecycle
             Rbac::revoke($target);
             Rbac::audit('user.'.$status, 'user:'.$target->id, ['before' => $before, 'after' => ['status' => $target->account_status, 'cms_access' => $target->is_admin, 'managed' => $target->rbac_managed]], $actor->id);
             if ($status !== 'inactive') {
-                SendAccountMessage::dispatch($target->id, $status === 'active' ? 'activated' : 'suspended', hash('sha256', $target->auth_version));
+                StaffMail::schedule(new SendAccountMessage($target->id, $status === 'active' ? 'activated' : 'suspended', hash('sha256', $target->auth_version)));
             }
         });
     }
@@ -52,9 +52,9 @@ final class StaffLifecycle
     {
         return Rbac::mutate(function () use ($snapshot, $version, $hash, $nonceHash) {
             $user = Rbac::actor($snapshot, $version);
-            abort_unless($user->pending_email && hash_equals(hash('sha256', $user->pending_email), $hash) && hash_equals(hash('sha256', $user->auth_version), $nonceHash), 403);
+            abort_unless(EmailReservations::active($user) && hash_equals(hash('sha256', $user->pending_email), $hash) && hash_equals(hash('sha256', $user->auth_version), $nonceHash), 403);
             app(UserAccounts::class)->assertEmailAvailable($user->pending_email, $user->id);
-            $user->forceFill(['email' => $user->pending_email, 'pending_email' => null, 'email_verified_at' => now()])->save();
+            $user->forceFill(['email' => $user->pending_email, 'pending_email' => null, 'pending_email_expires_at' => null, 'email_verified_at' => now()])->save();
             Rbac::audit('user.email_verified', 'user:'.$user->id, ['email_changed' => true], $user->id);
 
             return $user;

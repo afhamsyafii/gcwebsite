@@ -17,8 +17,8 @@ def main():
   b=p.chromium.launch(executable_path='/usr/bin/chromium' if Path('/usr/bin/chromium').exists() else None,args=['--no-sandbox'])
   def context():
    c=b.new_context(viewport={'width':1440,'height':1000});c.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base+'/') else r.abort());return c
-  def login(c,email):
-   page=c.new_page();page.on('dialog',lambda d:d.accept());page.goto(base+'/login');page.locator('[name=email]').fill(email);page.locator('[name=password]').fill('synthetic-phase2b-browser-password');page.locator('button[type=submit]').click();page.wait_for_url('**/dashboard');return page
+  def login(c,email,password='synthetic-phase2b-browser-password',cms=True):
+   page=c.new_page();page.on('dialog',lambda d:d.accept());page.goto(base+'/login');page.locator('[name=email]').fill(email);page.locator('[name=password]').fill(password);page.locator('button[type=submit]').click();page.wait_for_url('**/dashboard' if cms else '**/profile');return page
   rootctx=context();root=login(rootctx,'root@phase2b.test')
   stage='staff listing and profile'
   root.goto(base+'/admin/users');assert root.locator('table tbody tr').count()==20;assert root.locator('.pagination a[rel=next]').count()>=1
@@ -46,6 +46,21 @@ def main():
   form=root.locator('form[action="'+base+'/admin/users/invitations"]');form.locator('[name=name]').fill('Revoked Fixture');form.locator('[name=email]').fill('revoked@phase2b.test');form.get_by_label('Viewer',exact=True).check();form.get_by_role('button',name='Send invitation').click();root.wait_for_load_state('networkidle');root.get_by_role('row').filter(has_text='revoked@phase2b.test').get_by_role('button',name='Revoke',exact=True).click();root.wait_for_load_state('networkidle');assert 'Revoked' in root.get_by_role('row').filter(has_text='revoked@phase2b.test').inner_text()
   root.goto(detail+'/activity');assert 'user.suspended' in root.locator('main').inner_text();root.goto(base+'/admin/access/roles');assert root.get_by_role('heading',name='Roles & Permissions').count() or 'Roles' in root.locator('main').inner_text()
   results.append('PASS: revocation and existing-role integration remain functional; account activity records lifecycle changes.')
+  stage='empty role validation retry'
+  root.goto(base+'/admin/users/2/edit');assert root.get_by_label('Viewer',exact=True).is_checked()
+  for box in root.locator('[name="role_ids[]"]').all():box.uncheck()
+  root.locator('[name=name]').fill('');root.locator('form').filter(has=root.locator('[name=name]')).evaluate('(f)=>f.noValidate=true');root.get_by_role('button',name='Save changes',exact=True).click();root.wait_for_load_state('networkidle')
+  assert root.locator('[name="role_ids[]"]:checked').count()==0;assert root.locator('[name=name]').input_value()==''
+  root.screenshot(path=str(out/'empty-role-validation.png'))
+  root.locator('[name=name]').fill('Viewer Fixture');root.get_by_role('button',name='Save changes',exact=True).click();root.wait_for_load_state('networkidle');root.goto(base+'/admin/users/2/edit');assert root.locator('[name="role_ids[]"]:checked').count()==0
+  results.append('PASS: clearing all roles survives server validation errors and the corrected submission removes memberships.')
+  stage='ordinary account security responsive components and cancellation'
+  ordinary=login(context(),'pagination-1@phase2b.test',password='password',cms=False);ordinary.goto(base+'/account/security');ordinary.wait_for_load_state('networkidle')
+  control=ordinary.get_by_role('button',name='Sign out other sessions');assert control.evaluate('(x)=>parseFloat(getComputedStyle(x).paddingTop)>=8');control.focus();assert control.evaluate('(x)=>document.activeElement===x')
+  assert not ordinary.locator('link[href*="bootstrap"]').count();ordinary.screenshot(path=str(out/'ordinary-security-desktop.png'));ordinary.set_viewport_size({'width':390,'height':844});ordinary.screenshot(path=str(out/'ordinary-security-mobile.png'),animations='disabled');assert not ordinary.evaluate('document.documentElement.scrollWidth>innerWidth')
+  ordinary.goto(base+'/profile');profile=ordinary.locator('form[action="'+base+'/profile"]').filter(has=ordinary.locator('[name=email]'));profile.locator('[name=email]').fill('ordinary-new@phase2b.test');profile.get_by_role('button',name='Save',exact=True).click();ordinary.wait_for_load_state('networkidle');ordinary.goto(base+'/account/security');assert 'ordinary-new@phase2b.test' in ordinary.locator('main').inner_text()
+  ordinary.get_by_role('button',name='Cancel email request',exact=True).click();ordinary.wait_for_load_state('networkidle');assert 'Pending email:' not in ordinary.locator('main').inner_text();assert 'pagination-1@phase2b.test' in ordinary.locator('main').inner_text()
+  results.append('PASS: ordinary security uses styled keyboard-focusable application controls at desktop/mobile; email cancellation keeps the current identity and session.')
   stage='public and responsive regression'
   public=context().new_page();assert public.goto(base+'/').status==200;assert public.locator('.hero-title h1').inner_text()=='Your Ideas Deserve a Better Reality.';public.screenshot(path=str(out/'homepage-desktop.png'));public.set_viewport_size({'width':390,'height':844});public.screenshot(path=str(out/'homepage-mobile.png'))
   results.append('PASS: public homepage and hero render at desktop/mobile. External requests blocked; full third-party editor/CDN and production-data UAT remain staging gates.')

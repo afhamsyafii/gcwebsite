@@ -7,6 +7,7 @@ use App\Models\StaffInvitation;
 use App\Models\User;
 use App\Notifications\StaffMessage;
 use App\Security\Rbac;
+use App\Services\EmailReservations;
 use App\Services\RbacAdministration;
 use App\Services\StaffInvitations;
 use App\Services\StaffLifecycle;
@@ -312,7 +313,7 @@ it('rejects duplicate existing pending and case-normalized email identities', fu
     if ($kind === 'account') {
         User::factory()->create(['email' => 'RESERVED@staff.test']);
     } elseif ($kind === 'pending-email') {
-        User::factory()->create(['pending_email' => $email]);
+        User::factory()->create(['pending_email' => $email, 'pending_email_expires_at' => now()->addHour()]);
     } else {
         staffInvite($root, $email);
     }
@@ -449,3 +450,169 @@ it('renders a safe fallback instead of requesting unsafe legacy avatar paths', f
     $html = Blade::render('<x-staff-avatar :user="$user"/>', ['user' => $user]);
     expect(str_contains($html, '<img'))->toBeFalse();
 })->with(['profile_images/legacy.php', 'profile_images/legacy.php.png', 'profile_images/../photo.png', 'https://untrusted.invalid/photo.png']);
+
+it('releases abandoned email reservations before authorized provisioning without altering current identities', function (string $operation) {
+    $root = staffRoot();
+    $holder = User::factory()->create();
+    $original = $holder->email;
+    app(UserAccounts::class)->profile($holder, $holder->auth_version, ['email' => 'abandoned@staff.test'], null);
+    $holder->refresh();
+    app(StaffLifecycle::class)->status($root, $root->auth_version, $holder, 'suspended');
+    $this->travel(5)->years();
+    if ($operation === 'invite') {
+        $invite = staffInvite($root, 'abandoned@staff.test');
+        expect($invite->pending())->toBeTrue();
+    } else {
+        $new = app(UserAccounts::class)->create($root, $root->auth_version, ['name' => 'Replacement hire', 'email' => 'abandoned@staff.test', 'password' => 'synthetic-staff-password']);
+        expect($new->email)->toBe('abandoned@staff.test');
+    }
+    expect($holder->fresh()->email)->toBe($original);
+    expect($holder->fresh()->pending_email)->toBeNull();
+    expect($holder->fresh()->is_active)->toBeFalse();
+    expect(DB::table('security_audit_logs')->where('action', 'user.email_reservation_expired')->where('subject', 'user:'.$holder->id)->count())->toBe(1);
+})->with(['invite', 'manual']);
+
+it('rejects an expired reservation even when the verification signature is still valid', function () {
+    $user = User::factory()->create();
+    $original = $user->email;
+    app(UserAccounts::class)->profile($user, $user->auth_version, ['email' => 'too-late@staff.test'], null);
+    $user->refresh();
+    $url = URL::temporarySignedRoute('staff.email.verify', now()->addDay(), ['hash' => hash('sha256', $user->pending_email), 'version' => hash('sha256', $user->auth_version)]);
+    $this->travel(61)->minutes();
+    $this->actingAs($user)->get($url)->assertForbidden();
+    expect($user->fresh()->email)->toBe($original);
+});
+
+it('cancels pending email requests and invalidates their nonce while retaining the current account', function (string $method) {
+    $user = User::factory()->create();
+    $original = $user->email;
+    app(UserAccounts::class)->profile($user, $user->auth_version, ['email' => 'cancel-me@staff.test'], null);
+    $user->refresh();
+    $nonce = $user->auth_version;
+    $link = staffEmailUrl($user);
+    $this->actingAs($user);
+    if ($method === 'button') {
+        $this->post('/account/email/cancel')->assertRedirect();
+    } else {
+        $this->patch('/profile', ['name' => $user->name, 'email' => $original])->assertRedirect();
+    }
+    $user->refresh();
+    expect($user->pending_email)->toBeNull();
+    expect($user->pending_email_expires_at)->toBeNull();
+    expect($user->email)->toBe($original);
+    expect($user->auth_version)->not->toBe($nonce);
+    $this->get($link)->assertForbidden();
+    $this->get('/account/security')->assertOk();
+    expect(DB::table('security_audit_logs')->where('action', 'user.email_reservation_cancelled')->count())->toBe(1);
+})->with(['button', 'current-address']);
+
+it('lets only a dominating administrator cancel another account email request through reviewed edits', function () {
+    $root = staffRoot();
+    $user = staffMember($root);
+    $ordinary = User::factory()->create();
+    app(UserAccounts::class)->profile($user, $user->auth_version, ['email' => 'admin-cancel@staff.test'], null);
+    $user->refresh();
+    $this->actingAs($ordinary)->putJson('/admin/users/'.$user->id, ['name' => $user->name, 'email' => $user->email])->assertForbidden();
+    expect($user->fresh()->pending_email)->not->toBeNull();
+    $this->actingAs($root)->put('/admin/users/'.$user->id, ['name' => $user->name, 'email' => $user->email])->assertRedirect();
+    expect($user->fresh()->pending_email)->toBeNull();
+});
+
+it('releases legacy unbounded reservations but never current email identities', function () {
+    $root = staffRoot();
+    $holder = User::factory()->create();
+    $holder->forceFill(['pending_email' => 'legacy-pending@staff.test'])->save();
+    $this->actingAs($holder)->get(staffEmailUrl($holder))->assertForbidden();
+    $this->artisan('staff:expire-email-reservations')->assertSuccessful();
+    expect($holder->fresh()->pending_email)->toBeNull();
+    expect(fn () => app(UserAccounts::class)->create($root, $root->auth_version, ['name' => 'Duplicate', 'email' => $holder->email, 'password' => 'synthetic-staff-password']))->toThrow(ValidationException::class);
+});
+
+it('renews expired requests with a new nonce and cleanup preserves renewed and confirmed requests', function () {
+    $user = User::factory()->create();
+    app(UserAccounts::class)->profile($user, $user->auth_version, ['email' => 'renewed@staff.test'], null);
+    $user->refresh();
+    $oldLink = staffEmailUrl($user);
+    $oldNonce = $user->auth_version;
+    $this->travel(61)->minutes();
+    $this->actingAs($user)->post('/account/email/resend')->assertRedirect();
+    $user->refresh();
+    expect($user->auth_version)->not->toBe($oldNonce);
+    expect(EmailReservations::active($user))->toBeTrue();
+    expect(app(EmailReservations::class)->expire())->toBe(0);
+    $this->get($oldLink)->assertForbidden();
+    $this->get(staffEmailUrl($user))->assertRedirect();
+    expect(app(EmailReservations::class)->expire())->toBe(0);
+    expect($user->fresh()->email)->toBe('renewed@staff.test');
+});
+
+it('rejects expired verification after an address is reclaimed and uniqueness is checked again at confirmation', function () {
+    $root = staffRoot();
+    $holder = User::factory()->create();
+    app(UserAccounts::class)->profile($holder, $holder->auth_version, ['email' => 'reclaimed@staff.test'], null);
+    $holder->refresh();
+    $link = URL::temporarySignedRoute('staff.email.verify', now()->addDay(), ['hash' => hash('sha256', $holder->pending_email), 'version' => hash('sha256', $holder->auth_version)]);
+    $this->travel(61)->minutes();
+    $new = app(UserAccounts::class)->create($root, $root->auth_version, ['name' => 'New owner', 'email' => 'reclaimed@staff.test', 'password' => 'synthetic-staff-password']);
+    $this->actingAs($holder->fresh())->get($link)->assertForbidden();
+    expect($new->fresh()->email)->toBe('reclaimed@staff.test');
+    $this->post('/account/email/resend')->assertConflict();
+});
+
+it('rolls back reservation cleanup and nonce rotation if its required audit fails', function () {
+    $user = User::factory()->create();
+    app(UserAccounts::class)->profile($user, $user->auth_version, ['email' => 'audit-reservation@staff.test'], null);
+    $user->refresh();
+    $nonce = $user->auth_version;
+    $this->travel(61)->minutes();
+    DB::unprepared("CREATE TRIGGER staff_expiry_audit_failure BEFORE INSERT ON security_audit_logs WHEN NEW.action = 'user.email_reservation_expired' BEGIN SELECT RAISE(ABORT, 'synthetic audit failure'); END");
+    try {
+        expect(fn () => app(EmailReservations::class)->expire())->toThrow(QueryException::class);
+    } finally {
+        DB::unprepared('DROP TRIGGER staff_expiry_audit_failure');
+    }
+    expect($user->fresh()->auth_version)->toBe($nonce);
+    expect($user->fresh()->pending_email)->toBe('audit-reservation@staff.test');
+});
+
+it('preserves explicitly empty role selections after validation and applies later revocation', function (string $input) {
+    $root = staffRoot();
+    $user = staffMember($root);
+    $nonce = $user->auth_version;
+    $url = '/admin/users/'.$user->id.'/edit';
+    $invalid = ['name' => '', 'email' => $user->email, 'assign_roles' => '1'];
+    if ($input === 'malformed') {
+        $invalid['role_ids'] = 'invalid-array';
+    }
+    $this->actingAs($root)->from($url)->put('/admin/users/'.$user->id, $invalid)->assertRedirect($url)->assertSessionHasErrors('name');
+    $html = $this->get($url)->assertOk()->getContent();
+    $dom = new DOMDocument;
+    @$dom->loadHTML($html);
+    expect((new DOMXPath($dom))->query('//input[@name="role_ids[]" and @checked]')->length)->toBe(0);
+    expect($user->fresh()->roles)->toHaveCount(1);
+    $this->put('/admin/users/'.$user->id, ['name' => 'Corrected', 'email' => $user->email, 'assign_roles' => '1'])->assertRedirect();
+    expect($user->fresh()->roles)->toHaveCount(0);
+    expect($user->fresh()->is_admin)->toBeFalse();
+    expect($user->fresh()->auth_version)->not->toBe($nonce);
+})->with(['empty', 'malformed']);
+
+it('renders ordinary security with application components and administrator security with its existing theme', function () {
+    $ordinary = User::factory()->create();
+    $this->actingAs($ordinary)->get('/account/security')->assertOk()->assertSee('px-4 py-2', false)->assertSee('overflow-x-auto')->assertDontSee('pagination::bootstrap-5')->assertSee('session-password');
+    $root = staffRoot();
+    $this->actingAs($root)->get('/account/security')->assertOk()->assertSee('btn btn-outline-danger')->assertSee('id="main"', false);
+    $this->patchJson('/profile', ['name' => $root->name, 'email' => $root->email, 'pending_email_expires_at' => now()->addYears(10)])->assertUnprocessable();
+});
+
+it('revalidates current-address uniqueness at ownership confirmation without accepting conflicting legacy data', function () {
+    $holder = User::factory()->create();
+    $original = $holder->email;
+    app(UserAccounts::class)->profile($holder, $holder->auth_version, ['email' => 'conflicting-legacy@staff.test'], null);
+    $holder->refresh();
+    // Trusted fixture represents inconsistent imported data across the two unique columns.
+    $other = User::factory()->create(['email' => 'conflicting-legacy@staff.test']);
+    $this->actingAs($holder)->get(staffEmailUrl($holder))->assertSessionHasErrors('email');
+    expect($holder->fresh()->email)->toBe($original);
+    expect($holder->fresh()->pending_email)->toBe('conflicting-legacy@staff.test');
+    expect($other->fresh()->email)->toBe('conflicting-legacy@staff.test');
+});

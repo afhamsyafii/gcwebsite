@@ -76,7 +76,7 @@ class UserController extends Controller
             'file_path' => 'nullable|image|mimes:jpg,jpeg,png,gif,webp|extensions:jpg,jpeg,png,gif,webp|max:2048', 'remove_photo' => 'sometimes|boolean',
             'password' => [$user ? 'nullable' : 'required', Password::defaults()],
             'role_ids' => 'sometimes|array', 'role_ids.*' => 'integer|distinct|exists:roles,id', 'assign_roles' => 'sometimes|boolean',
-            'is_admin' => 'prohibited', 'is_active' => 'prohibited', 'rbac_managed' => 'prohibited', 'auth_version' => 'prohibited', 'roles' => 'prohibited', 'permissions' => 'prohibited', 'suspended_at' => 'prohibited', 'pending_email' => 'prohibited', 'last_login_at' => 'prohibited',
+            'is_admin' => 'prohibited', 'is_active' => 'prohibited', 'rbac_managed' => 'prohibited', 'auth_version' => 'prohibited', 'roles' => 'prohibited', 'permissions' => 'prohibited', 'suspended_at' => 'prohibited', 'pending_email' => 'prohibited', 'pending_email_expires_at' => 'prohibited', 'last_login_at' => 'prohibited',
         ]);
         if (empty($data['password'])) {
             unset($data['password']);

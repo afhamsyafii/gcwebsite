@@ -20,7 +20,7 @@ class ProfileUpdateRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'phone' => ['nullable', 'string', 'max:32'],
             'remove_photo' => ['sometimes', 'boolean'],
-            'role_ids' => ['prohibited'], 'suspended_at' => ['prohibited'], 'pending_email' => ['prohibited'], 'last_login_at' => ['prohibited'],
+            'role_ids' => ['prohibited'], 'suspended_at' => ['prohibited'], 'pending_email' => ['prohibited'], 'pending_email_expires_at' => ['prohibited'], 'last_login_at' => ['prohibited'],
             'profile_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'extensions:jpg,jpeg,png,gif,webp', 'max:2048'],
             'is_admin' => ['prohibited'],
             'auth_version' => ['prohibited'],

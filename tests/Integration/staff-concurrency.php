@@ -5,6 +5,7 @@ use App\Models\Role;
 use App\Models\StaffInvitation;
 use App\Models\User;
 use App\Security\Rbac;
+use App\Services\EmailReservations;
 use App\Services\RbacAdministration;
 use App\Services\StaffInvitations;
 use App\Services\StaffLifecycle;
@@ -19,6 +20,7 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 if (getenv('RBAC_CONCURRENCY_TEST') !== '1' || getenv('APP_ENV') !== 'testing' || getenv('DB_CONNECTION') !== 'mysql' || getenv('DB_HOST') !== '127.0.0.1' || ! str_starts_with((string) getenv('DB_DATABASE'), 'gc_rbac_')) {
     throw new RuntimeException('Explicit isolated local gc_rbac_* test database required.');
@@ -79,10 +81,16 @@ if (($argv[1] ?? '') === '--worker') {
                 StaffInvitation::findOrFail((int) $targetId)->forceFill(['expires_at' => now()->subMinute()])->save();
             } elseif ($mode === 'profile') {
                 app(UserAccounts::class)->profile($actor, $actor->auth_version, ['name' => 'Forbidden concurrent profile'], null);
-            } elseif ($mode === 'create-user') {
+            } elseif (str_starts_with($mode, 'create-user')) {
                 app(UserAccounts::class)->create($actor, $actor->auth_version, ['name' => 'Must not overwrite', 'email' => $wire['email'], 'password' => 'synthetic-concurrency-password']);
             } elseif (str_starts_with($mode, 'create-invite')) {
                 staffFixtureInvite($actor, $wire['email']);
+            } elseif (str_starts_with($mode, 'renew')) {
+                app(UserAccounts::class)->profile($actor, $wire['actor_version'] ?? $actor->auth_version, ['email' => $wire['email']], null);
+            } elseif (str_starts_with($mode, 'verify')) {
+                app(StaffLifecycle::class)->verifyEmail($actor, $wire['actor_version'] ?? $actor->auth_version, $wire['hash'], $wire['version_hash']);
+            } elseif (str_starts_with($mode, 'cleanup')) {
+                app(EmailReservations::class)->expire($wire['email']);
             } else {
                 throw new RuntimeException('Unknown worker mode');
             }
@@ -95,10 +103,13 @@ if (($argv[1] ?? '') === '--worker') {
             });
         } else {
             $announced = false;
-            DB::connection()->beforeExecuting(function ($sql) use (&$announced) {
+            DB::connection()->beforeExecuting(function ($sql) use (&$announced, $wire) {
                 if (! $announced && str_contains($sql, 'rbac_state') && str_contains(strtolower($sql), 'for update')) {
                     $announced = true;
                     staffSignal('attempting-lock');
+                    if ($wire['observe_lock'] ?? false) {
+                        staffSignal('waiting-connection:'.DB::selectOne('select connection_id() as id')->id);
+                    }
                 }
             });
             $operation();
@@ -106,6 +117,9 @@ if (($argv[1] ?? '') === '--worker') {
         staffSignal('ok');
     } catch (ValidationException|AuthenticationException|AuthorizationException $e) {
         staffSignal('blocked:'.class_basename($e));
+    } catch (HttpException $e) {
+        staffVerify($e->getStatusCode() === 403, 'Unexpected HTTP denial');
+        staffSignal('blocked:HttpException');
     } catch (Throwable $e) {
         fwrite(STDERR, 'Worker failed: '.class_basename($e)."\n");
         exit(1);
@@ -228,4 +242,85 @@ try {
 }
 staffSignal('PASS: actual-engine audit failure rolls back acceptance account membership and invitation state');
 staffSignal('PASS: actual-engine audit failure rolls back suspension metadata access state and nonce');
+// New reservation races additionally observe the second connection waiting in
+// InnoDB before releasing the first transaction, rather than only a pre-SQL signal.
+function staffObservedPair(array $first, array $second, string $expected): void
+{
+    staffExpect($second, 'attempting-lock');
+    $connection = trim((string) fgets($second[1][1]));
+    staffVerify((bool) preg_match('/^waiting-connection:([0-9]+)$/', $connection, $match), 'Missing observer connection');
+    $deadline = microtime(true) + 10;
+    do {
+        $waiting = DB::selectOne('SELECT COUNT(*) AS n FROM information_schema.INNODB_LOCK_WAITS w JOIN information_schema.INNODB_TRX t ON t.trx_id = w.requesting_trx_id WHERE t.trx_mysql_thread_id = ?', [(int) $match[1]])->n;
+        if ($waiting) {
+            break;
+        }
+        usleep(10000); // Observation polling only; pipe barriers control ordering.
+    } while (microtime(true) < $deadline);
+    staffRelease($first);
+    staffExpect($first, 'ok');
+    staffExpect($second, $expected);
+    staffFinish($first);
+    staffFinish($second);
+    staffVerify((bool) $waiting, 'No actual InnoDB lock wait observed');
+}
+foreach (['verify-create', 'reclaim-verify', 'renew-cleanup', 'verify-cleanup', 'cleanup-renew', 'accept-verify', 'cleanup-invite'] as $case) {
+    $holder = User::factory()->create();
+    $original = $holder->email;
+    $email = Str::uuid().'@reservation-concurrency.test';
+    $invite = $case === 'accept-verify' ? staffFixtureInvite($root->fresh(), $email) : null;
+    if ($invite) {
+        // Legacy inconsistent reservation: acceptance must safely reclaim only an expired lease.
+        Rbac::mutate(fn () => $holder->forceFill(['pending_email' => $email, 'pending_email_expires_at' => now()->subMinute()])->save());
+    } else {
+        app(UserAccounts::class)->profile($holder, $holder->auth_version, ['email' => $email], null);
+        if (in_array($case, ['reclaim-verify', 'renew-cleanup', 'cleanup-renew', 'cleanup-invite'])) {
+            $holder->refresh();
+            Rbac::mutate(fn () => $holder->forceFill(['pending_email_expires_at' => now()->subMinute()])->save());
+        }
+    }
+    $holder->refresh();
+    $wire = ['email' => $email, 'actor_version' => $holder->auth_version, 'hash' => hash('sha256', $email), 'version_hash' => hash('sha256', $holder->auth_version)];
+    [$firstMode, $firstActor, $firstTarget, $secondMode, $secondActor, $expected] = match ($case) {
+        'verify-create' => ['verify-held', $holder->id, 0, 'create-user', $root->id, 'blocked:ValidationException'],
+        'reclaim-verify' => ['create-user-held', $root->id, 0, 'verify', $holder->id, 'blocked:AuthenticationException'],
+        'renew-cleanup' => ['renew-held', $holder->id, 0, 'cleanup', 0, 'ok'],
+        'verify-cleanup' => ['verify-held', $holder->id, 0, 'cleanup', 0, 'ok'],
+        'cleanup-renew' => ['cleanup-held', 0, 0, 'renew', $holder->id, 'blocked:AuthenticationException'],
+        'accept-verify' => ['accept-held', 0, $invite->id, 'verify', $holder->id, 'blocked:AuthenticationException'],
+        'cleanup-invite' => ['cleanup-held', 0, 0, 'create-invite', $root->id, 'ok'],
+    };
+    $firstWire = $case === 'accept-verify' ? [...$wire, 'token' => staffFixtureToken($invite)] : $wire;
+    $first = staffWorker($firstMode, $firstActor, $firstTarget, $firstWire);
+    staffExpect($first, 'lock-held');
+    $second = staffWorker($secondMode, $secondActor, 0, [...$wire, 'observe_lock' => true]);
+    staffObservedPair($first, $second, $expected);
+    $holder->refresh();
+    staffVerify($holder->email === (in_array($case, ['verify-create', 'verify-cleanup']) ? $email : $original), 'Race changed the wrong current identity');
+    staffVerify($holder->pending_email === ($case === 'renew-cleanup' ? $email : null), 'Race released a renewed lease or reinstated stale pending data');
+    if ($case === 'renew-cleanup') {
+        staffVerify(EmailReservations::active($holder), 'Renewed lease expired early');
+    }
+    if ($case === 'cleanup-invite') {
+        staffVerify(StaffInvitation::where('email', $email)->count() === 1, 'Invitation did not reclaim expired reservation');
+    } else {
+        staffVerify(User::where('email', $email)->count() === (in_array($case, ['verify-create', 'verify-cleanup', 'reclaim-verify', 'accept-verify']) ? 1 : 0), 'Duplicate or missing current identity');
+    }
+    staffSignal('PASS: reservation '.$case.' preserves ownership with an observed InnoDB lock wait');
+}
+$holder = User::factory()->create();
+Rbac::mutate(fn () => $holder->forceFill(['pending_email' => Str::uuid().'@reservation-concurrency.test', 'pending_email_expires_at' => now()->subMinute()])->save());
+$nonce = $holder->auth_version;
+DB::unprepared("CREATE TRIGGER staff_expiry_failure BEFORE INSERT ON security_audit_logs FOR EACH ROW BEGIN IF NEW.action = 'user.email_reservation_expired' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'synthetic audit failure'; END IF; END");
+try {
+    try {
+        app(EmailReservations::class)->expire();
+        throw new RuntimeException('Expiry audit fault ignored');
+    } catch (QueryException $e) {
+        staffVerify($holder->fresh()->pending_email !== null && $holder->fresh()->auth_version === $nonce, 'Expiry audit fault lost reservation integrity');
+    }
+} finally {
+    DB::unprepared('DROP TRIGGER staff_expiry_failure');
+}
+staffSignal('PASS: actual-engine audit failure rolls back reservation cleanup and nonce rotation');
 staffSignal('Database: '.DB::selectOne('select version() as version')->version.'; isolation: '.DB::selectOne('select @@tx_isolation as isolation_level')->isolation_level);
