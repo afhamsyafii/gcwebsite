@@ -5,8 +5,10 @@ namespace App\Models;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Security\Rbac;
 use App\Security\Relations\HasGuardedRbacRelations;
+use App\Support\SecureMail;
 use Database\Factories\UserFactory;
 use Illuminate\Auth\AuthenticationException;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -71,11 +73,14 @@ class User extends Authenticatable
     {
         return DB::transaction(function () use ($options) {
             Rbac::lock();
-            if ($this->exists && $this->isDirty(['password', 'email', 'is_admin', 'is_active', 'rbac_managed'])) {
+            if ($this->exists && $this->isDirty(['password', 'email', 'is_admin', 'is_active', 'rbac_managed', 'suspended_at', 'pending_email', 'pending_email_expires_at'])) {
                 $current = static::whereKey($this->getKey())->lockForUpdate()->first();
                 if (! $current || ! hash_equals((string) $current->auth_version, (string) $this->getRawOriginal('auth_version'))) {
                     throw new AuthenticationException('Account changed. Sign in again.');
                 }
+            }
+            if ($this->is_active && $this->suspended_at) {
+                throw ValidationException::withMessages(['status' => 'Use the reviewed lifecycle action to clear suspension.']);
             }
             $result = parent::save($options);
             Rbac::invariant();
@@ -107,6 +112,7 @@ class User extends Authenticatable
         'email',
         'password',
         'file_path',
+        'phone',
     ];
 
     /**
@@ -128,6 +134,9 @@ class User extends Authenticatable
     protected function casts(): array
     {
         return [
+            'pending_email_expires_at' => 'datetime',
+            'suspended_at' => 'datetime',
+            'last_login_at' => 'datetime',
             'is_admin' => 'boolean',
             'is_active' => 'boolean',
             'rbac_managed' => 'boolean',
@@ -136,19 +145,30 @@ class User extends Authenticatable
         ];
     }
 
+    public function getAccountStatusAttribute(): string
+    {
+        return $this->is_active ? 'Active' : ($this->suspended_at ? 'Suspended' : 'Inactive');
+    }
+
+    public function sendPasswordResetNotification($token): void
+    {
+        SecureMail::check();
+        $this->notify(new ResetPassword($token));
+    }
+
     protected static function booted(): void
     {
         static::creating(function (User $user): void {
             $user->auth_version = Str::random(64);
         });
         static::updated(function (User $user) {
-            $fields = array_intersect(['email', 'password', 'is_admin', 'is_active', 'rbac_managed'], array_keys($user->getChanges()));
+            $fields = array_intersect(['email', 'password', 'is_admin', 'is_active', 'rbac_managed', 'suspended_at', 'pending_email', 'pending_email_expires_at'], array_keys($user->getChanges()));
             if ($fields) {
                 Rbac::audit('user.security', 'user:'.$user->id, ['changed_fields' => array_values($fields), 'cms_access' => $user->is_admin, 'active' => $user->is_active, 'managed' => $user->rbac_managed]);
             }
         });
         static::updating(function (User $user) {
-            if ($user->isDirty(['password', 'email', 'is_admin', 'is_active', 'rbac_managed'])) {
+            if ($user->isDirty(['password', 'email', 'is_admin', 'is_active', 'rbac_managed', 'suspended_at', 'pending_email', 'pending_email_expires_at'])) {
                 $user->auth_version = Str::random(64);
                 $user->remember_token = Str::random(60);
                 Password::deleteToken($user);

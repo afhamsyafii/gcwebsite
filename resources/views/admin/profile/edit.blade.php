@@ -12,6 +12,9 @@
   </nav>
 </div><!-- End Page Title -->
 
+<p><a href="{{ route('account.security') }}">Account security and activity</a></p>
+@if($user->pending_email)<div class="alert alert-info">Awaiting verification of {{ $user->pending_email }}. Your current address remains unchanged.</div>@endif
+@include('admin.users.partials.feedback')
 <section class="section profile">
   <div class="row">
     <div class="col-xl-4">
@@ -19,7 +22,7 @@
       <div class="card">
         <div class="card-body profile-card pt-4 d-flex flex-column align-items-center">
 
-          <img src="{{ asset('storage/'.$user->file_path) }}" alt="Profile" class="rounded-circle">
+          <x-staff-avatar :user="$user"/>
           <h2>{{ $user->name }}</h2>
           
         </div>
@@ -59,9 +62,9 @@
                 <div class="row mb-3">
                     <label for="profileImage" class="col-md-4 col-lg-3 col-form-label">Profile Image</label>
                     <div class="col-md-8 col-lg-9">
-                        <img src="{{ $user->file_path ? asset('storage/'.$user->file_path) : asset('assets/img/profile-img.jpg') }}" alt="Profile" class="rounded-circle" width="100">
+                        <x-staff-avatar :user="$user" :size="80"/>
                         <div class="pt-2">
-                            <input type="file" name="profile_image" class="form-control mt-2">
+                            <input type="file" name="profile_image" class="form-control mt-2" accept="image/jpeg,image/png,image/gif,image/webp">
                         </div>
                     </div>
                 </div>
@@ -77,11 +80,13 @@
                 <div class="row mb-3">
                     <label for="email" class="col-md-4 col-lg-3 col-form-label">Email</label>
                     <div class="col-md-8 col-lg-9">
-                        <input name="email" type="email" class="form-control" id="Email" value="{{ old('email', $user->email) }}" required>
+                        <input name="email" type="email" class="form-control" id="email" value="{{ old('email', $user->pending_email ?? $user->email) }}" required>
                         <x-input-error class="mt-2" :messages="$errors->get('email')" />
                     </div>
                 </div>
 
+                <div class="row mb-3"><label for="profile-phone" class="col-md-4 col-lg-3 col-form-label">Phone</label><div class="col-md-8 col-lg-9"><input class="form-control" id="profile-phone" name="phone" value="{{ old('phone',$user->phone) }}" maxlength="32" type="tel"></div></div>
+                <div class="row mb-3"><div class="col-md-8 offset-md-4"><label><input type="checkbox" name="remove_photo" value="1"> Remove current photo</label><p class="small text-muted">JPEG, PNG, GIF or WebP, maximum 2 MB.</p></div></div>
                 <div class="text-center">
                     <button type="submit" class="btn btn-primary">Save Changes</button>
                     @if (session('status') === 'profile-updated')

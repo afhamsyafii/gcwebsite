@@ -14,6 +14,9 @@ class CmsPermission
     {
         $uri = $route->uri();
         $action = $route->getActionMethod();
+        if ($uri === 'admin/users/invitations' || str_starts_with($uri, 'admin/users/invitations/')) {
+            return 'users.create';
+        }
         if (str_starts_with($uri, 'admin/access/')) {
             return null;
         } // Dedicated gates on every access route.
@@ -34,9 +37,9 @@ class CmsPermission
             default => explode('/', $uri)[1] ?? '',
         };
         $verb = match ($action) {
-            'index', 'show', 'read' => 'view',
+            'index', 'show', 'read', 'overview', 'activity' => 'view',
             'create', 'store' => 'create',
-            'edit', 'update', 'updateStatus', 'markAsRead', 'markAllRead' => 'update',
+            'edit', 'update', 'setStatus', 'updateStatus', 'markAsRead', 'markAllRead' => 'update',
             'destroy' => 'delete',
             default => null
         };

@@ -13,7 +13,7 @@
         @csrf
     </form>
 
-    <form method="post" action="{{ route('profile.update') }}" class="mt-6 space-y-6">
+    <form method="post" action="{{ route('profile.update') }}" enctype="multipart/form-data" class="mt-6 space-y-6">
         @csrf
         @method('patch')
 
@@ -25,7 +25,7 @@
 
         <div>
             <x-input-label for="email" :value="__('Email')" />
-            <x-text-input id="email" name="email" type="email" class="mt-1 block w-full" :value="old('email', $user->email)" required autocomplete="username" />
+            <x-text-input id="email" name="email" type="email" class="mt-1 block w-full" :value="old('email', $user->pending_email ?? $user->email)" required autocomplete="username" />
             <x-input-error class="mt-2" :messages="$errors->get('email')" />
 
             @if ($user instanceof \Illuminate\Contracts\Auth\MustVerifyEmail && ! $user->hasVerifiedEmail())
@@ -47,6 +47,11 @@
             @endif
         </div>
 
+        <div><x-input-label for="profile-phone" value="Phone (optional)"/><x-text-input class="block w-full mt-1" id="profile-phone" name="phone" type="tel" maxlength="32" :value="old('phone',$user->phone)"/></div>
+        <div><x-input-label for="profile-photo" value="Profile photo (maximum 2 MB)"/><input id="profile-photo" name="profile_image" type="file" accept="image/jpeg,image/png,image/gif,image/webp"><label class="block mt-2"><input type="checkbox" name="remove_photo" value="1"> Remove current photo</label></div>
+        <p class="text-sm">Email changes require confirmation at the new address. Your current address remains usable until then.</p>
+        @if($user->pending_email)<p class="text-sm">Awaiting verification of {{ $user->pending_email }}.</p>@endif
+        <p><a href="{{ route('account.security') }}" class="underline">Account security, sessions and activity</a></p>
         <div class="flex items-center gap-4">
             <x-primary-button>{{ __('Save') }}</x-primary-button>
 

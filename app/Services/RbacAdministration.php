@@ -43,7 +43,7 @@ class RbacAdministration
             }
             $role->fill(['name' => $data['name'], 'description' => $data['description'] ?? null])->save();
             $role->syncPermissions($data['permissions'] ?? []);
-            Rbac::audit('role.saved', 'role:'.$role->id, ['before' => $before, 'after' => $role->only(['name', 'description']), 'permissions' => $data['permissions'] ?? []]);
+            Rbac::audit('role.saved', 'role:'.$role->id, ['before' => $before, 'after' => $role->only(['name', 'description']), 'permissions' => $data['permissions'] ?? []], $actor->id);
 
             return $role;
         });
@@ -62,7 +62,7 @@ class RbacAdministration
             }
             $name = $role->name;
             $role->delete();
-            Rbac::audit('role.deleted', 'role:'.$role->id, ['name' => $name]);
+            Rbac::audit('role.deleted', 'role:'.$role->id, ['name' => $name], $actor->id);
         });
     }
 
@@ -86,7 +86,7 @@ class RbacAdministration
             $target->syncRoles($roles);
             $target->forceFill(['is_admin' => (bool) ($data['cms_access'] ?? false), 'is_active' => (bool) ($data['is_active'] ?? false), 'rbac_managed' => true])->save();
             Rbac::revoke($target);
-            Rbac::audit('user.roles', 'user:'.$target->id, ['before' => $before, 'after' => ['roles' => $roles->pluck('name')->all(), 'cms_access' => $target->is_admin, 'active' => $target->is_active]]);
+            Rbac::audit('user.roles', 'user:'.$target->id, ['before' => $before, 'after' => ['roles' => $roles->pluck('name')->all(), 'cms_access' => $target->is_admin, 'active' => $target->is_active]], $actor->id);
         });
     }
 }

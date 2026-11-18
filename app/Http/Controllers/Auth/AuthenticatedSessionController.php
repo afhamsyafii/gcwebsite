@@ -35,7 +35,7 @@ class AuthenticatedSessionController extends Controller
         }
         $request->session()->regenerate();
 
-        return redirect()->intended(route($request->user()->is_admin ? 'dashboard' : 'profile.edit', absolute: false));
+        return redirect()->intended(route($request->user()->can('dashboard.view') ? 'dashboard' : 'profile.edit', absolute: false));
     }
 
     /**
