@@ -23,6 +23,8 @@ class Page extends Model
         'is_active',
     ];
 
+    protected $attributes = ['page_type' => 'wysiwyg'];
+
     protected $casts = [
         'is_active' => 'boolean',
     ];
@@ -60,11 +62,11 @@ class Page extends Model
     {
         if ($this->group) {
             return '/pages/'
-                . $this->group->slug
-                . '/'
-                . $this->slug;
+                .$this->group->slug
+                .'/'
+                .$this->slug;
         }
 
-        return '/pages/' . $this->slug;
+        return '/pages/'.$this->slug;
     }
 }

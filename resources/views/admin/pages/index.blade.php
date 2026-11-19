@@ -5,7 +5,7 @@
 <main id="main" class="main">
 
 <div class="pagetitle">
-  <h1>Pages - {{ $group->group_name }}</h1>
+  <h1>Pages - {{ $group?->group_name ?? 'All pages' }}</h1>
 </div><!-- End Page Title -->
 
 <section class="section">
@@ -18,7 +18,7 @@
           <div class="flex items-center gap-3 mb-4">
                         {{-- Create Button --}}
                         @can('pages.create')
-                        <a href="{{ route('custom.pages.create', $group->id) }}"
+                        <a href="{{ ($group ? route('custom.pages.create', $group) : route('pages.create')) }}"
                         class="inline-flex items-center px-4 py-2 bg-blue-500 text-white text-xs font-semibold uppercase rounded-md hover:bg-blue-600">
                             Create New Pages
                         </a>
@@ -95,11 +95,14 @@
                                                 @endif
                 </td>
                 <td class="align-middle">
+                  @if(auth()->user()->can('pages.update') && (!$page->is_active || auth()->user()->can('pages.publish')))
                   <a href="{{ route('custom.pages.edit', $page->id) }}"
                                                         class="inline-flex items-center p-2 bg-indigo-200 text-indigo-900 text-xs font-semibold uppercase rounded-md hover:text-white hover:bg-indigo-600">
                                                         <i class="fa-solid fa-pen-to-square"></i>
                                                     </a>
 
+                  @endif
+                  @if(auth()->user()->can('pages.delete') && (!$page->is_active || auth()->user()->can('pages.publish')))
                                                     <form action="{{ route('custom.pages.destroy', $page->id) }}"
                                                         method="POST"
                                                         class="inline-block"
@@ -114,12 +117,13 @@
                                                         </button>
 
                                                     </form>
+                  @endif
                 </td>
               </tr>
             @empty
 
                                         <tr>
-                                            <td colspan="6" class="px-4 py-4 border text-center text-gray-500">
+                                            <td colspan="7" class="px-4 py-4 border text-center text-gray-500">
                                                 No pages found.
                                             </td>
                                         </tr>

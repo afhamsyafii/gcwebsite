@@ -6,7 +6,11 @@ use App\Http\Controllers\Auth\AccountSecurityController;
 use App\Http\Controllers\Auth\StaffInvitationController;
 use App\Http\Controllers\Frontend;
 use App\Http\Middleware\CmsPermission;
+use App\Http\Middleware\VerifyAuthVersion;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
+use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 Route::get('/', function () {
     return view('frontend.home');
@@ -35,8 +39,15 @@ Route::get('/insights', function () {
 Route::get('/insights/{slug}', [Frontend\InsightController::class, 'show'])->name('insights.show');
 Route::post('/contact-us', [Frontend\ContactController::class, 'store'])->middleware('throttle:5,1')->name('contact.store');
 
+Route::get('/page/{slug}', [Frontend\PageController::class, 'legacy'])->name('pages.show');
 Route::get('/pages/{groupSlug}/{pageSlug}', [Frontend\PageController::class, 'show'])->name('custom.page.show');
 Route::get('/pages/{pageSlug}', [Frontend\PageController::class, 'showSingle'])->name('custom.page.single');
+
+$assetMiddleware = [StartSession::class, ShareErrorsFromSession::class, ValidateCsrfToken::class, VerifyAuthVersion::class];
+Route::get('/page-assets/{pageId}/v/{version}/{assetPath}', [Frontend\PageController::class, 'versionAsset'])->whereNumber('pageId')->where('assetPath', '.+')->withoutMiddleware($assetMiddleware)->name('custom.page.asset');
+Route::get('/page-assets/{pageId}/{assetPath}', [Frontend\PageController::class, 'standaloneAsset'])->whereNumber('pageId')->where('assetPath', '.+')->withoutMiddleware($assetMiddleware);
+Route::get('/pages/{groupSlug}/{pageSlug}/{assetPath}', [Frontend\PageController::class, 'asset'])->where('assetPath', '.+')->withoutMiddleware($assetMiddleware);
+Route::get('/custom-pages/{pageId}/{assetPath?}', [Frontend\PageController::class, 'legacyAsset'])->whereNumber('pageId')->where('assetPath', '.*')->withoutMiddleware($assetMiddleware);
 
 Route::middleware(['auth', 'can:admin', CmsPermission::class])->group(function () {
     Route::prefix('admin/access')->group(function () {
@@ -118,15 +129,17 @@ Route::middleware(['auth', 'can:admin', CmsPermission::class])->group(function (
     Route::put('admin/menu-items/{menuItem}', [Admin\MenuItemController::class, 'update'])->name('menu.items.update');
     Route::delete('admin/menu-items/{menuItem}', [Admin\MenuItemController::class, 'destroy'])->name('menu.items.destroy');
 
+    Route::resource('admin/pages', Admin\PageController::class)->except('show');
+
     // Page groups use the existing index-page modals for create/edit.
-    Route::resource('admin/page-groups', Admin\PageGroupController::class)->only(['index', 'store', 'update', 'destroy'])->name('page-groups', 'index');
+    Route::resource('admin/page-groups', Admin\PageGroupController::class)->only(['index', 'store', 'update', 'destroy']);
 
     Route::get('admin/page-groups/{group}/custom-pages', [Admin\PageController::class, 'index'])->name('custom.pages.index');
     Route::get('admin/page-groups/{group}/custom-pages/create', [Admin\PageController::class, 'create'])->name('custom.pages.create');
     Route::post('admin/custom-pages', [Admin\PageController::class, 'store'])->name('custom.pages.store');
-    Route::get('admin/custom-pages/{customPages}/edit', [Admin\PageController::class, 'edit'])->name('custom.pages.edit');
-    Route::put('admin/custom-pages/{customPages}', [Admin\PageController::class, 'update'])->name('custom.pages.update');
-    Route::delete('admin/custom-pages/{customPages}', [Admin\PageController::class, 'destroy'])->name('custom.pages.destroy');
+    Route::get('admin/custom-pages/{page}/edit', [Admin\PageController::class, 'edit'])->name('custom.pages.edit');
+    Route::put('admin/custom-pages/{page}', [Admin\PageController::class, 'update'])->name('custom.pages.update');
+    Route::delete('admin/custom-pages/{page}', [Admin\PageController::class, 'destroy'])->name('custom.pages.destroy');
 
     // Route::prefix('insights')->group(function () {
     //     Route::get('/', [Admin\InsightController::class, 'index']);
@@ -149,7 +162,7 @@ Route::middleware('auth')->group(function () {
 });
 
 require __DIR__.'/auth.php';
-require __DIR__.'/knowledge.php';
+// Knowledge Center routes remain in routes/knowledge.php, pending their own integration review.
 
 Route::middleware(['guest', 'throttle:6,1'])->group(function () {
     Route::get('staff/invitations/{invitation}', [StaffInvitationController::class, 'create'])->name('staff.invitation.form');

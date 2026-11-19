@@ -10,6 +10,9 @@
     # Defense in depth: uploaded files must never reach a PHP/script handler.
     RewriteRule ^storage/.*\.(php[0-9]*|phtml|phar|cgi|pl|py|sh)([./]|$) - [F,L,NC]
 
+    # Uploaded legacy pages must pass publication/path checks and sandbox response headers.
+    RewriteRule ^custom-pages(?:/.*)?$ index.php [L]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
