@@ -6,6 +6,8 @@ return [
         'analytics' => ['view'], 'users' => ['view', 'create', 'update', 'delete'],
         'roles' => ['view', 'manage'], 'permissions' => ['manage'], 'audit' => ['view'],
         'pages' => ['view', 'create', 'update', 'delete', 'publish'],
+        'custom-pages' => ['view', 'create', 'update', 'delete', 'publish'],
+        'page-groups' => ['view', 'create', 'update', 'delete'],
         'services' => ['view', 'create', 'update', 'delete'], 'products' => ['view', 'create', 'update', 'delete'],
         'menus' => ['view', 'create', 'update', 'delete'], 'media' => ['view', 'create', 'update', 'delete'],
         'insights' => ['view', 'create', 'update', 'delete', 'publish'],
