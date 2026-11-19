@@ -301,7 +301,7 @@ jobs:
           php tests/Integration/knowledge-concurrency.php 2>&1 | tee "$CONCURRENCY_REPORT_DIR/knowledge.log"
       - name: Verify complete exact-commit scenario ledger
         if: ${{ always() }}
-        run: php tests/Integration/verify-concurrency-report.php knowledge 10 "$CONCURRENCY_REPORT_DIR/knowledge.json" "$CONCURRENCY_RUN_ID" "$CONCURRENCY_COMMIT_SHA"
+        run: php tests/Integration/verify-concurrency-report.php knowledge 12 "$CONCURRENCY_REPORT_DIR/knowledge.json" "$CONCURRENCY_RUN_ID" "$CONCURRENCY_COMMIT_SHA"
       - name: Retain concurrency ledger and logs
         if: ${{ always() }}
         uses: actions/upload-artifact@v4

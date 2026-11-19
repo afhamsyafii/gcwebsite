@@ -3,7 +3,8 @@
 <div class="pagetitle">
 <h1>Feedback Management</h1>
 </div>
-@include('admin.knowledge.navigation')<form method="get" class="row g-2 mb-3">
+@include('admin.knowledge.navigation')
+<p>Filtered feedback: {{ $summary['helpful'] }} helpful; {{ $summary['not_helpful'] }} not helpful.</p><form method="get" class="row g-2 mb-3">
 <div class="col-sm-3">
 <label class="form-label" for="type">Content type</label>
 <select class="form-select" id="type" name="type">

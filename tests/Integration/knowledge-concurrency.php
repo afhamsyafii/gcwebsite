@@ -63,7 +63,9 @@ $runner->run(function () use ($runner, $argv) {
             $data = $categoryMode ? [] : kcData($record);
             if (str_ends_with($mode, '-held')) {
                 $work = function () use ($mode, $kind, $actor, $epoch, $record, $data, $other) {
-                    if ($mode === 'revoke-held') {
+                    if ($mode === 'link-held') {
+                        app(Publishing::class)->save($kind, $actor, $epoch, $record->id, array_replace($data, [$kind === 'faq' ? 'article_ids' : 'faq_ids' => [(int) $other]]));
+                    } elseif ($mode === 'revoke-held') {
                         Rbac::revoke($actor);
                     } elseif ($mode === 'cycle-held') {
                         app(Categories::class)->save($actor, $epoch, $record->id, ['_version' => $record->version, 'parent_id' => (int) $other]);
@@ -172,5 +174,21 @@ $runner->run(function () use ($runner, $argv) {
     kcRace($first, $second, 'blocked:AuthorizationException');
     kcVerify($category->fresh()->is_visible, 'Category editor hid newly approved content');
     $runner->pass('category.visibility', 'Current descendant publication requires publish authority');
+    foreach (['article', 'faq'] as $opposite) {
+        $scenario = 'relation.'.$opposite.'-stale';
+        $runner->begin($scenario);
+        $records = [];
+        foreach (['article', 'faq'] as $kind) {
+            $records[$kind] = app(Publishing::class)->save($kind, $root, $root->auth_version, null, ['category_id' => $category->id, 'title' => 'Original', 'question' => 'Original?', 'slug' => 'relation-'.Str::uuid(), 'excerpt' => 'Original excerpt', 'content' => '<p>Original body.</p>', 'answer' => '<p>Original answer.</p>', 'status' => 'draft', 'is_public' => true]);
+        }
+        $source = $opposite === 'article' ? 'faq' : 'article';
+        $first = kcWorker('link-held', $source, $root->id, $records[$source]->id, $records[$opposite]->id);
+        kcExpect($first, 'lock-held');
+        $second = kcWorker('draft', $opposite, $root->id, $records[$opposite]->id);
+        kcRace($first, $second, 'blocked:409');
+        kcVerify($records[$opposite]->fresh()->version === 2, 'Opposite editor was not invalidated');
+        kcVerify($records['article']->faqs()->whereKey($records['faq']->id)->exists(), 'Stale opposite edit lost shared link');
+        $runner->pass($scenario, 'Competing opposite-side link edit rejected after held shared-pivot change');
+    }
     kcSignal('Database: '.DB::selectOne('select version() as version')->version.'; isolation: '.DB::selectOne('select @@tx_isolation as isolation_level')->isolation_level);
 });

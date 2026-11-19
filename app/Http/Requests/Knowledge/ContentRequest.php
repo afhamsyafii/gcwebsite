@@ -38,7 +38,7 @@ class ContentRequest extends FormRequest
             'sort_order' => ['required', 'integer', 'min:0', 'max:100000'],
             'published_at' => ['nullable', 'date'],
             'article_ids' => ['nullable', 'array', 'max:20'],
-            'article_ids.*' => ['integer', 'distinct', Rule::exists('knowledge_articles', 'id')->whereNull('deleted_at')],
+            'article_ids.*' => ['integer', 'distinct', Rule::exists('knowledge_articles', 'id')],
             'seo' => ['prohibited'], '_version' => ['nullable', 'integer', 'min:1'],
             'restricted_documents' => ['sometimes', 'boolean'],
         ];
@@ -50,7 +50,7 @@ class ContentRequest extends FormRequest
         ] : [
             'title' => ['required', 'string', 'max:255'], 'excerpt' => ['required', 'string', 'max:1500'], 'content' => ['required', 'string', 'max:200000'],
             'is_technical' => ['required', 'boolean'], 'image_alt' => ['nullable', 'string', 'max:255'],
-            'faq_ids' => ['nullable', 'array', 'max:30'], 'faq_ids.*' => ['integer', 'distinct', Rule::exists('faqs', 'id')->whereNull('deleted_at')],
+            'faq_ids' => ['nullable', 'array', 'max:30'], 'faq_ids.*' => ['integer', 'distinct', Rule::exists('faqs', 'id')],
             'featured_image' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'extensions:jpg,jpeg,png,webp', 'max:5120'],
             'documents' => ['nullable', 'array', 'max:5'], 'documents.*' => ['file', 'mimes:pdf,txt,jpg,jpeg,png,webp', 'extensions:pdf,txt,jpg,jpeg,png,webp', 'max:10240'],
         ]);

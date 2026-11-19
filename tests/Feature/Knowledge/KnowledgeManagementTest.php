@@ -248,8 +248,8 @@ it('deduplicates feedback and keeps private reasons and fingerprints off public 
     $this->post('/knowledge-center/'.$r->slug.'/feedback', ['helpful' => 0])->assertRedirect();
     expect(KnowledgeFeedback::count())->toBe(1);
     expect(KnowledgeFeedback::first()->helpful)->toBeTrue();
-    $this->get('/knowledge-center/'.$r->slug)->assertDontSee('Private synthetic reason');
-    $this->actingAs($root)->get('/admin/knowledge/feedback')->assertOk()->assertSee('Private synthetic reason');
+    $this->get('/knowledge-center/'.$r->slug)->assertDontSee('Private synthetic reason')->assertSee('1 visitors found this helpful.');
+    $this->actingAs($root)->get('/admin/knowledge/feedback')->assertOk()->assertSee('Private synthetic reason')->assertSee('Filtered feedback: 1 helpful; 0 not helpful.');
     $r->update(['status' => 'draft']);
     $this->post('/knowledge-center/'.$r->slug.'/feedback', ['helpful' => 1])->assertNotFound();
 });
@@ -403,4 +403,34 @@ it('requires owner view permission for private media previews and blocks stale d
     $this->actingAs($u)->get('/admin/knowledge/assets/'.$id)->assertForbidden();
     $this->actingAs($root)->delete('/admin/knowledge/assets/'.$id, ['_version' => 9])->assertConflict();
     expect(KnowledgeAsset::find($id)->is_active)->toBeTrue();
+});
+
+it('invalidates the opposite editor revision when a shared article FAQ link changes', function () {
+    $root = knowledgeRoot();
+    $c = knowledgeCategory($root);
+    $a = knowledgeRecord($root, $c);
+    $f = knowledgeRecord($root, $c, 'faq', ['article_ids' => [$a->id]]);
+    expect($a->fresh()->version)->toBe(2);
+    try {
+        app(Publishing::class)->save('article', $root, $root->auth_version, $a->id, knowledgeData($c, 'article', ['_version' => 1]));
+        $this->fail('Expected stale editor conflict');
+    } catch (HttpException $e) {
+        expect($e->getStatusCode())->toBe(409);
+    }
+    app(Publishing::class)->save('article', $root, $root->auth_version, $a->id, knowledgeData($c, 'article', ['_version' => 2, 'faq_ids' => []]));
+    expect($f->fresh()->version)->toBe(2);
+    expect($f->articles()->count())->toBe(0);
+});
+
+it('retains existing archived related links without permitting new archived selections', function () {
+    $root = knowledgeRoot();
+    $c = knowledgeCategory($root);
+    $f = knowledgeRecord($root, $c, 'faq');
+    $a = knowledgeRecord($root, $c, 'article', ['faq_ids' => [$f->id]]);
+    $f->refresh();
+    app(Publishing::class)->archive('faq', $root, $root->auth_version, $f->id, $f->version);
+    $this->actingAs($root)->put('/admin/knowledge/articles/'.$a->id, knowledgeData($c, 'article', ['_version' => 1, 'faq_ids' => [$f->id], 'title' => 'Changed independently']))->assertSessionHasNoErrors()->assertRedirect();
+    expect($a->fresh()->faqs()->allRelatedIds()->all())->toBe([$f->id]);
+    $other = knowledgeRecord($root, $c, 'article', ['slug' => 'other-guide']);
+    $this->put('/admin/knowledge/articles/'.$other->id, knowledgeData($c, 'article', ['slug' => 'other-guide', '_version' => 1, 'faq_ids' => [$f->id]]))->assertSessionHasErrors('faq_ids');
 });

@@ -1,5 +1,6 @@
 @unless($preview ?? false)<section class="my-4 border-top pt-3" aria-label="Helpfulness feedback">
 <h2 class="h5">Was this helpful?</h2>
+<p>{{ $record->feedback()->where('helpful',true)->count() }} visitors found this helpful.</p>
 @if(session('knowledge_feedback'))<p role="status">{{ session('knowledge_feedback') }}</p>
 @endif<form method="post" action="{{ route($record instanceof \App\Models\Faq?'faqs.feedback':'knowledge.feedback',$record->slug) }}">
 @csrf<label for="feedback-reason">Optional reason (private to our team)</label>

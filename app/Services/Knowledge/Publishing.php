@@ -71,9 +71,13 @@ class Publishing
                 if ($id) {
                     $record->version++;
                 }$record->save();
-                $record->$articleRelation()->sync($data['article_ids'] ?? []);
+                $changedArticles = $record->$articleRelation()->sync($data['article_ids'] ?? []);
+                if ($faq) {
+                    $this->invalidateRelatedEditors(KnowledgeArticle::class, $changedArticles);
+                }
                 if (! $faq) {
-                    $record->faqs()->sync($data['faq_ids'] ?? []);
+                    $changedFaqs = $record->faqs()->sync($data['faq_ids'] ?? []);
+                    $this->invalidateRelatedEditors(Faq::class, $changedFaqs);
                 }
                 foreach ($prepared as $asset) {
                     $media->attach($record, $asset);
@@ -86,6 +90,16 @@ class Publishing
             foreach ($prepared as $asset) {
                 $media->cleanup($asset['path']);
             }throw $e;
+        }
+    }
+
+    private function invalidateRelatedEditors(string $model, array $changes): void
+    {
+        // The shared article/FAQ pivot is editable from either owner. Advance the
+        // opposite owner's revision so an already-open form cannot undo this link.
+        $ids = array_unique(array_merge($changes['attached'], $changes['detached']));
+        if ($ids) {
+            $model::withTrashed()->whereKey($ids)->increment('version', 1, ['updated_at' => now()]);
         }
     }
 
