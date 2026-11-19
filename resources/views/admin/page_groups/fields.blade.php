@@ -1,0 +1,4 @@
+@php($suffix = $member?->id ?? 'new')
+<div class="mb-3"><label class="form-label" for="group-name-{{ $suffix }}">Group name</label><input class="form-control" id="group-name-{{ $suffix }}" name="group_name" value="{{ $member?->group_name ?? old('group_name') }}" maxlength="255" required></div>
+<div class="mb-3"><label class="form-label" for="group-slug-{{ $suffix }}">URL slug</label><input class="form-control" id="group-slug-{{ $suffix }}" name="slug" value="{{ $member?->slug ?? old('slug') }}" maxlength="255"><div class="form-text">An unrelated name/description edit preserves the current URL. Old page links redirect after an intentional URL change.</div></div>
+<div class="mb-3"><label class="form-label" for="group-desc-{{ $suffix }}">Description</label><textarea class="form-control" id="group-desc-{{ $suffix }}" name="description" maxlength="10000">{{ $member?->description ?? old('description') }}</textarea></div>

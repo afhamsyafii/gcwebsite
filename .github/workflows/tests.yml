@@ -357,6 +357,18 @@ jobs:
           STAFF_UI_PID=$!
           trap 'kill "$STAFF_UI_PID" 2>/dev/null || true' EXIT
           python tests/Browser/staff-management.py
+      - name: Exercise isolated custom page workflows
+        env:
+          DB_DATABASE: /tmp/gc-phase2b-browser-custom-ci.sqlite
+        run: |
+          touch "$DB_DATABASE"
+          php artisan migrate --force
+          php tests/Browser/staff-fixture.php
+          php tests/Browser/custom-pages-fixture.php
+          (cd public && exec php -S 127.0.0.1:8778 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php > /tmp/custom-page-ui-server.log 2>&1) &
+          CUSTOM_UI_PID=$!
+          trap 'if kill -0 "$CUSTOM_UI_PID" 2>/dev/null; then kill "$CUSTOM_UI_PID"; fi' EXIT
+          python tests/Browser/custom-pages.py
       - uses: actions/upload-artifact@v4
         if: success()
         with:
