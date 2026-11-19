@@ -36,8 +36,8 @@ class ServiceController extends Controller
         request()->validate([
             'service_title' => 'required|string|max:255',
             'service_desc' => 'required|string|max:255',
-            'service_icon' => 'nullable|mimes:jpeg,png,jpg,gif|extensions:jpeg,png,jpg,gif|max:2048',
-            'file_path' => 'nullable|image|mimes:jpeg,png,jpg,gif|extensions:jpeg,png,jpg,gif|max:2048',
+            'service_icon' => 'nullable|mimes:jpeg,png,jpg,gif,svg|extensions:jpeg,png,jpg,gif,svg|max:2048',
+            'file_path' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg|extensions:jpeg,png,jpg,gif,svg|max:2048',
             'service_content' => 'required',
         ]);
 
@@ -82,8 +82,8 @@ class ServiceController extends Controller
         request()->validate([
             'service_title' => 'required|string|max:255',
             'service_desc' => 'required|string|max:255',
-            'service_icon' => 'nullable|mimes:jpeg,png,jpg,gif|extensions:jpeg,png,jpg,gif|max:2048',
-            'file_path' => 'nullable|image|mimes:jpeg,png,jpg,gif|extensions:jpeg,png,jpg,gif|max:2048',
+            'service_icon' => 'nullable|mimes:jpeg,png,jpg,gif,svg|extensions:jpeg,png,jpg,gif,svg|max:2048',
+            'file_path' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg|extensions:jpeg,png,jpg,gif,svg|max:2048',
             'service_content' => 'required',
         ]);
 

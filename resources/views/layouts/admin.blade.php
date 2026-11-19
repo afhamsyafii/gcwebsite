@@ -28,6 +28,7 @@
   <link href="{{ asset('vendor/quill/quill.bubble.css') }}" rel="stylesheet">
   <link href="{{ asset('vendor/remixicon/remixicon.css') }}" rel="stylesheet">
   <link href="{{ asset('vendor/simple-datatables/style.css') }}" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 
   <!-- Template Main CSS File -->
   <link href="{{ asset('css/admin.css') }}" rel="stylesheet">
@@ -315,7 +316,7 @@
 
       @can('pages.view')
 <li class="nav-item">
-        <a class="nav-link collapsed" href="/admin/pages">
+        <a class="nav-link collapsed" href="/admin/page-groups">
           <i class="bi bi-layout-wtf"></i><span>Custom Page</span><i class=" ms-auto"></i>
         </a>
       </li>

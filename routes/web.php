@@ -23,7 +23,7 @@ Route::get('/careers', function () {
 Route::get('/software-solutions', function () {
     return view('frontend.product');
 });
-Route::get('/page/{slug}', [Frontend\PageController::class, 'show'])->name('pages.show');
+
 Route::get('/services', function () {
     return view('frontend.services.index');
 });
@@ -34,6 +34,9 @@ Route::get('/insights', function () {
 })->name('frontend.insights.index');
 Route::get('/insights/{slug}', [Frontend\InsightController::class, 'show'])->name('insights.show');
 Route::post('/contact-us', [Frontend\ContactController::class, 'store'])->middleware('throttle:5,1')->name('contact.store');
+
+Route::get('/pages/{groupSlug}/{pageSlug}', [Frontend\PageController::class, 'show'])->name('custom.page.show');
+Route::get('/pages/{pageSlug}', [Frontend\PageController::class, 'showSingle'])->name('custom.page.single');
 
 Route::middleware(['auth', 'can:admin', CmsPermission::class])->group(function () {
     Route::prefix('admin/access')->group(function () {
@@ -115,7 +118,15 @@ Route::middleware(['auth', 'can:admin', CmsPermission::class])->group(function (
     Route::put('admin/menu-items/{menuItem}', [Admin\MenuItemController::class, 'update'])->name('menu.items.update');
     Route::delete('admin/menu-items/{menuItem}', [Admin\MenuItemController::class, 'destroy'])->name('menu.items.destroy');
 
-    Route::resource('admin/pages', Admin\PageController::class)->names(['show' => 'admin.pages.show']);
+    // Page groups use the existing index-page modals for create/edit.
+    Route::resource('admin/page-groups', Admin\PageGroupController::class)->only(['index', 'store', 'update', 'destroy'])->name('page-groups', 'index');
+
+    Route::get('admin/page-groups/{group}/custom-pages', [Admin\PageController::class, 'index'])->name('custom.pages.index');
+    Route::get('admin/page-groups/{group}/custom-pages/create', [Admin\PageController::class, 'create'])->name('custom.pages.create');
+    Route::post('admin/custom-pages', [Admin\PageController::class, 'store'])->name('custom.pages.store');
+    Route::get('admin/custom-pages/{customPages}/edit', [Admin\PageController::class, 'edit'])->name('custom.pages.edit');
+    Route::put('admin/custom-pages/{customPages}', [Admin\PageController::class, 'update'])->name('custom.pages.update');
+    Route::delete('admin/custom-pages/{customPages}', [Admin\PageController::class, 'destroy'])->name('custom.pages.destroy');
 
     // Route::prefix('insights')->group(function () {
     //     Route::get('/', [Admin\InsightController::class, 'index']);
@@ -138,6 +149,7 @@ Route::middleware('auth')->group(function () {
 });
 
 require __DIR__.'/auth.php';
+require __DIR__.'/knowledge.php';
 
 Route::middleware(['guest', 'throttle:6,1'])->group(function () {
     Route::get('staff/invitations/{invitation}', [StaffInvitationController::class, 'create'])->name('staff.invitation.form');
