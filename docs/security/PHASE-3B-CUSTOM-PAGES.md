@@ -99,6 +99,8 @@ Local evidence is outside Git in /tmp/gc-phase3b-* files. Exact final SHA/CI job
 
 The workflow retains PHP 8.2/8.3/8.4, mandatory MariaDB scenarios, fail-closed ledgers and a separate dependency scan. It now also runs the custom-page fixture/browser script. No scan suppression, continue-on-error or protection bypass. No unrelated advisory fix or new full security audit was attempted; the prior picomatch finding remains subject to current scan evidence and owner policy, not automatic acceptance.
 
+The first CI run exposed a fixture interaction: the existing staff browser scenario intentionally removes all Viewer memberships, so reusing that account for Custom Page checks correctly denies CMS access. The Custom Page browser step now creates its own isolated SQLite database and synthetic staff fixture. It does not restore revoked privileges or weaken application authorization.
+
 ## Correction to the prior static audit
 
 The current browser evidence confirms that Custom Page titles/breadcrumbs render through inherited Blade attributes while the shared layout files remain byte-identical to audited main. The earlier Phase 3A N05/U16 claim that absent explicit prop forwarding necessarily breaks this path was a mistaken static inference. Treat that proposed correction as superseded for this verified path; do not change the shared layout merely to address it. Historical audit reports remain pinned to their original evidence/scope rather than being silently rewritten.
