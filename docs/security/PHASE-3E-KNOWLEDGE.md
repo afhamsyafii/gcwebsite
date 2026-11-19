@@ -85,7 +85,7 @@ Staging acceptance: restore a representative **sanitized** backup, reconcile any
 ## Results
 
 - Complete local Laravel suite, PHP 8.4.24: **403 passed / 3,338 assertions**, including 30 new Knowledge cases; 176.77 seconds. Tests use isolated SQLite, synthetic data and fake/private disks.
-- Seven new Playwright workflows passed on Chromium, desktop 1440px and mobile 390px. Safe screenshots/PASS summaries were captured locally; CI retains the same workflows together with prior Staff/Custom Page/SEO/Forms evidence. Synthetic fixture company logos are intentionally unconfigured, so their missing images are not a changed production asset.
+- Seven new Knowledge Playwright workflows and six existing SEO workflows passed on Chromium, desktop 1440px and mobile 390px. Safe screenshots/PASS summaries were captured locally; CI retains the same workflows together with prior Staff/Custom Page/SEO/Forms evidence. Synthetic fixture company logos are intentionally unconfigured, so their missing images are not a changed production asset.
 - Twelve new MariaDB 11.4.13 concurrency scenarios: expected/executed/passed **12/12/12**, failed/skipped **0/0**, REPEATABLE-READ, separate connections and real held transactions. The local run was before commit; exact-head proof is mandatory in CI.
 - Composer, npm and vendored TinyMCE 8.10.2 advisory scans: **zero advisories** at assessment time. Lockfiles/dependency versions unchanged; future advisories still gate CI.
 - Production Vite build passed. Route cache, Blade cache, PHP lint/Pint, JavaScript syntax, workflow actionlint and fail-closed runner controls passed.
@@ -96,7 +96,7 @@ No production testing, real mail, deployment or incident-recovery claim. Indepen
 
 ## Modified-file inventory
 
-68 files; complete inventory of module additions and necessary shared integrations:
+69 files; complete inventory of module additions and necessary shared integrations:
 
 ```text
 .github/workflows/tests.yml
@@ -161,6 +161,7 @@ routes/knowledge.php
 routes/web.php
 tests/Browser/knowledge-fixture.php
 tests/Browser/knowledge-management.py
+tests/Browser/seo-management.py
 tests/Feature/CustomPages/StabilizationTest.php
 tests/Feature/Forms/ManagementTest.php
 tests/Feature/Knowledge/KnowledgeManagementTest.php

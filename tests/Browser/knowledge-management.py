@@ -18,7 +18,7 @@ try:
   def body(html):
    page.wait_for_function('window.tinymce && tinymce.get("content") && tinymce.get("content").initialized');page.evaluate('(html)=>{tinymce.get("content").setContent(html);tinymce.triggerSave()}',html)
   stage='category CRUD'
-  page.goto(base+'/admin/knowledge/categories/create');page.get_by_label('Category name',exact=True).fill('Browser Guidance');page.get_by_role('button',name='Save category',exact=True).click();page.wait_for_url('**/categories/*/edit');category=page.url.split('/')[-2]
+  page.get_by_role('link',name='Knowledge Center',exact=True).click();page.get_by_role('link',name='Article Categories',exact=True).click();page.get_by_role('link',name='Create category',exact=True).click();page.get_by_label('Category name',exact=True).fill('Browser Guidance');page.get_by_role('button',name='Save category',exact=True).click();page.wait_for_url('**/categories/*/edit');category=page.url.split('/')[-2]
   page.get_by_label('Description',exact=True).fill('Synthetic browser guidance');page.get_by_role('button',name='Save category',exact=True).click();page.wait_for_load_state('networkidle');assert page.get_by_role('status').count()==1
   results.append('PASS: category create/edit, stable generated slug and retained visibility.')
   stage='article draft editor and media'
