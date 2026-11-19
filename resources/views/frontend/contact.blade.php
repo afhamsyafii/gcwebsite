@@ -1,7 +1,7 @@
 <x-page-layout title="Contact Us" :links="[['label' => 'Contact Us']]">
 
   @php
-    $company = \App\Models\CompanyDetails::first();
+    $company = \App\Models\CompanyDetails::first() ?? new \App\Models\CompanyDetails;
   @endphp
 
     <section id="contact" class="contact-section">

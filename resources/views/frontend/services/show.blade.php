@@ -68,7 +68,7 @@
             
               <p>Have questions or need assistance? Our team is here to help! Contact us today to discuss your needs and how we can assist you.</p>
               @php
-                  $company = \App\Models\CompanyDetails::first();
+                  $company = \App\Models\CompanyDetails::first() ?? new \App\Models\CompanyDetails;
               @endphp
               <a href="tel: {{ $company->phone }}" class="contact-btn">{{ $company->phone }}</a>
             </div>

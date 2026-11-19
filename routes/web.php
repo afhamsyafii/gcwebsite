@@ -5,6 +5,8 @@ use App\Http\Controllers\Admin\ApplicantDocumentController;
 use App\Http\Controllers\Auth\AccountSecurityController;
 use App\Http\Controllers\Auth\StaffInvitationController;
 use App\Http\Controllers\Frontend;
+use App\Http\Controllers\Seo\AdminController;
+use App\Http\Controllers\Seo\DiscoveryController;
 use App\Http\Middleware\CmsPermission;
 use App\Http\Middleware\VerifyAuthVersion;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
@@ -49,7 +51,16 @@ Route::get('/page-assets/{pageId}/{assetPath}', [Frontend\PageController::class,
 Route::get('/pages/{groupSlug}/{pageSlug}/{assetPath}', [Frontend\PageController::class, 'asset'])->where('assetPath', '.+')->withoutMiddleware($assetMiddleware);
 Route::get('/custom-pages/{pageId}/{assetPath?}', [Frontend\PageController::class, 'legacyAsset'])->whereNumber('pageId')->where('assetPath', '.*')->withoutMiddleware($assetMiddleware);
 
+Route::get('/sitemap.xml', [DiscoveryController::class, 'sitemap'])->name('seo.sitemap');
+Route::get('/sitemap-{part}.xml', [DiscoveryController::class, 'sitemap'])->where('part', '[1-9][0-9]*')->name('seo.sitemap.part');
+Route::get('/robots.txt', [DiscoveryController::class, 'robots'])->name('seo.robots');
+
 Route::middleware(['auth', 'can:admin', CmsPermission::class])->group(function () {
+    Route::get('admin/seo', [AdminController::class, 'index'])->name('seo.index');
+    Route::get('admin/seo/settings', [AdminController::class, 'settings'])->name('seo.settings');
+    Route::put('admin/seo/settings', [AdminController::class, 'saveSettings'])->name('seo.settings.update');
+    Route::get('admin/seo/pages/{reference}', [AdminController::class, 'edit'])->name('seo.edit');
+    Route::put('admin/seo/pages/{reference}', [AdminController::class, 'saveEntry'])->name('seo.update');
     Route::prefix('admin/access')->group(function () {
         Route::get('roles', [Admin\AccessController::class, 'index'])->middleware('can:roles.view')->name('access.roles');
         Route::get('roles/create', [Admin\AccessController::class, 'create'])->middleware(['can:roles.manage', 'can:permissions.manage'])->name('access.roles.create');

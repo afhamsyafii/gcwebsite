@@ -5,6 +5,9 @@
 
     RewriteEngine On
 
+    # Discovery endpoints must use current database indexing controls.
+    RewriteRule ^(?:robots\.txt|sitemap(?:-[1-9][0-9]*)?\.xml)$ index.php [L]
+
     # Legacy applicant URLs must never bypass authorized private downloads.
     RewriteRule ^storage/(resumes|additional_docs)(/|$) - [F,L,NC]
     # Defense in depth: uploaded files must never reach a PHP/script handler.

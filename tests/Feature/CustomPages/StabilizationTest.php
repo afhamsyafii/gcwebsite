@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\CompanyDetails;
+use App\Models\KnowledgeArticle;
 use App\Models\Menu;
 use App\Models\MenuItem;
 use App\Models\Page;
@@ -10,7 +11,9 @@ use App\Models\User;
 use App\Security\Rbac;
 use App\Services\CmsPublishing;
 use App\Services\CustomPageAssets;
+use App\Services\Forms\CmsFormBlocks;
 use App\Services\RbacAdministration;
+use App\Services\Seo\CmsDocument;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\UploadedFile;
@@ -448,15 +451,15 @@ it('rejects an actor revoked while replacement bytes are being prepared', functi
     expect($disk->allFiles('custom-pages'))->toBe([$page->file_path.'/index.html']);
 });
 
-it('works without unfinished module code routes schema or pending migrations', function () {
+it('works without Forms or Knowledge modules while the integrated SEO schema is available', function () {
     expect(Schema::hasTable('forms'))->toBeFalse();
-    expect(Schema::hasTable('seo_settings'))->toBeFalse();
+    expect(Schema::hasTable('seo_settings'))->toBeTrue();
     expect(Schema::hasTable('knowledge_articles'))->toBeFalse();
     expect(Schema::hasColumn('users', 'can_manage_forms'))->toBeFalse();
     expect(Route::has('knowledge.index'))->toBeFalse();
-    expect(class_exists(\App\Services\Seo\CmsDocument::class))->toBeFalse();
-    expect(class_exists(\App\Services\Forms\CmsFormBlocks::class))->toBeFalse();
-    expect(class_exists(\App\Models\KnowledgeArticle::class))->toBeFalse();
+    expect(class_exists(CmsDocument::class))->toBeFalse();
+    expect(class_exists(CmsFormBlocks::class))->toBeFalse();
+    expect(class_exists(KnowledgeArticle::class))->toBeFalse();
     expect(File::exists(base_path('routes/knowledge.php')))->toBeFalse();
     expect(File::exists(database_path('pending-migrations')))->toBeFalse();
 });

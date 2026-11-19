@@ -10,7 +10,7 @@
   <meta content="" name="keywords">
 
   @php
-    $company = \App\Models\CompanyDetails::first();
+    $company = \App\Models\CompanyDetails::first() ?? new \App\Models\CompanyDetails(['brand_name' => 'Gold-Cheers']);
   @endphp
   <!-- Favicons -->
   <link href="{{ asset('storage/' . $company->favicon_path) }}" rel="icon">
@@ -46,7 +46,7 @@
   <header id="header" class="header fixed-top d-flex align-items-center">
 
     @php
-        $company = \App\Models\CompanyDetails::first();
+        $company = \App\Models\CompanyDetails::first() ?? new \App\Models\CompanyDetails(['brand_name' => 'Gold-Cheers']);
     @endphp
 
     <div class="d-flex align-items-center justify-content-center">
@@ -312,6 +312,10 @@
       </li><!-- End Tables Nav -->
       @endif
 
+
+      @can('settings.view')
+      <li class="nav-item"><a class="nav-link collapsed" href="{{ route('seo.index') }}"><i class="bi bi-search" aria-hidden="true"></i><span>SEO Management</span></a></li>
+      @endcan
 
       @can('pages.view')
 <li class="nav-item">
