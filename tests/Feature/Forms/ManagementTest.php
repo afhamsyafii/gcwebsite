@@ -114,7 +114,7 @@ it('keeps all new permissions unassigned to ordinary default roles and ignores o
         $this->get($url)->assertForbidden();
     }
     $this->post('/admin/forms', formsData())->assertForbidden();
-    expect(Rbac::catalog())->toHaveCount(77);
+    expect(Rbac::catalog())->toHaveCount(90);
     expect(Schema::hasColumn('users', 'can_manage_forms'))->toBeFalse();
     expect(Schema::hasColumn('users', 'can_manage_form_security'))->toBeFalse();
 })->with(['Administrator', 'Editor', 'Author', 'Viewer']);

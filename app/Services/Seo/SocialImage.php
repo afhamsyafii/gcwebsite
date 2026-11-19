@@ -2,6 +2,9 @@
 
 namespace App\Services\Seo;
 
+use App\Models\KnowledgeAsset;
+use App\Services\Knowledge\Media;
+
 class SocialImage
 {
     public function resolve(array $candidates, string $domain, array $unused = []): ?array
@@ -18,6 +21,18 @@ class SocialImage
             }
             $path = rawurldecode($parts['path'] ?? '');
             if (preg_match('/[\x00-\x1f\\\\]/', $path) || preg_match('~(?:^|/)\.\.(?:/|$)~', $path)) {
+                continue;
+            }
+            if (preg_match('~^/knowledge-center/media/([1-9][0-9]*)$~D', $path, $m)) {
+                $descriptor = app(Media::class)->imageDescriptor(KnowledgeAsset::find($m[1]));
+                if (! $descriptor) {
+                    continue;
+                }
+                $dimensions = @getimagesize($descriptor['file']);
+                if ($dimensions && in_array($dimensions['mime'] ?? '', ['image/jpeg', 'image/png', 'image/webp'], true)) {
+                    return ['url' => $url, 'width' => $dimensions[0], 'height' => $dimensions[1]];
+                }
+
                 continue;
             }
             $publicMedia = str_starts_with($path, '/storage/');

@@ -3,10 +3,15 @@
 namespace App\Services\Seo;
 
 use App\Models\CustomForm;
+use App\Models\Faq;
+use App\Models\KnowledgeArticle;
+use App\Models\KnowledgeCategory;
 use App\Models\Page;
 use App\Models\Service;
 use App\Services\CustomPageAssets;
 use App\Services\Forms\CmsFormBlocks;
+use App\Services\Knowledge\FaqSections;
+use App\Services\Knowledge\Search;
 use Illuminate\Database\Eloquent\Model;
 
 class ContentCatalog
@@ -18,6 +23,8 @@ class ContentCatalog
             '/about-us' => ['about', 'About Us', 'Learn about Gold-Cheers and our approach to digital transformation and business technology.'],
             '/contact-us' => ['contact', 'Contact Us', 'Contact Gold-Cheers to discuss software, digital transformation and business solutions.'],
             '/services' => ['services', 'Business Services', 'Explore Gold-Cheers business services and digital solutions.'],
+            '/knowledge-center' => ['knowledge', 'Knowledge Center', 'Practical Gold-Cheers knowledge, business technology articles and guidance.'],
+            '/faqs' => ['faqs', 'Frequently Asked Questions', 'Answers to common questions about Gold-Cheers business services.'],
             '/software-solutions' => ['software', 'Software Solutions', 'Explore software solutions from Gold-Cheers for modern businesses.'],
         ])->map(fn ($v, $path) => ['reference' => 'route:'.$v[0], 'path' => $path, 'title' => $v[1], 'description' => $v[2], 'type' => 'website', 'model' => null, 'image' => null, 'lastmod' => null])->all();
     }
@@ -27,7 +34,7 @@ class ContentCatalog
         yield from $this->staticPages();
         // Insight details and Careers are currently placeholders, with no working
         // public record renderer. No URLs are invented for them.
-        foreach ([Service::query(), Page::with('group')->where('is_active', true)] as $query) {
+        foreach ([KnowledgeArticle::published(), Faq::published(), KnowledgeCategory::visible(), Service::query(), Page::with('group')->where('is_active', true)] as $query) {
             foreach ($query->lazyById(200) as $model) {
                 if ($this->isRenderable($model)) {
                     yield $this->fromModel($model);
@@ -38,6 +45,15 @@ class ContentCatalog
 
     public function fromModel(Model $model): array
     {
+        if ($model instanceof KnowledgeArticle || $model instanceof Faq || $model instanceof KnowledgeCategory) {
+            $kind = $model instanceof KnowledgeArticle ? 'knowledge_article' : ($model instanceof Faq ? 'faq' : 'knowledge_category');
+            $path = match ($kind) {
+                'knowledge_article' => '/knowledge-center/'.$model->slug, 'faq' => '/faqs/'.$model->slug, default => '/knowledge-center/category/'.$model->slug
+            };
+            $asset = $model instanceof KnowledgeArticle ? $model->featuredImage : ($model instanceof KnowledgeCategory ? $model->image : null);
+
+            return ['reference' => $kind.':'.$model->id, 'path' => $path, 'title' => $model->title ?? $model->question ?? $model->name, 'description' => $model->excerpt ?? $model->answer ?? $model->description, 'type' => $kind, 'model' => $model, 'image' => $asset && $asset->isPublic() ? '/knowledge-center/media/'.$asset->id : null, 'lastmod' => $model->updated_at?->toAtomString()];
+        }
         $service = $model instanceof Service;
 
         return [
@@ -53,6 +69,9 @@ class ContentCatalog
 
     public function isRenderable(Model $model): bool
     {
+        if ($model instanceof KnowledgeArticle || $model instanceof Faq || $model instanceof KnowledgeCategory) {
+            return $this->validSlug($model->slug) && ($model instanceof KnowledgeCategory ? KnowledgeCategory::visible() : ($model instanceof Faq ? Faq::published() : KnowledgeArticle::published()))->whereKey($model->id)->exists();
+        }
         $slug = $model instanceof Service ? $model->service_slug : $model->slug;
         if (! $this->validSlug($slug)) {
             return false;
@@ -100,10 +119,12 @@ class ContentCatalog
                 return $content;
             }
         }
-        if (! preg_match('/^(page|service):([1-9][0-9]*)$/D', $reference, $match)) {
+        if (! preg_match('/^(page|service|knowledge_article|faq|knowledge_category):([1-9][0-9]*)$/D', $reference, $match)) {
             return null;
         }
-        $model = $match[1] === 'page' ? Page::with('group')->find($match[2]) : Service::find($match[2]);
+        $model = match ($match[1]) {
+            'page' => Page::with('group')->find($match[2]), 'service' => Service::find($match[2]), 'knowledge_article' => KnowledgeArticle::find($match[2]), 'faq' => Faq::find($match[2]), default => KnowledgeCategory::find($match[2])
+        };
 
         return $model && $this->isRenderable($model) ? $this->fromModel($model) : null;
     }
@@ -115,6 +136,17 @@ class ContentCatalog
             return $this->staticPages()[$path];
         }
         $name = request()->route()?->getName();
+        if ($name === 'knowledge.search') {
+            return ['reference' => 'knowledge:search', 'path' => '/knowledge-center/search', 'title' => 'Search the Knowledge Center', 'description' => 'Search articles and FAQs.', 'type' => 'search', 'model' => null, 'image' => null, 'lastmod' => null, 'indexable' => false];
+        }
+        if (in_array($name, ['knowledge.show', 'knowledge.category', 'faqs.show'], true)) {
+            $model = match ($name) {
+                'knowledge.show' => KnowledgeArticle::published(), 'faqs.show' => Faq::published(), default => KnowledgeCategory::visible()
+            };
+            $model = $model->where('slug', request()->route('slug'))->first();
+
+            return $model && $this->isRenderable($model) ? $this->fromModel($model) : null;
+        }
         if ($name === 'forms.public') {
             $form = CustomForm::where('slug', request()->route('slug'))->where('status', 'published')->first();
 
@@ -133,5 +165,39 @@ class ContentCatalog
         }
 
         return $model && $this->isRenderable($model) ? $this->fromModel($model) : null;
+    }
+
+    public function visibleFaqs(array $content)
+    {
+        $model = $content['model'];
+        $items = collect();
+        if ($model instanceof Faq) {
+            return collect([$model]);
+        }
+        if ($model instanceof KnowledgeArticle) {
+            $items = $model->faqs()->published()->orderBy('sort_order')->get();
+            $items = $items->merge(app(FaqSections::class)->fromMarkup($model->content));
+        } elseif ($model instanceof KnowledgeCategory) {
+            $items = Faq::published()->where('category_id', $model->id)->orderBy('sort_order')->limit(10)->get();
+        } elseif ($model instanceof Page && $model->page_type === 'wysiwyg') {
+            $items = app(FaqSections::class)->fromMarkup($model->page_content ?? '');
+        } elseif ($content['path'] === '/knowledge-center') {
+            $items = Faq::published()->where('is_featured', true)->orderBy('sort_order')->limit(6)->get();
+        } elseif ($content['path'] === '/faqs') {
+            $q = Faq::published();
+            // The controller validates these values before the page layout resolves metadata.
+            if (is_string(request('q')) && request('q') !== '') {
+                app(Search::class)->filter($q, ['question', 'answer', 'keywords'], request('q'));
+            }
+            if (request('category')) {
+                $q->where('category_id', request('category'));
+            }
+            if (request('service')) {
+                $q->where('service_id', request('service'))->whereHas('service');
+            }
+            $items = $q->orderByDesc('is_featured')->orderBy('sort_order')->orderBy('id')->paginate(15)->getCollection();
+        }
+
+        return $items->unique('id');
     }
 }

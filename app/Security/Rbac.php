@@ -119,8 +119,8 @@ final class Rbac
         if (self::isSuper($user)) {
             return true;
         }
-        // RBAC administration and new Forms capabilities always require explicit grants.
-        if (in_array(explode('.', $permission)[0], ['roles', 'permissions', 'audit', 'forms', 'submissions', 'recaptcha'])) {
+        // RBAC administration and new CMS module capabilities always require explicit grants.
+        if (in_array(explode('.', $permission)[0], ['roles', 'permissions', 'audit', 'forms', 'submissions', 'recaptcha', 'knowledge', 'faqs'])) {
             return self::assigned($user, $permission);
         }
         if (! $user->rbac_managed && ! self::state()->enforced) {
@@ -185,7 +185,7 @@ final class Rbac
             $role = Role::create(['name' => $name, 'guard_name' => 'web', 'is_system' => true]);
             $permissions = match ($name) {
                 'Super Admin' => self::catalog(),
-                'Administrator' => array_values(array_filter(self::catalog(), fn ($p) => ! in_array(explode('.', $p)[0], ['roles', 'permissions', 'audit', 'forms', 'submissions', 'recaptcha']))),
+                'Administrator' => array_values(array_filter(self::catalog(), fn ($p) => ! in_array(explode('.', $p)[0], ['roles', 'permissions', 'audit', 'forms', 'submissions', 'recaptcha', 'knowledge', 'faqs']))),
                 'Editor' => array_values(array_filter(self::catalog(), fn ($p) => in_array(explode('.', $p)[0], ['dashboard', 'pages', 'services', 'products', 'menus', 'insights', 'careers', 'partners', 'clients', 'institutions', 'employees', 'notifications']))),
                 'Author' => ['dashboard.view', 'pages.view', 'pages.create', 'insights.view', 'insights.create', 'notifications.view'],
                 default => ['dashboard.view', 'pages.view', 'services.view', 'products.view', 'insights.view'],

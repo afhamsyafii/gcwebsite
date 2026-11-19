@@ -16,6 +16,7 @@ final class ConcurrencyScenarios
                 'audit.issuer-invitation',
             ],
             'rbac' => ['root.competing-demotion', 'account.target-promotion', 'account.actor-revocation', 'authentication.reset-login', 'audit.rollback', 'state.recovery-rollback'],
+            'knowledge' => [...array_merge(...array_map(fn ($module) => array_map(fn ($case) => $module.'.'.$case, ['draft', 'conflict', 'revoked', 'row']), ['article', 'faq'])), 'category.cycle', 'category.visibility'],
             'publishing' => array_merge(...array_map(fn ($module) => array_map(fn ($case) => $module.'.'.$case, ['draft', 'conflict', 'partial', 'revoked', 'permissions', 'row']), ['pages', 'insights'])),
             default => throw new ConcurrencyFailure('Unknown concurrency suite'),
         };

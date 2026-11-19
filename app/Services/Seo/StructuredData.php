@@ -2,6 +2,10 @@
 
 namespace App\Services\Seo;
 
+use App\Models\Faq;
+use App\Models\KnowledgeArticle;
+use App\Models\KnowledgeCategory;
+
 class StructuredData
 {
     public function types(array $content): array
@@ -10,9 +14,12 @@ class StructuredData
         if ($content['type'] === 'service') {
             $types[] = 'Service';
         }
+        if ($content['type'] === 'knowledge_article') {
+            $types[] = ($content['model']->is_technical ? 'TechArticle' : 'Article');
+        }
         $extra = match ($content['path']) {
             '/about-us' => 'AboutPage', '/contact-us' => 'ContactPage',
-            '/services', '/software-solutions' => 'CollectionPage', default => null,
+            '/services', '/software-solutions', '/knowledge-center', '/faqs' => 'CollectionPage', default => null,
         };
         if ($extra) {
             $types[] = $extra;
@@ -37,15 +44,43 @@ class StructuredData
             $page['provider'] = ['@id' => $organization['@id']];
             $page['serviceType'] = MetadataText::first([$override['service_type'] ?? null, $content['title']], 200);
         }
+        if ($content['type'] === 'knowledge_article') {
+            $record = $content['model'];
+            $page['headline'] = MetadataText::plain($record->title, 200);
+            $page['datePublished'] = $record->published_at?->toAtomString();
+            $page['dateModified'] = $record->updated_at?->toAtomString();
+            $page['publisher'] = ['@id' => $organization['@id']];
+            if ($record->author) {
+                $page['author'] = ['@type' => 'Person', 'name' => MetadataText::plain($record->author->name, 200)];
+            }
+        }
         if ($meta['image']) {
             $page['image'] = $meta['image'];
         }
         $graph = [$organization, ['@type' => 'WebSite', '@id' => $domain.'/#website', 'name' => $settings['site_name'], 'url' => $domain.'/', 'publisher' => ['@id' => $organization['@id']]], $page];
         if ($content['path'] !== '/') {
-            $graph[] = ['@type' => 'BreadcrumbList', '@id' => $meta['canonical'].'#breadcrumbs', 'itemListElement' => [
-                ['@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => $domain.'/'],
-                ['@type' => 'ListItem', 'position' => 2, 'name' => MetadataText::first([$content['title'], $meta['title']], 200), 'item' => $meta['canonical']],
-            ]];
+            $crumbs = [['@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => $domain.'/']];
+            $model = $content['model'];
+            if ($model instanceof KnowledgeArticle || $model instanceof KnowledgeCategory || $model instanceof Faq) {
+                $root = $model instanceof Faq ? '/faqs' : '/knowledge-center';
+                $crumbs[] = ['@type' => 'ListItem', 'position' => count($crumbs) + 1, 'name' => $root === '/faqs' ? 'FAQs' : 'Knowledge Center', 'item' => $domain.$root];
+                $category = $model instanceof KnowledgeCategory ? $model->parent : $model->category;
+                $ancestors = [];
+                while ($category && count($ancestors) < 3) {
+                    array_unshift($ancestors, $category);
+                    $category = $category->parent;
+                }
+                foreach ($ancestors as $ancestor) {
+                    $crumbs[] = ['@type' => 'ListItem', 'position' => count($crumbs) + 1, 'name' => MetadataText::plain($ancestor->name), 'item' => $domain.'/knowledge-center/category/'.$ancestor->slug];
+                }
+            }
+            $crumbs[] = ['@type' => 'ListItem', 'position' => count($crumbs) + 1, 'name' => MetadataText::first([$content['title'], $meta['title']], 200), 'item' => $meta['canonical']];
+            $graph[] = ['@type' => 'BreadcrumbList', '@id' => $meta['canonical'].'#breadcrumbs', 'itemListElement' => $crumbs];
+        }
+
+        $faqs = app(ContentCatalog::class)->visibleFaqs($content);
+        if ($faqs->isNotEmpty()) {
+            $graph[] = ['@type' => 'FAQPage', '@id' => $meta['canonical'].'#faqs', 'mainEntity' => $faqs->map(fn ($faq) => ['@type' => 'Question', 'name' => MetadataText::plain($faq->question), 'acceptedAnswer' => ['@type' => 'Answer', 'text' => MetadataText::plain($faq->answer)]])->values()->all()];
         }
 
         return ['@context' => 'https://schema.org', '@graph' => $graph];
