@@ -27,6 +27,7 @@ class CmsPermission
             return 'self';
         }
         $module = match (true) {
+            str_starts_with($uri, 'admin/page-groups') || str_starts_with($uri, 'admin/custom-pages') => 'pages',
             str_starts_with($uri, 'notifications') => 'notifications',
             str_starts_with($uri, 'admin/applications') => 'applications',
             str_starts_with($uri, 'admin/contacts') => 'contacts',
