@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\SeoHeaders;
 use App\Http\Middleware\VerifyAuthVersion;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -12,7 +13,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->web(append: [VerifyAuthVersion::class]);
+        $middleware->web(append: [VerifyAuthVersion::class, SeoHeaders::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->dontFlash(['password', 'password_confirmation', 'current_password', 'token', 'invitation_token']);

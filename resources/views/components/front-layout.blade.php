@@ -5,10 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     @php
-        $company = \App\Models\CompanyDetails::first();
+        $company = \App\Models\CompanyDetails::first() ?? new \App\Models\CompanyDetails(['brand_name' => 'Gold-Cheers']);
     @endphp
-    <title>{{ $company->brand_name }}</title>
-    <meta name="description" content="{{ $company->meta_description }}" />
+    @include('seo.head')
     <meta name="keywords" content="{{ $company->meta_keywords }}" />
     <meta name="author" content="Gold-Cheers Holding (M) Sdn. Bhd">
 

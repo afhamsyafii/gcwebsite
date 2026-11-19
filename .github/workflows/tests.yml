@@ -316,7 +316,7 @@ jobs:
 
   staff-browser:
     name: Staff browser workflows
-    timeout-minutes: 10
+    timeout-minutes: 15
     runs-on: ubuntu-24.04
     env:
       APP_ENV: testing
@@ -369,6 +369,19 @@ jobs:
           CUSTOM_UI_PID=$!
           trap 'if kill -0 "$CUSTOM_UI_PID" 2>/dev/null; then kill "$CUSTOM_UI_PID"; fi' EXIT
           python tests/Browser/custom-pages.py
+      - name: Exercise SEO management and trusted public metadata
+        env:
+          DB_DATABASE: /tmp/gc-phase2b-browser-seo-ci.sqlite
+        run: |
+          touch "$DB_DATABASE"
+          php artisan migrate --force
+          php tests/Browser/staff-fixture.php
+          php tests/Browser/custom-pages-fixture.php
+          php tests/Browser/seo-fixture.php
+          (cd public && exec php -S 127.0.0.1:8778 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php > /tmp/seo-ui-server.log 2>&1) &
+          SEO_UI_PID=$!
+          trap 'if kill -0 "$SEO_UI_PID" 2>/dev/null; then kill "$SEO_UI_PID"; fi' EXIT
+          python tests/Browser/seo-management.py
       - uses: actions/upload-artifact@v4
         if: success()
         with:
