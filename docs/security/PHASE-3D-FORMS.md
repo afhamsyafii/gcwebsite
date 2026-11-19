@@ -16,7 +16,7 @@ No Knowledge Center, registration/security-settings replacement, obsolete can_ma
 
 ## Permissions and upgrade
 
-The catalog grows from 66 to **77 definitions**, preserving the five default roles. The additive migration creates definitions only and does not synchronize existing roles/users. Fresh Administrator defaults also exclude these new modules. Existing Super Admin authority remains the reviewed all-catalog gate; no promotion or membership change is made. All other accounts require an explicit reviewed role grant through existing RBAC administration, which preserves auth_version invalidation.
+The catalog grows from 66 to **77 definitions**, preserving the five default roles. The additive migration creates definitions only and does not synchronize existing roles/users. Fresh Administrator defaults and the pre-cutover legacy-administrator fallback also exclude these new modules. Existing Super Admin authority remains the reviewed all-catalog gate; no promotion or membership change is made. All other accounts require an explicit reviewed role grant through existing RBAC administration, which preserves auth_version invalidation. When cutting over a legacy account, review its complete existing CMS access rather than assigning only a narrow Forms role.
 
 | Permission | Scope |
 |---|---|
@@ -84,8 +84,8 @@ Prefer forward fixes. Application rollback retains schema, outbox and private fi
 
 ## Verification
 
-- Focused Forms: **41 passed / 266 assertions locally**.
-- Full Laravel suite: **372 passed / 2,897 assertions locally**, including existing account/session/RBAC, Custom Page and SEO regressions.
+- Focused Forms: **42 passed / 272 assertions locally**.
+- Full Laravel suite: **373 passed / 2,903 assertions locally**, including existing account/session/RBAC, Custom Page and SEO regressions.
 - Six new browser workflow groups pass with synthetic users, fake mail and independent SQLite data: visual builder/draft preview, actual CSRF + retry, validation/conditional fields/PDF, private review/download/CSV/snapshots, embedding/noindex/sandbox, anonymization and access denial, CAPTCHA secret non-redisplay, duplicate/archive and mobile.
 - Production build, route/Blade caches, JS syntax, targeted Pint, actionlint and whitespace checks; Composer/npm/vendored scans report no advisories. Exact final commit CI results and artifacts are recorded in the Draft PR.
 - CI retains PHP 8.2/8.3/8.4, 45 baseline MariaDB scenarios, 9 staff + 6 Custom Page + 6 SEO browser groups and adds 6 Forms groups on a fourth separate browser database. No gate is skipped or suppressed.

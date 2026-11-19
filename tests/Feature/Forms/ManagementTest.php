@@ -435,3 +435,18 @@ it('builds branded administrator and visitor mail through the isolated array tra
     }
     expect(FormDelivery::where('status', 'sent')->count())->toBe(2);
 });
+
+it('requires explicit new Forms grants even for an unmanaged pre-cutover legacy administrator', function () {
+    $root = formsRoot();
+    $legacy = User::factory()->create();
+    Rbac::mutate(function () use ($legacy) {
+        DB::table('rbac_state')->where('id', 1)->update(['enforced' => false]);
+        $legacy->forceFill(['is_admin' => true, 'rbac_managed' => false])->save();
+    });
+    $this->actingAs($legacy->fresh())->get('/admin/pages')->assertOk();
+    foreach (['/admin/forms', '/admin/form-submissions', '/admin/recaptcha'] as $path) {
+        $this->get($path)->assertForbidden();
+    }
+    $this->post('/admin/forms', formsData())->assertForbidden();
+    expect(CustomForm::count())->toBe(0);
+});

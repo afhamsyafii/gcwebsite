@@ -119,8 +119,8 @@ final class Rbac
         if (self::isSuper($user)) {
             return true;
         }
-        // RBAC administration is never grandfathered to legacy administrators.
-        if (in_array(explode('.', $permission)[0], ['roles', 'permissions', 'audit'])) {
+        // RBAC administration and new Forms capabilities always require explicit grants.
+        if (in_array(explode('.', $permission)[0], ['roles', 'permissions', 'audit', 'forms', 'submissions', 'recaptcha'])) {
             return self::assigned($user, $permission);
         }
         if (! $user->rbac_managed && ! self::state()->enforced) {
