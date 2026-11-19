@@ -315,7 +315,7 @@
 
       @can('pages.view')
 <li class="nav-item">
-        <a class="nav-link collapsed" href="/admin/pages">
+        <a class="nav-link collapsed" href="/admin/page-groups">
           <i class="bi bi-layout-wtf"></i><span>Custom Page</span><i class=" ms-auto"></i>
         </a>
       </li>

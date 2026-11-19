@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Insight;
 use App\Models\Page;
+use App\Models\PageGroup;
 use App\Models\User;
 use App\Security\Rbac;
 use Illuminate\Database\Eloquent\Model;
@@ -13,6 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use RuntimeException;
 use Throwable;
 
@@ -23,6 +25,9 @@ final class CmsPublishing
     public static function version(Model $record): string
     {
         $state = Arr::except($record->getRawOriginal(), ['view_count', 'created_at', 'updated_at']);
+        if ($record instanceof PageGroup) {
+            unset($state['pages_count']); // withCount is presentation data, not persisted group state.
+        }
         ksort($state);
         if ($record instanceof Insight) {
             $state['tags'] = $record->tags()->orderBy('insight_tags.id')->pluck('insight_tags.id')->map(fn ($id) => (string) $id)->all();
@@ -50,23 +55,78 @@ final class CmsPublishing
         }
     }
 
-    public function page(User $actor, string $version, ?int $id, array $data): Page
+    public function page(User $actor, string $version, ?int $id, array $data, ?UploadedFile $html = null, ?UploadedFile $zip = null): Page
     {
-        return Rbac::mutate(function () use ($actor, $version, $id, $data) {
-            $actor = $this->authorize($actor, $version, 'pages', $id === null ? 'create' : 'update');
-            $page = $id === null ? new Page : Page::whereKey($id)->lockForUpdate()->firstOrFail();
-            $this->check($actor, 'pages', (bool) $page->is_active, (bool) ($data['is_active'] ?? false), $id === null ? null : $page, $data);
-            $fields = Arr::only($data, ['page_name', 'slug', 'page_content', 'is_active']);
-            if ($id === null) {
-                $fields['is_active'] ??= false;
-                $fields['slug'] = $fields['slug'] ?? Str::slug($fields['page_name']);
-            } elseif (array_key_exists('slug', $fields) && ! $fields['slug']) {
-                $fields['slug'] = Str::slug($fields['page_name'] ?? $page->page_name);
+        $assets = app(CustomPageAssets::class);
+        $prepared = null;
+        $retired = null;
+        try {
+            if ($html || $zip) {
+                $prepared = $assets->stage($html ?? $zip, $html ? 'html' : 'static');
             }
-            $page->fill($fields)->save();
+            $page = Rbac::mutate(function () use ($actor, $version, $id, $data, $prepared, $html, $zip, $assets, &$retired) {
+                $actor = $this->authorize($actor, $version, 'pages', $id === null ? 'create' : 'update');
+                $page = $id === null ? new Page : Page::whereKey($id)->lockForUpdate()->firstOrFail();
+                $this->check($actor, 'pages', (bool) $page->is_active, (bool) ($data['is_active'] ?? false), $id === null ? null : $page, $data);
+                $oldPaths = $page->exists ? app(CustomPageUrls::class)->paths($page) : [];
+                $oldPath = $page->file_path;
+                $oldType = $page->page_type ?? 'wysiwyg';
+                $fields = Arr::only($data, ['page_group_id', 'page_name', 'slug', 'page_content', 'page_type', 'is_active']);
+                if ($id === null) {
+                    $fields['is_active'] ??= false;
+                    $fields['page_type'] ??= 'wysiwyg';
+                    $fields['slug'] = ($fields['slug'] ?? null) ?: Str::slug($fields['page_name']);
+                } elseif (array_key_exists('slug', $fields) && ! $fields['slug']) {
+                    unset($fields['slug']); // A blank optional slug never renames an existing URL.
+                }
+                if ($id === null || (isset($fields['slug']) && $fields['slug'] !== $page->slug)) {
+                    $slug = $fields['slug'] ?? '';
+                    if (strlen($slug) > 120 || ! preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/D', $slug)) {
+                        throw ValidationException::withMessages(['slug' => 'Provide a page URL using lowercase letters, numbers and hyphens.']);
+                    }
+                }
+                $type = $fields['page_type'] ?? $oldType;
+                if (! in_array($type, ['wysiwyg', 'html', 'static'], true) || ($html && $type !== 'html') || ($zip && $type !== 'static')) {
+                    throw ValidationException::withMessages(['page_type' => 'The upload must match the selected page type.']);
+                }
+                if ($type !== 'wysiwyg') {
+                    if (! $prepared && ($id === null || $type !== $oldType || ! $oldPath)) {
+                        throw ValidationException::withMessages([$type === 'html' ? 'html_file' : 'static_zip' => 'Provide a valid file for the selected page type.']);
+                    }
+                    $fields['file_path'] = $prepared ?? $oldPath;
+                    $fields['page_content'] = null;
+                } else {
+                    $fields['file_path'] = null;
+                }
+                $page->fill($fields);
+                if ($page->page_group_id) {
+                    $page->setRelation('group', PageGroup::whereKey($page->page_group_id)->lockForUpdate()->firstOrFail());
+                } else {
+                    $page->setRelation('group', null);
+                }
+                app(CustomPageUrls::class)->available($page);
+                $page->save();
+                if ($oldPaths && $oldPaths !== app(CustomPageUrls::class)->paths($page)) {
+                    app(CustomPageUrls::class)->remember($page, $oldPaths);
+                }
+                if ($prepared) {
+                    DB::table('custom_page_file_tasks')->where('path', $prepared)->delete();
+                }
+                if ($oldPath !== $page->file_path) {
+                    $retired = $oldPath;
+                    $assets->retire($retired);
+                    DB::afterCommit(fn () => $assets->cleanup($retired));
+                }
+                Rbac::audit($id === null ? 'page.created' : 'page.updated', 'page:'.$page->id, ['type' => $type, 'active' => (bool) $page->is_active], $actor->id);
 
-            return $page;
-        });
+                return $page;
+            });
+        } catch (Throwable $error) {
+            $assets->cleanup($prepared);
+            throw $error;
+        }
+
+        return $page;
     }
 
     public function insight(User $actor, string $version, ?int $id, array $data, ?UploadedFile $image = null): Insight
@@ -121,7 +181,15 @@ final class CmsPublishing
                 $record->tags()->detach();
                 DB::afterCommit(fn () => $this->cleanupImage($path));
             }
+            if ($record instanceof Page) {
+                // Older main did not apply the SoftDeletes scope. Never republish a
+                // deleted page if application code is rolled back during recovery.
+                $record->forceFill(['is_active' => false])->save();
+            }
             $record->delete();
+            if ($record instanceof Page) {
+                Rbac::audit('page.deleted', 'page:'.$record->id, [], $actor->id);
+            }
         });
     }
 
