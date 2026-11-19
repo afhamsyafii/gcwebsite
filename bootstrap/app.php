@@ -16,5 +16,5 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [VerifyAuthVersion::class, SeoHeaders::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->dontFlash(['password', 'password_confirmation', 'current_password', 'token', 'invitation_token']);
+        $exceptions->dontFlash(['password', 'password_confirmation', 'current_password', 'token', 'invitation_token', 'internal_notes', 'secret_key', 'g-recaptcha-response', 'submission_token']);
     })->create();

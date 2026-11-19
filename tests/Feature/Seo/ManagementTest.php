@@ -99,7 +99,7 @@ it('requires current administrator and settings permissions on every SEO endpoin
     foreach (['/admin/seo/settings' => seoGlobal(), '/admin/seo/pages/route:home' => seoPageData('route:home')] as $path => $data) {
         $this->put($path, $data)->assertStatus($status === 200 ? 302 : $status);
     }
-    expect(Rbac::catalog())->toHaveCount(66);
+    expect(Rbac::catalog())->toHaveCount(77);
     expect(Schema::hasColumn('users', 'can_manage_seo'))->toBeFalse();
 })->with([['guest', 302], ['ordinary', 403], ['Viewer', 403], ['Author', 403], ['Editor', 403], ['Administrator', 200], ['Super Admin', 200]]);
 
@@ -237,7 +237,7 @@ it('retains existing SEO data and refuses incompatible or destructive migrations
     expect(fn () => $migration->down())->toThrow(RuntimeException::class);
     expect(SeoSetting::find(1)->values['site_name'])->toBe('Retain me');
     expect(Schema::hasTable('seo_entries'))->toBeTrue();
-    expect(Schema::hasTable('forms'))->toBeFalse();
+    expect(Schema::hasTable('forms'))->toBeTrue();
     expect(Schema::hasTable('knowledge_articles'))->toBeFalse();
 });
 

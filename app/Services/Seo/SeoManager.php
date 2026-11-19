@@ -102,7 +102,7 @@ class SeoManager
         $title = MetadataText::first([$override['title'] ?? null, ! empty($content['title']) ? $content['title'].' | '.$settings['site_name'] : null, $settings['default_title'], $settings['site_name']], 200);
         $description = MetadataText::first([$override['description'] ?? null, $content['description'] ?? null, $settings['default_description']], 320);
         $canonical = $content ? $this->canonical(is_string($override['canonical'] ?? null) ? $override['canonical'] : null, $content['path']) : null;
-        $index = $content && $settings['indexable'] && $this->flag($override['indexable'] ?? true) && (! $requestContext || $this->queryAllowsIndexing());
+        $index = $content && ($content['indexable'] ?? true) && $settings['indexable'] && $this->flag($override['indexable'] ?? true) && (! $requestContext || $this->queryAllowsIndexing());
         $image = app(SocialImage::class)->resolve([$override['image'] ?? null, $content['image'] ?? null, $settings['default_image']], self::ORIGIN);
         $result = [
             'title' => $title, 'description' => $description, 'canonical' => $canonical,

@@ -382,6 +382,19 @@ jobs:
           SEO_UI_PID=$!
           trap 'if kill -0 "$SEO_UI_PID" 2>/dev/null; then kill "$SEO_UI_PID"; fi' EXIT
           python tests/Browser/seo-management.py
+      - name: Exercise Forms builder public submissions and privacy workflows
+        env:
+          DB_DATABASE: /tmp/gc-phase2b-browser-forms-ci.sqlite
+        run: |
+          touch "$DB_DATABASE"
+          php artisan migrate --force
+          php tests/Browser/staff-fixture.php
+          php tests/Browser/custom-pages-fixture.php
+          php tests/Browser/forms-fixture.php
+          (cd public && exec php -S 127.0.0.1:8778 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php > /tmp/forms-ui-server.log 2>&1) &
+          FORMS_UI_PID=$!
+          trap 'if kill -0 "$FORMS_UI_PID" 2>/dev/null; then kill "$FORMS_UI_PID"; fi' EXIT
+          python tests/Browser/forms-management.py
       - uses: actions/upload-artifact@v4
         if: success()
         with:

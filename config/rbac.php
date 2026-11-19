@@ -13,6 +13,9 @@ return [
         'contacts' => ['view', 'delete'], 'settings' => ['view', 'update'],
         'partners' => ['view', 'create', 'update', 'delete'], 'clients' => ['view', 'create', 'update', 'delete'],
         'institutions' => ['view', 'create', 'update', 'delete'], 'employees' => ['view', 'create', 'update', 'delete'],
+        'forms' => ['view', 'create', 'update', 'publish', 'archive'],
+        'submissions' => ['view', 'update', 'download', 'export', 'anonymize'],
+        'recaptcha' => ['manage'],
         'notifications' => ['view', 'update'],
     ],
 ];
