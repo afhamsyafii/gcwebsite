@@ -313,6 +313,9 @@
       @endif
 
 
+      @can('forms.view')<li class="nav-item"><a class="nav-link collapsed" href="{{ route('forms.index') }}"><i class="bi bi-ui-checks" aria-hidden="true"></i><span>Custom Forms</span></a></li>@endcan
+      @can('submissions.view')<li class="nav-item"><a class="nav-link collapsed" href="{{ route('forms.submissions.index') }}"><i class="bi bi-inbox" aria-hidden="true"></i><span>Form Submissions</span></a></li>@endcan
+      @can('recaptcha.manage')<li class="nav-item"><a class="nav-link collapsed" href="{{ route('forms.security') }}"><i class="bi bi-shield-check" aria-hidden="true"></i><span>Form Security</span></a></li>@endcan
       @can('settings.view')
       <li class="nav-item"><a class="nav-link collapsed" href="{{ route('seo.index') }}"><i class="bi bi-search" aria-hidden="true"></i><span>SEO Management</span></a></li>
       @endcan

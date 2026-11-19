@@ -66,9 +66,9 @@ beforeEach(function () {
     Storage::fake('local');
 });
 
-it('retains the 66 permissions five defaults and main page endpoints', function () {
+it('retains the 77 permissions five defaults and main page endpoints', function () {
     $root = customRoot();
-    expect(Rbac::catalog())->toHaveCount(66);
+    expect(Rbac::catalog())->toHaveCount(77);
     expect(Role::where('is_system', true)->count())->toBe(5);
     $this->actingAs($root)->get('/admin/pages')->assertOk();
     $this->get('/admin/pages/create')->assertOk()->assertSee('Create Custom Page');
@@ -451,14 +451,14 @@ it('rejects an actor revoked while replacement bytes are being prepared', functi
     expect($disk->allFiles('custom-pages'))->toBe([$page->file_path.'/index.html']);
 });
 
-it('works without Forms or Knowledge modules while the integrated SEO schema is available', function () {
-    expect(Schema::hasTable('forms'))->toBeFalse();
+it('works with integrated Forms and SEO while Knowledge Center remains excluded', function () {
+    expect(Schema::hasTable('forms'))->toBeTrue();
     expect(Schema::hasTable('seo_settings'))->toBeTrue();
     expect(Schema::hasTable('knowledge_articles'))->toBeFalse();
     expect(Schema::hasColumn('users', 'can_manage_forms'))->toBeFalse();
     expect(Route::has('knowledge.index'))->toBeFalse();
     expect(class_exists(CmsDocument::class))->toBeFalse();
-    expect(class_exists(CmsFormBlocks::class))->toBeFalse();
+    expect(class_exists(CmsFormBlocks::class))->toBeTrue();
     expect(class_exists(KnowledgeArticle::class))->toBeFalse();
     expect(File::exists(base_path('routes/knowledge.php')))->toBeFalse();
     expect(File::exists(database_path('pending-migrations')))->toBeFalse();

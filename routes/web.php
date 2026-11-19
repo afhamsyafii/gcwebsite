@@ -4,6 +4,10 @@ use App\Http\Controllers\Admin;
 use App\Http\Controllers\Admin\ApplicantDocumentController;
 use App\Http\Controllers\Auth\AccountSecurityController;
 use App\Http\Controllers\Auth\StaffInvitationController;
+use App\Http\Controllers\Forms\AdminFormController;
+use App\Http\Controllers\Forms\PublicFormController;
+use App\Http\Controllers\Forms\RecaptchaController;
+use App\Http\Controllers\Forms\SubmissionController;
 use App\Http\Controllers\Frontend;
 use App\Http\Controllers\Seo\AdminController;
 use App\Http\Controllers\Seo\DiscoveryController;
@@ -51,11 +55,33 @@ Route::get('/page-assets/{pageId}/{assetPath}', [Frontend\PageController::class,
 Route::get('/pages/{groupSlug}/{pageSlug}/{assetPath}', [Frontend\PageController::class, 'asset'])->where('assetPath', '.+')->withoutMiddleware($assetMiddleware);
 Route::get('/custom-pages/{pageId}/{assetPath?}', [Frontend\PageController::class, 'legacyAsset'])->whereNumber('pageId')->where('assetPath', '.*')->withoutMiddleware($assetMiddleware);
 
+Route::get('/forms/{slug}', [PublicFormController::class, 'show'])->name('forms.public');
+Route::post('/forms/{slug}', [PublicFormController::class, 'store'])->middleware('throttle:5,1')->name('forms.submit');
+
 Route::get('/sitemap.xml', [DiscoveryController::class, 'sitemap'])->name('seo.sitemap');
 Route::get('/sitemap-{part}.xml', [DiscoveryController::class, 'sitemap'])->where('part', '[1-9][0-9]*')->name('seo.sitemap.part');
 Route::get('/robots.txt', [DiscoveryController::class, 'robots'])->name('seo.robots');
 
 Route::middleware(['auth', 'can:admin', CmsPermission::class])->group(function () {
+    Route::get('admin/forms', [AdminFormController::class, 'index'])->name('forms.index');
+    Route::get('admin/forms/create', [AdminFormController::class, 'create'])->name('forms.create');
+    Route::post('admin/forms', [AdminFormController::class, 'store'])->name('forms.store');
+    Route::get('admin/forms/{form}/edit', [AdminFormController::class, 'edit'])->name('forms.edit');
+    Route::put('admin/forms/{form}', [AdminFormController::class, 'update'])->name('forms.update');
+    Route::delete('admin/forms/{form}', [AdminFormController::class, 'destroy'])->name('forms.destroy');
+    Route::post('admin/forms/{form}/duplicate', [AdminFormController::class, 'duplicate'])->name('forms.duplicate');
+    Route::get('admin/forms/{form}/preview', [AdminFormController::class, 'preview'])->name('forms.preview');
+    Route::get('admin/form-submissions', [SubmissionController::class, 'index'])->name('forms.submissions.index');
+    Route::get('admin/form-submissions/export', [SubmissionController::class, 'export'])->name('forms.submissions.export');
+    Route::get('admin/form-submissions/{submission}', [SubmissionController::class, 'show'])->name('forms.submissions.show');
+    Route::patch('admin/form-submissions/{submission}', [SubmissionController::class, 'update'])->name('forms.submissions.update');
+    Route::delete('admin/form-submissions/{submission}', [SubmissionController::class, 'destroy'])->name('forms.submissions.destroy');
+    Route::get('admin/form-submissions/{submission}/files/{file}', [SubmissionController::class, 'download'])->whereNumber('file')->name('forms.submissions.download');
+    Route::post('admin/form-submissions/{submission}/deliveries/{delivery}/retry', [SubmissionController::class, 'retry'])->whereNumber('delivery')->name('forms.submissions.retry');
+    Route::get('admin/recaptcha', [RecaptchaController::class, 'edit'])->name('forms.security');
+    Route::put('admin/recaptcha', [RecaptchaController::class, 'update'])->name('forms.security.update');
+    Route::post('admin/recaptcha/test', [RecaptchaController::class, 'test'])->middleware('throttle:5,1')->name('forms.security.test');
+
     Route::get('admin/seo', [AdminController::class, 'index'])->name('seo.index');
     Route::get('admin/seo/settings', [AdminController::class, 'settings'])->name('seo.settings');
     Route::put('admin/seo/settings', [AdminController::class, 'saveSettings'])->name('seo.settings.update');

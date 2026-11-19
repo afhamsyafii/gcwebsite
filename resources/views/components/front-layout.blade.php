@@ -115,7 +115,8 @@
 
 <main class="mt-28 pt-2 md:pt-0">
 
-    {{ $slot }}
+  @if(session('custom_form_receipt'))<div class="container my-3"><div class="alert alert-success" role="status">{{ session('custom_form_receipt') }}</div></div>@endif
+  {{ $slot }}
 
 </main>
   

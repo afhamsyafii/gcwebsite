@@ -38,6 +38,15 @@ return [
             'report' => false,
         ],
 
+        'form_uploads' => [
+            'driver' => 'local',
+            'root' => storage_path('app/form-private'),
+            'visibility' => 'private',
+            'serve' => false,
+            'throw' => true,
+            'report' => false,
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),

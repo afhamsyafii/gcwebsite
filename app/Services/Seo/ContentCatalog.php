@@ -2,9 +2,11 @@
 
 namespace App\Services\Seo;
 
+use App\Models\CustomForm;
 use App\Models\Page;
 use App\Models\Service;
 use App\Services\CustomPageAssets;
+use App\Services\Forms\CmsFormBlocks;
 use Illuminate\Database\Eloquent\Model;
 
 class ContentCatalog
@@ -43,6 +45,7 @@ class ContentCatalog
             'path' => $service ? '/services/'.$model->service_slug : $model->full_url,
             'title' => $service ? $model->service_title : $model->page_name,
             'description' => $service ? $model->service_desc : $model->page_content,
+            'indexable' => $service || ! preg_match(CmsFormBlocks::MARKER, $model->page_content ?? ''),
             'type' => $service ? 'service' : 'page', 'model' => $model, 'image' => null,
             'lastmod' => $model->updated_at?->toAtomString(),
         ];
@@ -112,6 +115,12 @@ class ContentCatalog
             return $this->staticPages()[$path];
         }
         $name = request()->route()?->getName();
+        if ($name === 'forms.public') {
+            $form = CustomForm::where('slug', request()->route('slug'))->where('status', 'published')->first();
+
+            return $form ? ['reference' => 'form:'.$form->id, 'path' => '/forms/'.$form->slug, 'title' => $form->title, 'description' => $form->public_description, 'type' => 'form', 'model' => $form, 'image' => null, 'lastmod' => null, 'indexable' => false] : null;
+        }
+
         if ($name === 'services.show') {
             $model = Service::where('service_slug', request()->route('slug'))->first();
         } elseif (in_array($name, ['pages.show', 'custom.page.show', 'custom.page.single'], true)) {

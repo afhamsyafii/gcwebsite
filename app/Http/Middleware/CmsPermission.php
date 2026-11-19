@@ -13,6 +13,15 @@ class CmsPermission
     public static function requirement(Route $route): ?string
     {
         $uri = $route->uri();
+        $formPermissions = [
+            'forms.index' => 'forms.view', 'forms.create' => 'forms.create', 'forms.store' => 'forms.create', 'forms.edit' => 'forms.update', 'forms.update' => 'forms.update', 'forms.preview' => 'forms.view', 'forms.duplicate' => 'forms.create', 'forms.destroy' => 'forms.archive',
+            'forms.submissions.index' => 'submissions.view', 'forms.submissions.show' => 'submissions.view', 'forms.submissions.update' => 'submissions.update', 'forms.submissions.destroy' => 'submissions.anonymize', 'forms.submissions.download' => 'submissions.download', 'forms.submissions.export' => 'submissions.export', 'forms.submissions.retry' => 'submissions.update',
+            'forms.security' => 'recaptcha.manage', 'forms.security.update' => 'recaptcha.manage', 'forms.security.test' => 'recaptcha.manage',
+        ];
+        if (str_starts_with($uri, 'admin/forms') || str_starts_with($uri, 'admin/form-submissions') || str_starts_with($uri, 'admin/recaptcha')) {
+            return $formPermissions[$route->getName()] ?? null;
+        }
+
         $action = $route->getActionMethod();
         if ($uri === 'admin/users/invitations' || str_starts_with($uri, 'admin/users/invitations/')) {
             return 'users.create';
