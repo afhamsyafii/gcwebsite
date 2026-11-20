@@ -12,6 +12,7 @@ use App\Models\Notification;
 use App\Models\Product;
 use App\Models\User;
 use App\Services\ApplicantDocuments;
+use App\Services\Branding\CompanyProfile;
 use App\Services\Careers\Access;
 use App\Support\SafeUrls;
 use Illuminate\Filesystem\FilesystemAdapter;
@@ -134,8 +135,8 @@ it('accepts only approved map embed URLs', function () {
     foreach (['javascript:/*inert*/', 'data:text/html,inert', 'https://evil.example/maps/embed', 'https://www.google.com.evil.example/maps/embed', 'http://www.google.com/maps/embed', 'https://www.google.com/maps/embed/../redirect', 'https://user@www.google.com/maps/embed'] as $url) {
         expect(SafeUrls::map($url))->toBeNull();
     }
-    $this->actingAs(securityAdmin())->postJson('/admin/company-setting', ['company_name' => 'Fixture', 'map_embed' => 'javascript:/*inert*/'])->assertUnprocessable();
-    $this->post('/admin/company-setting', ['company_name' => 'Fixture', 'map_embed' => 'https://www.google.com/maps/embed?pb=example'])->assertSessionHasNoErrors();
+    $this->actingAs(securityAdmin())->postJson('/admin/company-setting', ['_version' => CompanyProfile::version(CompanyDetails::first()), 'company_name' => 'Fixture', 'map_embed' => 'javascript:/*inert*/'])->assertUnprocessable();
+    $this->post('/admin/company-setting', ['_version' => CompanyProfile::version(CompanyDetails::first()), 'company_name' => 'Fixture', 'map_embed' => 'https://www.google.com/maps/embed?pb=example'])->assertSessionHasNoErrors();
     $this->get('/contact-us')->assertOk()->assertSee('https://www.google.com/maps/embed?pb=example', false);
 });
 it('does not render dangerous legacy attributes and preserves raw evidence', function () {

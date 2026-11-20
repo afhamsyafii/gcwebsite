@@ -16,6 +16,7 @@ final class ConcurrencyScenarios
                 'audit.issuer-invitation',
             ],
             'rbac' => ['root.competing-demotion', 'account.target-promotion', 'account.actor-revocation', 'authentication.reset-login', 'audit.rollback', 'state.recovery-rollback'],
+            'branding' => ['setup.concurrent-first-create', 'record.stale-update', 'record.competing-files', 'actor.session-stage', 'actor.permission-stage', 'files.changed-stage', 'record.audit-rollback', 'state.duplicates'],
             'website' => ['contact.duplicate', 'quote.delete-submit', 'quote.submit-delete', 'notification.revoked-session', 'notification.revoked-role', 'notification.deleted-target', 'contact.double-delete', 'mail.double-claim', 'contact.deleted-before-mail', 'service.stale-update', 'service.revoked-update', 'product.stale-features'],
             'careers' => ['vacancy.close-staged', 'vacancy.delete-submit', 'vacancy.submit-delete', 'receipt.duplicate', 'application.stale-status', 'application.revoked-session', 'application.revoked-role', 'application.delete-update', 'application.download-revoked', 'application.double-delete'],
             'insight-views' => ['counter.atomic', 'counter.withdrawal', 'counter.editor-version'],

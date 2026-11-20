@@ -51,7 +51,7 @@ try {
         echo 'PASS: runner-control '.$mode.' exit='.$exit."\n";
     }
     // Actual suite entry points must reject missing isolation prerequisites, before DB access.
-    foreach (['staff' => 27, 'rbac' => 6, 'publishing' => 12, 'website' => 12] as $suite => $count) {
+    foreach (['staff' => 27, 'rbac' => 6, 'publishing' => 12, 'website' => 12, 'branding' => 8] as $suite => $count) {
         $currentControl = 'prerequisite-'.$suite;
         $environment = array_merge(getenv(), ['RBAC_CONCURRENCY_TEST' => '0', 'CONCURRENCY_REPORT_DIR' => $directory.'/prerequisite-'.$suite]);
         $process = proc_open([PHP_BINARY, $root.'/tests/Integration/'.$suite.'-concurrency.php'], [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, $root, $environment);
@@ -70,7 +70,7 @@ try {
     }
     // Inject a parent assertion into temporary copies of each real entry point,
     // after Laravel bootstrap. The application suite source is never changed.
-    foreach (['staff', 'rbac', 'publishing', 'website'] as $suite) {
+    foreach (['staff', 'rbac', 'publishing', 'website', 'branding'] as $suite) {
         $currentControl = 'actual-parent-'.$suite;
         $source = file_get_contents($root.'/tests/Integration/'.$suite.'-concurrency.php');
         $source = str_replace(['dirname(__DIR__, 2)', 'dirname(__DIR__)'], [var_export($root, true), var_export($root.'/tests', true)], $source);
@@ -81,6 +81,10 @@ try {
         if ($suite === 'website') {
             $env['DB_DATABASE'] = 'gc_rbac_website_controls_never_connected';
             $env['QUEUE_CONNECTION'] = 'database';
+        }
+        if ($suite === 'branding') {
+            $env['DB_DATABASE'] = 'gc_rbac_branding_controls_never_connected';
+            $env['BRANDING_TEST_ROOT'] = '/tmp/gc-branding-mariadb-controls';
         }
         $process = proc_open([PHP_BINARY, $copy], [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, $root, $env);
         fclose($pipes[0]);
