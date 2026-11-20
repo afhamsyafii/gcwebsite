@@ -324,6 +324,8 @@ it('renders accurate contact actions navigation footer and shared destination he
         $this->get($url)->assertOk();
     }
     $this->get('/services')->assertSee('class="page-title">Business Services', false);
+    $this->get('/insights')->assertSee('class="page-title">Insights', false);
+    expect(preg_match_all('~<h1[^>]*>Insights & Company News</h1>~', html_entity_decode($this->get('/insights')->getContent(), ENT_QUOTES)))->toBe(1);
 });
 it('guards populated receipt rollback and retains existing Contact schemas and history', function () {
     $m = require database_path('migrations/2026_11_20_900000_create_contact_receipts.php');

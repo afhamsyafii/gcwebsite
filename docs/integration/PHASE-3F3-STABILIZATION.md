@@ -21,8 +21,8 @@ No major module, role, permission, marketing claim or visual theme is introduced
 | D7 | Contact email/telephone actions use validated saved values; invalid legacy values display as text. Footer logo targets `/`. Existing safe menu URL getters remain unchanged. |
 | D8 | Optional GLightbox/Swiper absence no longer aborts navigation setup. Dropdown no longer dereferences a missing icon. Open/close labels, expanded/hidden/inert state, Escape, Space activation and focus restoration preserve existing presentation. |
 | D9 | Public Services/Software and shared brand images use contained existing local image paths with bundled fallback. Unsafe/missing paths and symlinks are rejected. Product URL sanitization remains authoritative; unavailable pricing destinations are disabled, and external links receive noopener/noreferrer. Existing descriptions/features/pricing remain unchanged. |
-| D10 | Unused Contact smtpjs/SweetAlert scripts removed. Native forms retain submit/retry feedback. Contact actions gain permission-aware deletion, labels, server pagination and feedback; read-only notification users can follow safe destinations without changing state. |
-| D11 | Shared Page Layout passes existing title/links to Breadcrumb and uses the existing content catalog when callers omit title. No hero CSS, image, overlay or layout redesign. |
+| D10 | Unused Contact smtpjs/SweetAlert scripts removed. Native forms retain submit/retry feedback. Contact actions gain permission-aware deletion, labels, server pagination and feedback, retaining the existing current-page table filtering; read-only notification users can follow safe destinations without changing state. |
+| D11 | Shared Page Layout passes existing title/links to Breadcrumb and uses the existing content catalog when callers omit title. The Insights listing explicitly labels its shared heading “Insights” so its existing “Insights & Company News” content headline remains unique. No hero CSS, image, overlay or layout redesign. |
 
 The small Product change addresses the same confirmed image data-loss path; it does not redesign Product Management, pricing or features. No new permissions are installed or granted. Existing Contact records, quote subject history, applicant files, statuses, publications, users and role assignments are untouched.
 
@@ -71,13 +71,19 @@ All fixtures are synthetic. PHP tests use isolated SQLite databases/fake disks; 
 
 Local verification:
 
-- Final complete local Laravel regression on PHP 8.4: **476 tests / 3,891 assertions passed**.
-- Focused integration: **29 cases / 215 assertions passed**, covering acceptance, transport/queue failure, privacy, strict validation/CSRF/rate limit, token scope/session/expiry/replay, quotation association, authorization/revocation, atomic rollback, safe notifications/deletion, service CRUD/URLs, image failure/success/rollback, feature staleness, pricing/paths, public routes/headings and guarded migration/recovery.
+- Final complete local Laravel regression on PHP 8.4: **476 tests / 3,893 assertions passed**.
+- Focused integration: **29 cases / 217 assertions passed**, covering acceptance, transport/queue failure, privacy, strict validation/CSRF/rate limit, token scope/session/expiry/replay, quotation association, authorization/revocation, atomic rollback, safe notifications/deletion, service CRUD/URLs, image failure/success/rollback, feature staleness, pricing/paths, public routes/headings and guarded migration/recovery.
 - **12 MariaDB scenarios passed**, zero failed/skipped/missing: duplicate Contact, service delete before quote, quote before service delete, notification session/role revocation, deleted target, double Contact deletion, duplicate mail claim, delete before mail, stale Service edit, revoked Service edit, stale Product features.
 - Runner safety controls: **31 passed**, retaining all prior controls and adding actual Website prerequisite/post-bootstrap failure controls.
 - Composer/npm/vendored advisory scans: no advisories; dependencies/lockfiles unchanged.
 
 Six integrated Chromium workflows passed, with 1440/768/390 screenshots and localhost-only requests. Production Vite build, route/Blade cache, PHP syntax/Pint, JavaScript syntax, Python parsing and actionlint passed. The separate real encrypted-database-queue admission test passed after-commit failure/replay checks. Final-head CI results are linked from the PR. CI preserves all existing suites, adds Website concurrency and six integrated browser workflows, and runs PHP 8.2/8.3/8.4. Expected totals are **82 MariaDB scenarios** and **52 browser workflows**. Downloaded exact-head ledgers and browser manifests, rather than green job labels alone, establish scenario completeness. SQLite alone is not evidence of MariaDB locks. Other MySQL/MariaDB versions, production delivery and real content are not verified here.
+
+### Initial CI failures and follow-up
+
+The first head's PHP matrix and all 82 concurrency scenarios passed, but browser regression caught the duplicated Insights headline introduced by the shared heading correction. Its wrapper now explicitly uses the shorter “Insights” label, preserving the existing content headline and original browser assertion; a targeted regression checks both.
+
+The Staff job's separate queue-admission fixture failed with UniqueConstraintViolationException before its first acceptance result. Re-running all 27 Staff scenarios plus admission locally on MariaDB passed. The original log did not identify the exact constraint, so its precise cause is unverified. The fixture previously generated email addresses with a fresh Faker uniqueness pool over an already populated multi-process database; new root/holder addresses now use UUIDs, and sanitized stage labels identify any recurrence. No production code or queue/admission assertion was weakened. Final-head CI and retained ledgers must pass before review completion.
 
 ## Staging acceptance and rollback
 
@@ -93,7 +99,7 @@ Six integrated Chromium workflows passed, with 1440/768/390 screenshots and loca
 ## Deferred work / remaining prerequisites
 
 - Owner review of Contact/mailbox access, message/receipt retention policy, legacy notification PII, operational monitoring, backups and any legacy public-image reconciliation; no retention period is invented.
-- Separate lifecycle hardening for other legacy public-media writers and reviewed reconciliation/garbage collection. No destructive cleanup is included.
+- **Deferred existing P1:** `app/Http/Controllers/Admin/CompanyDetailController.php:83–94` deletes the old logo/favicon before storing its replacement. This global Settings/media workflow is outside the bounded Service/Product corrections. Remediate it separately before exercising those replacements in staging/release; no unsafe writer is silently declared fixed. Other legacy public-media lifecycle work and reviewed reconciliation/garbage collection remain separate; no destructive cleanup is included.
 - Owner-maintained arbitrary CMS menu destinations and unsupported deployment-only image paths must be verified against staging content. No production crawl, DNS/hosting inspection or live security testing was performed.
 - Self-hosting/updating other optional CDN widgets, broader bot controls and delivery-provider integrations are separate work; core mobile navigation now survives the tested optional widget outage.
 - Staging acceptance and independent review remain required before release. This milestone neither authorizes deployment nor establishes Hostinger incident recovery.
@@ -136,6 +142,7 @@ Six integrated Chromium workflows passed, with 1440/768/390 screenshots and loca
 - `resources/views/components/front-layout.blade.php`
 - `resources/views/components/page-layout.blade.php`
 - `resources/views/frontend/contact.blade.php`
+- `resources/views/frontend/insights/index.blade.php`
 - `resources/views/frontend/product.blade.php`
 - `resources/views/frontend/services/index.blade.php`
 - `resources/views/frontend/services/show.blade.php`
@@ -147,5 +154,6 @@ Six integrated Chromium workflows passed, with 1440/768/390 screenshots and loca
 - `tests/Feature/Integration/WebsiteStabilizationTest.php`
 - `tests/Integration/concurrency-runner-controls.php`
 - `tests/Integration/contact-mail-admission.php`
+- `tests/Integration/staff-mail-admission.php`
 - `tests/Integration/website-concurrency.php`
 - `tests/Support/ConcurrencyScenarios.php`

@@ -18,7 +18,7 @@
 
           <!-- Table with stripped rows -->
           @if(session('success'))<div class="alert alert-success" role="status">{{ session('success') }}</div>@endif
-          <div class="table-responsive"><table class="table table-responsive">
+          <div class="table-responsive"><table class="table datatable">
             <thead>
                 <tr>
                 <th>#</th>
