@@ -71,6 +71,21 @@
       </div>
   </section>
 
+  <section class="home-approach" id="our-approach">
+    <div class="container">
+      <div class="approach-heading">
+        <p class="eyebrow">THE WAY FORWARD</p>
+        <h2 class="approach-title">From first idea to <br>everyday impact.</h2>
+        <a class="text-link" href="/services">Let's explore your next step<i class="bi bi-arrow-right"></i></a>
+      </div>
+      <ol class="approach-steps">
+        @foreach ([['Understand', 'Start with your goals, your people, and the challenges that matter to your business.'], ['Create', 'Shape practical digital solutions that connect your systems and simplify the way you work.'], ['Move forward', 'Put your solution into action, support your team, and keep improving as your needs evolve.']] as [$step, $description])
+          <li><span class="step-number" aria-hidden="true">0{{ $loop->iteration }}</span><h3>{{ $step }}</h3><p>{{ $description }}</p></li>
+        @endforeach
+      </ol>
+    </div>
+  </section>
+
 
   <section id="services" class="services-section">
     <div class="container">
