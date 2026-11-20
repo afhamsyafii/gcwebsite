@@ -3,7 +3,7 @@
     <div class="pagetitle"><h1>SEO Management</h1></div>
     @include('admin.seo.feedback')
     <div class="mb-3"><a class="btn btn-primary" href="{{ route('seo.settings') }}">Global SEO Settings</a></div>
-    <p>Only implemented corporate pages and renderable public content are listed. Careers placeholders are excluded until their public features are completed.</p>
+    <p>Only implemented corporate pages and renderable public content are listed.</p>
     <form method="get" class="mb-3 d-flex gap-2"><label class="visually-hidden" for="search">Search pages</label><input class="form-control" id="search" name="search" value="{{ request('search') }}" placeholder="Search pages" maxlength="200"><button class="btn btn-outline-primary">Search</button></form>
     <div class="card"><div class="card-body pt-4"><div class="table-responsive"><table class="table">
         <thead><tr><th>Page</th><th>Public URL</th><th>SEO title / description</th><th>Indexing</th><th>Health</th><th>Action</th></tr></thead><tbody>

@@ -57,7 +57,7 @@ try:
         stage = 'catalog and page overrides'
         page.goto(base + '/admin/seo')
         assert page.get_by_role('link', name='/services/seo-consulting', exact=True).count() == 1
-        assert page.get_by_role('link', name='/careers', exact=True).count() == 0
+        assert page.get_by_role('link', name='/careers', exact=True).count() == 1
         page.screenshot(path=str(out / 'seo-catalog-desktop.png'))
         row = page.get_by_role('row').filter(has_text='/about-us')
         row.get_by_role('link', name='Edit SEO', exact=True).click()
@@ -94,13 +94,15 @@ try:
         assert 'https://goldcheers.com.my/knowledge-center' in locs
         assert 'https://goldcheers.com.my/faqs' in locs
         assert 'https://goldcheers.com.my/insights' in locs
+        assert 'https://goldcheers.com.my/careers' in locs
+        assert not any('/careers/' in u for u in locs)
         assert not any('/insights/' in u for u in locs)
         # This isolated SEO fixture has no published Knowledge or FAQ records.
         assert not any('/knowledge-center/' in u or '/faqs/' in u for u in locs)
-        assert not any(p in u for u in locs for p in ['/admin', '/page-assets', '/careers', '/forms'])
+        assert not any(p in u for u in locs for p in ['/admin', '/page-assets', '/forms'])
         robots = c.request.get(base + '/robots.txt')
         assert robots.status == 200 and 'Sitemap: https://goldcheers.com.my/sitemap.xml' in robots.text()
-        assert 'Disallow: /insights' not in robots.text() and 'Disallow: /careers' in robots.text()
+        assert 'Disallow: /insights' not in robots.text() and 'Disallow: /careers' not in robots.text()
         results.append('PASS: sitemap XML and dynamic robots use the corporate origin and exclude private, unfinished and inaccessible paths.')
 
         stage = 'uploaded page metadata and isolation'

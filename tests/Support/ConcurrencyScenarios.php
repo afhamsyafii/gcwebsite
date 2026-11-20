@@ -16,6 +16,7 @@ final class ConcurrencyScenarios
                 'audit.issuer-invitation',
             ],
             'rbac' => ['root.competing-demotion', 'account.target-promotion', 'account.actor-revocation', 'authentication.reset-login', 'audit.rollback', 'state.recovery-rollback'],
+            'careers' => ['vacancy.close-staged', 'vacancy.delete-submit', 'vacancy.submit-delete', 'receipt.duplicate', 'application.stale-status', 'application.revoked-session', 'application.revoked-role', 'application.delete-update', 'application.download-revoked', 'application.double-delete'],
             'insight-views' => ['counter.atomic', 'counter.withdrawal', 'counter.editor-version'],
             'knowledge' => [...array_merge(...array_map(fn ($module) => array_map(fn ($case) => $module.'.'.$case, ['draft', 'conflict', 'revoked', 'row']), ['article', 'faq'])), 'category.cycle', 'category.visibility', 'relation.article-stale', 'relation.faq-stale'],
             'publishing' => array_merge(...array_map(fn ($module) => array_map(fn ($case) => $module.'.'.$case, ['draft', 'conflict', 'partial', 'revoked', 'permissions', 'row']), ['pages', 'insights'])),

@@ -2,6 +2,7 @@
 
 namespace App\Services\Seo;
 
+use App\Models\Career;
 use App\Models\CustomForm;
 use App\Models\Faq;
 use App\Models\Insight;
@@ -26,6 +27,7 @@ class ContentCatalog
             '/contact-us' => ['contact', 'Contact Us', 'Contact Gold-Cheers to discuss software, digital transformation and business solutions.'],
             '/services' => ['services', 'Business Services', 'Explore Gold-Cheers business services and digital solutions.'],
             '/knowledge-center' => ['knowledge', 'Knowledge Center', 'Practical Gold-Cheers knowledge, business technology articles and guidance.'],
+            '/careers' => ['careers', 'Careers at Gold-Cheers', 'Explore open opportunities to contribute to business technology and digital transformation at Gold-Cheers.'],
             '/insights' => ['insights', 'Insights & Company News', 'Discover Gold-Cheers company updates and practical perspectives on business technology and digital transformation.'],
             '/faqs' => ['faqs', 'Frequently Asked Questions', 'Answers to common questions about Gold-Cheers business services.'],
             '/software-solutions' => ['software', 'Software Solutions', 'Explore software solutions from Gold-Cheers for modern businesses.'],
@@ -35,8 +37,8 @@ class ContentCatalog
     public function all(): \Generator
     {
         yield from $this->staticPages();
-        // Careers remains a placeholder; no unimplemented record URLs are invented.
-        foreach ([Insight::published(), KnowledgeArticle::published(), Faq::published(), KnowledgeCategory::visible(), Service::query(), Page::with('group')->where('is_active', true)] as $query) {
+        // Only implemented, publicly eligible record renderers enter discovery.
+        foreach ([Career::open(), Insight::published(), KnowledgeArticle::published(), Faq::published(), KnowledgeCategory::visible(), Service::query(), Page::with('group')->where('is_active', true)] as $query) {
             foreach ($query->lazyById(200) as $model) {
                 if ($this->isRenderable($model)) {
                     yield $this->fromModel($model);
@@ -47,6 +49,9 @@ class ContentCatalog
 
     public function fromModel(Model $model): array
     {
+        if ($model instanceof Career) {
+            return ['reference' => 'career:'.$model->id, 'path' => '/careers/'.$model->slug, 'title' => $model->career_title, 'description' => MetadataText::plain($model->career_description, 320), 'type' => 'career', 'model' => $model, 'image' => null, 'lastmod' => $model->updated_at?->toAtomString()];
+        }
         if ($model instanceof Insight) {
             $presentation = app(Presentation::class);
 
@@ -76,6 +81,9 @@ class ContentCatalog
 
     public function isRenderable(Model $model): bool
     {
+        if ($model instanceof Career) {
+            return $this->validSlug($model->slug) && Career::open()->whereKey($model->id)->exists();
+        }
         if ($model instanceof Insight) {
             return $this->validSlug($model->slug) && Insight::published()->whereKey($model->id)->exists();
         }
@@ -129,11 +137,11 @@ class ContentCatalog
                 return $content;
             }
         }
-        if (! preg_match('/^(page|service|insight|knowledge_article|faq|knowledge_category):([1-9][0-9]*)$/D', $reference, $match)) {
+        if (! preg_match('/^(page|service|insight|career|knowledge_article|faq|knowledge_category):([1-9][0-9]*)$/D', $reference, $match)) {
             return null;
         }
         $model = match ($match[1]) {
-            'insight' => Insight::find($match[2]), 'page' => Page::with('group')->find($match[2]), 'service' => Service::find($match[2]), 'knowledge_article' => KnowledgeArticle::find($match[2]), 'faq' => Faq::find($match[2]), default => KnowledgeCategory::find($match[2])
+            'career' => Career::find($match[2]), 'insight' => Insight::find($match[2]), 'page' => Page::with('group')->find($match[2]), 'service' => Service::find($match[2]), 'knowledge_article' => KnowledgeArticle::find($match[2]), 'faq' => Faq::find($match[2]), default => KnowledgeCategory::find($match[2])
         };
 
         return $model && $this->isRenderable($model) ? $this->fromModel($model) : null;
@@ -146,6 +154,14 @@ class ContentCatalog
             return $this->staticPages()[$path];
         }
         $name = request()->route()?->getName();
+        if ($name === 'frontend.careers.apply' || $name === 'frontend.careers.submit') {
+            return ['reference' => 'career:application-form', 'path' => '/careers/'.request()->route('slug').'/apply', 'title' => 'Apply for an opportunity at Gold-Cheers', 'description' => 'Submit your application privately.', 'type' => 'career-form', 'model' => null, 'image' => null, 'lastmod' => null, 'indexable' => false];
+        }
+        if ($name === 'frontend.careers.show') {
+            $model = Career::open()->where('slug', request()->route('slug'))->first();
+
+            return $model && $this->isRenderable($model) ? $this->fromModel($model) : null;
+        }
         if ($name === 'insights.show') {
             $model = Insight::published()->where('slug', request()->route('slug'))->first();
 

@@ -207,7 +207,7 @@ it('preserves legacy metadata beneath current SEO overrides and emits article sc
 
 it('includes eligible Insights in catalog and sitemap while overrides cannot publish private content', function () {
     $r = insightsPublicRecord();
-    $this->get('/robots.txt')->assertOk()->assertDontSee('Disallow: /insights')->assertSee('Disallow: /careers')->assertSee('Disallow: /admin');
+    $this->get('/robots.txt')->assertOk()->assertDontSee('Disallow: /insights')->assertDontSee('Disallow: /careers')->assertSee('Disallow: /admin');
     $draft = insightsPublicRecord(['status' => 'draft']);
     SeoEntry::create(['reference' => 'insight:'.$draft->id, 'values' => ['indexable' => true, 'sitemap' => true]]);
     $this->get('/sitemap.xml')->assertOk()->assertSee('<loc>https://goldcheers.com.my/insights</loc>', false)->assertSee('/insights/'.$r->slug)->assertDontSee('/insights/'.$draft->slug);

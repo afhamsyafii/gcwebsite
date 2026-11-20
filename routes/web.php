@@ -27,9 +27,10 @@ Route::get('/about-us', function () {
 Route::get('/contact-us', function () {
     return view('frontend.contact');
 });
-Route::get('/careers', function () {
-    return view('frontend.careers');
-});
+Route::get('/careers', [Frontend\CareerController::class, 'index'])->name('frontend.careers.index');
+Route::get('/careers/{slug}/apply', [Frontend\CareerApplicationController::class, 'create'])->name('frontend.careers.apply');
+Route::post('/careers/{slug}/apply', [Frontend\CareerApplicationController::class, 'store'])->middleware('throttle:5,1,career-submit:')->name('frontend.careers.submit');
+Route::get('/careers/{slug}', [Frontend\CareerController::class, 'show'])->name('frontend.careers.show');
 Route::get('/software-solutions', function () {
     return view('frontend.product');
 });

@@ -3,66 +3,36 @@
 namespace App\Http\Controllers\Frontend;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Careers\SubmissionRequest;
 use App\Models\Career;
-use App\Models\CareerApplication;
-use App\Models\Notification;
+use App\Services\Careers\Applications;
+use App\Services\Careers\ProcessingFailure;
+use App\Services\Careers\SubmissionTokens;
 use Illuminate\Http\Request;
 
 class CareerApplicationController extends Controller
 {
-    /**
-     * Show the application form for a specific career.
-     */
-    public function create($slug)
+    public function create(Request $r, string $slug)
     {
-        $career = Career::where('slug', $slug)->firstOrFail();
+        $career = Career::open()->where('slug', $slug)->firstOrFail();
+        $token = app(SubmissionTokens::class)->issue($r, $career->id);
 
-        return view('frontend.careers.apply', compact('career'));
+        return view('frontend.careers.apply', compact('career', 'token'));
     }
 
-    /**
-     * Store a newly created career application.
-     */
-    public function store(Request $request, $slug)
+    public function store(SubmissionRequest $r, string $slug)
     {
-        $career = Career::where('slug', $slug)->firstOrFail();
+        $career = Career::open()->where('slug', $slug)->firstOrFail();
+        $data = $r->validated();
+        $key = app(SubmissionTokens::class)->key($r, $career->id, $data['submission_token']);
+        try {
+            $reference = app(Applications::class)->submit($career->id, $key, $data, array_filter(['resume_path' => $r->file('resume_path'), 'additional_doc_path' => $r->file('additional_doc_path')]));
+        } catch (ProcessingFailure) {
+            $r->session()->flashInput($r->only(['full_name', 'email', 'phone', 'address', 'other', 'start_date', 'consent']));
 
-        $validated = $request->validate([
-            'full_name' => 'required|string|max:255',
-            'email' => 'required|email',
-            'phone' => 'required|string|max:50',
-            'address' => 'required|string',
-            'start_date' => 'nullable|date',
-            'resume_path' => 'required|file|mimes:pdf,doc,docx|extensions:pdf,doc,docx|max:2048',
-            'additional_doc_path' => 'nullable|file|mimes:pdf,doc,docx,jpg,png|extensions:pdf,doc,docx,jpg,png|max:2048',
-            'other' => 'nullable|string',
-        ]);
-
-        // Handle file uploads
-        if ($request->hasFile('resume_path')) {
-            $validated['resume_path'] = $request->file('resume_path')->store('resumes', 'local');
+            return response()->view('frontend.careers.apply', ['career' => $career, 'token' => $data['submission_token'], 'submissionError' => 'Your application was not accepted. Please retry; select your files again.'], 503);
         }
 
-        if ($request->hasFile('additional_doc_path')) {
-            $validated['additional_doc_path'] = $request->file('additional_doc_path')->store('additional_docs', 'local');
-        }
-
-        $validated['career_id'] = $career->id;
-        $validated['status'] = CareerApplication::STATUS_PENDING;
-
-        // Create application
-        $application = CareerApplication::create($validated);
-
-        // Create admin notification
-        Notification::create([
-            'type' => 'job',
-            'title' => 'New Job Application',
-            'message' => $application->full_name.' applied for '.$career->title.'.',
-            'link' => route('applications.show', $application->id),
-            'is_read' => false,
-        ]);
-
-        return redirect('/careers/'.$career->slug)
-            ->with('success', 'Your application has been submitted successfully!');
+        return redirect()->route('frontend.careers.index')->with('career_reference', $reference);
     }
 }

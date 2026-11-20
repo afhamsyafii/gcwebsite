@@ -12,6 +12,7 @@ use App\Models\Notification;
 use App\Models\Product;
 use App\Models\User;
 use App\Services\ApplicantDocuments;
+use App\Services\Careers\Access;
 use App\Support\SafeUrls;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\UploadedFile;
@@ -30,7 +31,7 @@ function reviewedApplicant(): CareerApplication
 }
 function reviewedValues(): array
 {
-    return ['full_name' => 'Fixture', 'email' => 'fixture@example.test', 'phone' => '0000000000', 'address' => 'Test address', 'status' => 'pending'];
+    return ['_version' => Access::version(CareerApplication::firstOrFail()), 'full_name' => 'Fixture', 'email' => 'fixture@example.test', 'phone' => '0000000000', 'address' => 'Test address', 'status' => 'pending'];
 }
 function reviewedPdf(): UploadedFile
 {
@@ -43,6 +44,7 @@ it('retains original bytes and references when replacement storage fails', funct
     $old = $app->$field;
     $disk->put($old, 'original');
     $mock = Mockery::mock(FilesystemAdapter::class);
+    $mock->shouldReceive('path')->andReturnUsing(fn (...$args) => $disk->path(...$args));
     $mock->shouldReceive('putFileAs')->andReturn(false);
     $mock->shouldReceive('exists')->andReturn(false);
     Storage::shouldReceive('disk')->with('local')->andReturn($mock);
@@ -108,7 +110,7 @@ it('retains durable cleanup tasks when old-file deletion fails after a successfu
     $app = reviewedApplicant();
     $disk->put($app->resume_path, 'original');
     $mock = Mockery::mock(FilesystemAdapter::class);
-    foreach (['putFileAs', 'exists', 'get'] as $method) {
+    foreach (['path', 'putFileAs', 'exists', 'get'] as $method) {
         $mock->shouldReceive($method)->andReturnUsing(fn (...$args) => $disk->$method(...$args));
     }
     $mock->shouldReceive('delete')->andReturn(false);

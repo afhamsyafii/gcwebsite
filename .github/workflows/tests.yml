@@ -312,6 +312,69 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  careers-concurrency:
+    name: MariaDB careers concurrency
+    timeout-minutes: 5
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: '1'
+          MARIADB_DATABASE: gc_rbac_careers_ci
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      APP_ENV: testing
+      MAIL_MAILER: array
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: '3306'
+      DB_DATABASE: gc_rbac_careers_ci
+      DB_USERNAME: root
+      DB_PASSWORD: ''
+      BCRYPT_ROUNDS: '4'
+      CACHE_STORE: array
+      SESSION_DRIVER: array
+      QUEUE_CONNECTION: sync
+      RBAC_CONCURRENCY_TEST: '1'
+      CONCURRENCY_REPORT_DIR: storage/logs/concurrency-careers
+      CONCURRENCY_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}-careers
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, dom, pdo_mysql, pcntl
+          coverage: none
+      - run: composer install --prefer-dist --no-interaction --no-progress
+      - run: cp .env.example .env && php artisan key:generate
+      - run: php artisan migrate --force
+      - name: Run mandatory concurrency scenarios
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$CONCURRENCY_REPORT_DIR"
+          php tests/Integration/careers-concurrency.php 2>&1 | tee "$CONCURRENCY_REPORT_DIR/careers.log"
+      - name: Verify complete exact-commit scenario ledger
+        if: ${{ always() }}
+        run: php tests/Integration/verify-concurrency-report.php careers 10 "$CONCURRENCY_REPORT_DIR/careers.json" "$CONCURRENCY_RUN_ID" "$CONCURRENCY_COMMIT_SHA"
+      - name: Retain concurrency ledger and logs
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: concurrency-careers-${{ github.run_attempt }}
+          path: ${{ env.CONCURRENCY_REPORT_DIR }}
+          if-no-files-found: error
+          retention-days: 14
+
   knowledge-concurrency:
     name: MariaDB knowledge concurrency
     timeout-minutes: 5
@@ -546,6 +609,19 @@ jobs:
           INSIGHTS_UI_PID=$!
           trap 'if kill -0 "$INSIGHTS_UI_PID" 2>/dev/null; then kill "$INSIGHTS_UI_PID"; fi' EXIT
           python tests/Browser/insights-public.py
+      - name: Exercise Careers secure applications private documents and HR workflows
+        env:
+          DB_DATABASE: /tmp/gc-phase2b-browser-careers-ci.sqlite
+        run: |
+          touch "$DB_DATABASE"
+          php artisan migrate --force
+          php tests/Browser/staff-fixture.php
+          php tests/Browser/custom-pages-fixture.php
+          php tests/Browser/careers-fixture.php
+          (cd public && exec php -S 127.0.0.1:8778 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php > /tmp/careers-ui-server.log 2>&1) &
+          CAREERS_UI_PID=$!
+          trap 'if kill -0 "$CAREERS_UI_PID" 2>/dev/null; then kill "$CAREERS_UI_PID"; fi' EXIT
+          python tests/Browser/careers-applications.py
       - uses: actions/upload-artifact@v4
         if: success()
         with:

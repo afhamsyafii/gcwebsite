@@ -2,6 +2,7 @@
 
 namespace App\Services\Seo;
 
+use App\Models\Career;
 use App\Models\Faq;
 use App\Models\Insight;
 use App\Models\KnowledgeArticle;
@@ -23,7 +24,7 @@ class StructuredData
         }
         $extra = match ($content['path']) {
             '/about-us' => 'AboutPage', '/contact-us' => 'ContactPage',
-            '/services', '/software-solutions', '/knowledge-center', '/faqs', '/insights' => 'CollectionPage', default => null,
+            '/services', '/software-solutions', '/knowledge-center', '/faqs', '/insights', '/careers' => 'CollectionPage', default => null,
         };
         if ($extra) {
             $types[] = $extra;
@@ -75,6 +76,9 @@ class StructuredData
         if ($content['path'] !== '/') {
             $crumbs = [['@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => $domain.'/']];
             $model = $content['model'];
+            if ($model instanceof Career) {
+                $crumbs[] = ['@type' => 'ListItem', 'position' => 2, 'name' => 'Careers', 'item' => $domain.'/careers'];
+            }
             if ($model instanceof Insight) {
                 $crumbs[] = ['@type' => 'ListItem', 'position' => 2, 'name' => 'Insights', 'item' => $domain.'/insights'];
             }
