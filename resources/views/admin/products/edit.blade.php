@@ -29,6 +29,7 @@
                         <form action="{{ route('products.update', $product->id) }}" method="POST" enctype="multipart/form-data">
                             @csrf
                             @method('PUT')
+<input type="hidden" name="_version" value="{{ \App\Services\Website\Administration::version($product) }}">
 
                             <!-- Product Name -->
                             <div class="row mb-3">

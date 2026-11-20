@@ -51,7 +51,7 @@ try {
         echo 'PASS: runner-control '.$mode.' exit='.$exit."\n";
     }
     // Actual suite entry points must reject missing isolation prerequisites, before DB access.
-    foreach (['staff' => 27, 'rbac' => 6, 'publishing' => 12] as $suite => $count) {
+    foreach (['staff' => 27, 'rbac' => 6, 'publishing' => 12, 'website' => 12] as $suite => $count) {
         $currentControl = 'prerequisite-'.$suite;
         $environment = array_merge(getenv(), ['RBAC_CONCURRENCY_TEST' => '0', 'CONCURRENCY_REPORT_DIR' => $directory.'/prerequisite-'.$suite]);
         $process = proc_open([PHP_BINARY, $root.'/tests/Integration/'.$suite.'-concurrency.php'], [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, $root, $environment);
@@ -70,7 +70,7 @@ try {
     }
     // Inject a parent assertion into temporary copies of each real entry point,
     // after Laravel bootstrap. The application suite source is never changed.
-    foreach (['staff', 'rbac', 'publishing'] as $suite) {
+    foreach (['staff', 'rbac', 'publishing', 'website'] as $suite) {
         $currentControl = 'actual-parent-'.$suite;
         $source = file_get_contents($root.'/tests/Integration/'.$suite.'-concurrency.php');
         $source = str_replace(['dirname(__DIR__, 2)', 'dirname(__DIR__)'], [var_export($root, true), var_export($root.'/tests', true)], $source);
@@ -78,6 +78,10 @@ try {
         $copy = $directory.'/actual-'.$suite.'.php';
         file_put_contents($copy, $source);
         $env = array_merge(getenv(), ['APP_ENV' => 'testing', 'RBAC_CONCURRENCY_TEST' => '1', 'DB_CONNECTION' => 'mysql', 'DB_HOST' => '127.0.0.1', 'DB_PORT' => '9', 'DB_DATABASE' => 'gc_rbac_controls_never_connected', 'MAIL_MAILER' => 'array', 'CONCURRENCY_REPORT_DIR' => $directory.'/actual-'.$suite]);
+        if ($suite === 'website') {
+            $env['DB_DATABASE'] = 'gc_rbac_website_controls_never_connected';
+            $env['QUEUE_CONNECTION'] = 'database';
+        }
         $process = proc_open([PHP_BINARY, $copy], [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, $root, $env);
         fclose($pipes[0]);
         stream_get_contents($pipes[1]);

@@ -1,11 +1,14 @@
 <?php
 
 use App\Models\CareerApplication;
+use App\Models\Contact;
+use App\Models\ContactReceipt;
 use App\Models\User;
 use App\Security\Rbac;
 use App\Services\ApplicantDocuments;
 use App\Services\EmailReservations;
 use App\Services\StaffInvitations;
+use App\Services\Website\ContactMail;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -221,3 +224,41 @@ Artisan::command('security:prune-auth-activity {--days=90}', function () {
 Schedule::command('staff:expire-invitations')->hourly();
 Schedule::command('staff:expire-email-reservations')->hourly();
 Schedule::command('security:prune-auth-activity --days=90')->daily();
+
+Artisan::command('contacts:mail-retry {reference?} {--apply} {--confirm-uncertain}', function () {
+    $ref = $this->argument('reference');
+    if ($ref && ! Str::isUuid($ref)) {
+        $this->error('Use a valid receipt reference.');
+
+        return 1;
+    }
+    if ($this->option('confirm-uncertain') && (! $ref || ! $this->option('apply'))) {
+        $this->error('Review one receipt, pause workers and confirm transport outcome before explicitly applying an uncertain retry.');
+
+        return 1;
+    }
+    $rows = ContactReceipt::when($ref, fn ($q) => $q->where('reference', $ref))->whereIn('mail_status', ['pending', 'sending', 'uncertain'])->orderBy('created_at')->limit(100)->get();
+    foreach ($rows as $row) {
+        $this->line($row->reference.' '.$row->kind.' '.$row->mail_status);
+        if (! $this->option('apply')) {
+            continue;
+        }
+        $ready = Rbac::mutate(function () use ($row) {
+            $current = ContactReceipt::whereKey($row->getKey())->lockForUpdate()->first();
+            if (! $current || ! $current->contact_id || ! Contact::whereKey($current->contact_id)->exists() || ! in_array($current->mail_status, ['pending', 'sending', 'uncertain'])) {
+                return null;
+            }
+            if ($current->mail_status !== 'pending' && ! $this->option('confirm-uncertain')) {
+                return null;
+            }
+            $current->update(['mail_status' => 'pending']);
+            Rbac::audit('contact.mail-retry', 'contact:'.$current->contact_id, []);
+
+            return $current;
+        });
+        if ($ready) {
+            app(ContactMail::class)->dispatch($ready);
+        }
+    }
+    $this->info($this->option('apply') ? 'Eligible mail queued; inspect delivery state. Ambiguous outcomes require separate reconciliation.' : 'Dry run only. Pending delivery may be applied; sending/uncertain requires a specific reviewed reference and stopped workers.');
+})->purpose('Inspect/retry contact notification delivery without duplicating accepted messages');

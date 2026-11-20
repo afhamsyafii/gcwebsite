@@ -89,6 +89,7 @@ jobs:
           touch "$DB_DATABASE"
           php artisan migrate --force
           php tests/Integration/staff-mail-admission.php
+          php tests/Integration/contact-mail-admission.php
 
       - name: Verify route and Blade caches
         run: |
@@ -308,6 +309,69 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: concurrency-insight-views-${{ github.run_attempt }}
+          path: ${{ env.CONCURRENCY_REPORT_DIR }}
+          if-no-files-found: error
+          retention-days: 14
+
+  website-concurrency:
+    name: MariaDB website concurrency
+    timeout-minutes: 5
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: '1'
+          MARIADB_DATABASE: gc_rbac_website_ci
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      APP_ENV: testing
+      MAIL_MAILER: array
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: '3306'
+      DB_DATABASE: gc_rbac_website_ci
+      DB_USERNAME: root
+      DB_PASSWORD: ''
+      BCRYPT_ROUNDS: '4'
+      CACHE_STORE: array
+      SESSION_DRIVER: array
+      QUEUE_CONNECTION: database
+      RBAC_CONCURRENCY_TEST: '1'
+      CONCURRENCY_REPORT_DIR: storage/logs/concurrency-website
+      CONCURRENCY_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}-website
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, dom, pdo_mysql, pcntl
+          coverage: none
+      - run: composer install --prefer-dist --no-interaction --no-progress
+      - run: cp .env.example .env && php artisan key:generate
+      - run: php artisan migrate --force
+      - name: Run mandatory concurrency scenarios
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$CONCURRENCY_REPORT_DIR"
+          php tests/Integration/website-concurrency.php 2>&1 | tee "$CONCURRENCY_REPORT_DIR/website.log"
+      - name: Verify complete exact-commit scenario ledger
+        if: ${{ always() }}
+        run: php tests/Integration/verify-concurrency-report.php website 12 "$CONCURRENCY_REPORT_DIR/website.json" "$CONCURRENCY_RUN_ID" "$CONCURRENCY_COMMIT_SHA"
+      - name: Retain concurrency ledger and logs
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: concurrency-website-${{ github.run_attempt }}
           path: ${{ env.CONCURRENCY_REPORT_DIR }}
           if-no-files-found: error
           retention-days: 14
@@ -622,6 +686,19 @@ jobs:
           CAREERS_UI_PID=$!
           trap 'if kill -0 "$CAREERS_UI_PID" 2>/dev/null; then kill "$CAREERS_UI_PID"; fi' EXIT
           python tests/Browser/careers-applications.py
+      - name: Exercise integrated Contact quotations notifications and public navigation
+        env:
+          DB_DATABASE: /tmp/gc-phase2b-browser-website-ci.sqlite
+        run: |
+          touch "$DB_DATABASE"
+          php artisan migrate --force
+          php tests/Browser/staff-fixture.php
+          php tests/Browser/custom-pages-fixture.php
+          php tests/Browser/website-fixture.php
+          (cd public && exec php -S 127.0.0.1:8778 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php > /tmp/website-ui-server.log 2>&1) &
+          WEBSITE_UI_PID=$!
+          trap 'if kill -0 "$WEBSITE_UI_PID" 2>/dev/null; then kill "$WEBSITE_UI_PID"; fi' EXIT
+          python tests/Browser/website-integration.py
       - uses: actions/upload-artifact@v4
         if: success()
         with:

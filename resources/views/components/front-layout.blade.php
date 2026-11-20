@@ -14,8 +14,8 @@
     <!-- Favicon -->
     
     <!-- Favicons -->
-    <link href="{{ asset('storage/' . $company->favicon_path) }}" rel="icon">
-    <link href="{{ asset('storage/' . $company->favicon_path) }}" rel="apple-touch-icon">
+    <link href="{{ \App\Support\PublicImages::url($company->favicon_path) }}" rel="icon">
+    <link href="{{ \App\Support\PublicImages::url($company->favicon_path) }}" rel="apple-touch-icon">
 
     <!-- Google Fonts -->
     <link href="https://fonts.googleapis.com/css?family=Open+Sans:300,300i,400,400i,600,600i,700,700i|Raleway:300,300i,400,400i,500,500i,600,600i,700,700i|Poppins:300,300i,400,400i,500,500i,600,600i,700,700i" rel="stylesheet">
@@ -60,7 +60,7 @@
   <header id="header" class="header d-flex align-items-center fixed-top">
     <div class="container header-row w-full">
         <a href="/" class="logo d-flex align-items-center me-auto me-xl-0">
-            <img src="{{ asset('storage/' . $company->logo_path) }}" alt="{{ $company->brand_name }}">
+            <img src="{{ \App\Support\PublicImages::url($company->logo_path) }}" alt="{{ $company->brand_name }}">
         </a>
         <!-- Desktop Nav -->
         <nav id="navmenu" class="navmenu d-none d-xl-block">
@@ -106,7 +106,7 @@
 
         
 
-      <button class="mobile-toggle d-xl-none" id="openSideMenu">
+      <button class="mobile-toggle d-xl-none" id="openSideMenu" aria-label="Open navigation menu" aria-controls="sideMenu" aria-expanded="false">
         <i class="bi bi-list"></i>
       </button>
     </div>
@@ -135,8 +135,8 @@
     <div class="container"> 
       <div class="row gy-4"> 
         <div class="col-lg-4 col-md-6 footer-about"> 
-          <a href="index.html" class="logo d-flex align-items-center"> 
-            <img src="{{ asset('storage/' . ($company->logo_path ?? 'default-logo.png')) }}" alt=""> 
+          <a href="/" class="logo d-flex align-items-center">
+            <img src="{{ \App\Support\PublicImages::url($company->logo_path) }}" alt="">
           </a> 
           <div class="footer-contact pt-3"> 
             <p>{{ $company->address }}</p> 
@@ -179,10 +179,10 @@
         <div> © Copyright <strong><span>Gold-Cheers Holding (M) Sdn. Bhd. (167649-P)</span></strong>. <script>document.write(new Date().getFullYear())</script>. All Rights Reserved </div> 
       </div> 
       <div class="social-links order-first order-lg-last mb-3 mb-lg-0"> 
-        <a href="{{ $company->tiktok ?: '#' }}" target="_blank"><i class="bi bi-tiktok"></i></a>
-        <a href="{{ $company->facebook ?: '#' }}" target="_blank"><i class="bi bi-facebook"></i></a>
-        <a href="{{ $company->instagram ?: '#' }}" target="_blank"><i class="bi bi-instagram"></i></a>
-        <a href="{{ $company->youtube ?: '#' }}" target="_blank"><i class="bi bi-youtube"></i></a>
+        <a href="{{ $company->tiktok ?: '#' }}" target="_blank" rel="noopener noreferrer"><i class="bi bi-tiktok"></i></a>
+        <a href="{{ $company->facebook ?: '#' }}" target="_blank" rel="noopener noreferrer"><i class="bi bi-facebook"></i></a>
+        <a href="{{ $company->instagram ?: '#' }}" target="_blank" rel="noopener noreferrer"><i class="bi bi-instagram"></i></a>
+        <a href="{{ $company->youtube ?: '#' }}" target="_blank" rel="noopener noreferrer"><i class="bi bi-youtube"></i></a>
       </div> 
     </div> 
   </div> 
@@ -205,10 +205,10 @@
   @endphp
 
   <!-- Side Menu -->
-  <div id="sideMenu" class="side-menu">
+  <div id="sideMenu" class="side-menu" aria-label="Mobile navigation" aria-hidden="true" inert>
     <div class="side-menu-header">
       <span>Menu</span>
-      <i class="bi bi-x-lg" id="closeSideMenu"></i>
+      <i class="bi bi-x-lg" id="closeSideMenu" role="button" tabindex="0" aria-label="Close navigation menu"></i>
     </div>
 
     <!-- Primary Menu -->
@@ -221,7 +221,7 @@
 
                 @if($visibleChildren->count())
                     <li class="has-dropdown">
-                        <a href="#" class="dropdown-toggle">{{ $menuItem->item_name }}</a>
+                        <a href="#" class="dropdown-toggle" role="button" aria-expanded="false">{{ $menuItem->item_name }}</a>
                         <ul class="side-submenu">
                             @foreach($visibleChildren as $child)
                                 <li><a href="{{ $child->url ?? '#' }}">{{ $child->item_name }}</a></li>
@@ -245,7 +245,7 @@
 
                 @if($visibleChildren->count())
                     <li class="has-dropdown">
-                        <a href="#" class="dropdown-toggle">{{ $item->item_name }}</a>
+                        <a href="#" class="dropdown-toggle" role="button" aria-expanded="false">{{ $item->item_name }}</a>
                         <ul class="side-submenu">
                             @foreach($visibleChildren as $child)
                                 <li><a href="{{ $child->url ?? '#' }}">{{ $child->item_name }}</a></li>
@@ -283,10 +283,11 @@
   <script src="{{ asset('vendor/aos/aos.js') }}"></script>
 
   <script>
-    const lightbox = GLightbox({
+    if (typeof GLightbox === 'function') GLightbox({
       selector: '.glightbox'
     });
     
+    if (typeof Swiper === 'function') {
     const trustedSwiper = new Swiper('.trusted-swiper', {
         loop: true,
         speed: 800,
@@ -357,6 +358,8 @@
   });
   
 
+  }
+
   // Toggle side menu open/close
   const openBtn = document.getElementById('openSideMenu');
   const closeBtn = document.getElementById('closeSideMenu');
@@ -366,31 +369,40 @@
   openBtn.addEventListener('click', () => {
     sideMenu.classList.add('active');
     overlay.classList.add('active');
+    sideMenu.removeAttribute('inert');
+    sideMenu.setAttribute('aria-hidden', 'false');
+    openBtn.setAttribute('aria-expanded', 'true');
+    closeBtn.focus();
   });
 
   closeBtn.addEventListener('click', closeMenu);
   overlay.addEventListener('click', closeMenu);
+  closeBtn.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); closeMenu(); } });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && sideMenu.classList.contains('active')) closeMenu(); });
 
   function closeMenu() {
     sideMenu.classList.remove('active');
     overlay.classList.remove('active');
+    sideMenu.setAttribute('inert', '');
+    sideMenu.setAttribute('aria-hidden', 'true');
+    openBtn.setAttribute('aria-expanded', 'false');
+    openBtn.focus();
   }
 
   // Dropdown toggle inside side menu
   const dropdownToggles = document.querySelectorAll('.side-menu .dropdown-toggle');
 
   dropdownToggles.forEach(toggle => {
+    toggle.addEventListener('keydown', e => { if (e.key === ' ') { e.preventDefault(); toggle.click(); } });
     toggle.addEventListener('click', function(e) {
       e.preventDefault(); // prevent link jump
       const submenu = this.nextElementSibling;
       if (submenu.style.display === 'block') {
         submenu.style.display = 'none';
-        this.querySelector('i').classList.remove('bi-chevron-up');
-        this.querySelector('i').classList.add('bi-chevron-down');
+        this.setAttribute('aria-expanded', 'false');
       } else {
         submenu.style.display = 'block';
-        this.querySelector('i').classList.remove('bi-chevron-down');
-        this.querySelector('i').classList.add('bi-chevron-up');
+        this.setAttribute('aria-expanded', 'true');
       }
     });
   });

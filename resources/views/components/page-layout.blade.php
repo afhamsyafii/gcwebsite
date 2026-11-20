@@ -1,3 +1,8 @@
+@props(['title' => null, 'links' => []])
+@php
+    $title = $title ?? (app(\App\Services\Seo\ContentCatalog::class)->current()['title'] ?? '');
+    $links = $links ?: ($title ? [['label' => $title]] : []);
+@endphp
 <x-front-layout>
     <!-- <section class="breadcrumb-header">
         <div class="breadcrumb-overlay"></div>
@@ -13,7 +18,7 @@
         </div>
     </section> -->
 
-    <x-breadcrumb></x-breadcrumb>
+    <x-breadcrumb :title="$title" :links="$links"></x-breadcrumb>
 
     {{ $slot }}
 

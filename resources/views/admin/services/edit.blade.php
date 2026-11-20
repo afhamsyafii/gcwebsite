@@ -28,6 +28,7 @@
           <form action="{{ route('services.update', $services->id) }}" method="POST" enctype="multipart/form-data">
             @csrf 
             @method('PATCH')
+            <input type="hidden" name="_version" value="{{ \App\Services\Website\Administration::version($services) }}">
             
             <div class="row mb-3">
               <label for="service_title" class="col-sm-2 col-form-label">Service's Title</label>
@@ -40,9 +41,9 @@
             </div>
 
             <div class="row mb-3">
-              <label for="slug" class="col-sm-2 col-form-label">Slug (optional)</label>
+              <label for="slug" class="col-sm-2 col-form-label">Existing URL (retained)</label>
               <div class="col-sm-10">
-                <input type="text" id="slug" name="slug" class="form-control" value="{{ old('slug', $services->service_slug) }}" placeholder="slug">
+                <input type="text" id="slug" name="slug" readonly class="form-control" value="{{ old('slug', $services->service_slug) }}" placeholder="slug">
               </div>
             </div>
 

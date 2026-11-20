@@ -27,16 +27,14 @@
                         
             @endphp
 
-            @foreach ( $products as $product )
+            @forelse ( $products as $product )
                 <div class="product-list">
 
                     <div class="product-header">
                         <div class="icon-box" >
-                            @if($product->file_path)
-                                <img src="{{ asset('storage/' . $product->file_path) }}"
+                                <img src="{{ \App\Support\PublicImages::url($product->file_path) }}"
                                     width="90"
                                     alt="{{ $product->product_name }}">
-                            @endif
                         </div>
                         <h2>{{ $product->product_name }}</h2>
                         <p><strong>{{ $product->product_type }}</strong></p>
@@ -44,7 +42,7 @@
 
                         <div class="cta-url">
                             @if($product->product_url)
-                                <a href="{{ $product->product_url ?: '#' }}" target="_blank">
+                                <a href="{{ $product->product_url ?: '#' }}" target="_blank" rel="noopener noreferrer">
                                     Visit Product >
                                 </a>
                             @endif
@@ -93,10 +91,7 @@
                                     @endif
 
                                     <div class="text-center mt-4">
-                                        <a href="{{ $product->product_url ?: '#' }}"
-                                        class="pricing-btn">
-                                            Get Started
-                                        </a>
+                                        @if($product->product_url)<a href="{{ $product->product_url }}" class="pricing-btn" target="_blank" rel="noopener noreferrer">Get Started</a>@else<span class="pricing-btn" aria-disabled="true">Get Started</span>@endif
                                     </div>
 
                                 </div>
@@ -112,7 +107,9 @@
                 
                 <hr>
 
-            @endforeach
+            @empty
+                <p>No software solutions are listed at the moment. Please contact us for assistance.</p>
+            @endforelse
 
         </div>
     </section>

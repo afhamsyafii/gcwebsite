@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Notification;
+use App\Services\Website\NotificationAdministration;
+use Illuminate\Http\Request;
 
 class NotificationController extends Controller
 {
@@ -16,19 +18,14 @@ class NotificationController extends Controller
     }
 
     // Mark single notification as read and redirect
-    public function markAsRead($id)
+    public function markAsRead(Request $r, $id)
     {
-        $notification = Notification::visibleTo(auth()->user())->findOrFail($id);
-        $notification->update(['is_read' => true]);
-
-        return redirect($notification->link ?? route('admin.notifications'));
+        return redirect(app(NotificationAdministration::class)->read($r->user(), (string) $r->session()->get('auth_version'), (int) $id));
     }
 
     // Mark all as read
-    public function markAllRead()
+    public function markAllRead(Request $r)
     {
-        Notification::visibleTo(auth()->user())->where('is_read', false)->update(['is_read' => true]);
-
-        return redirect()->back()->with('success', 'All notifications marked as read.');
+        return redirect(app(NotificationAdministration::class)->read($r->user(), (string) $r->session()->get('auth_version')))->with('success', 'Visible notifications marked as read.');
     }
 }

@@ -1,0 +1,408 @@
+<?php
+
+use App\Jobs\SendContactNotification;
+use App\Models\CompanyDetails;
+use App\Models\Contact;
+use App\Models\ContactReceipt;
+use App\Models\Notification;
+use App\Models\Product;
+use App\Models\Service;
+use App\Models\User;
+use App\Security\Rbac;
+use App\Services\RbacAdministration;
+use App\Services\Website\Administration;
+use App\Services\Website\ContactAdministration;
+use App\Services\Website\ContactSubmissions;
+use App\Services\Website\NotificationAdministration;
+use App\Support\ContactLinks;
+use App\Support\PublicImages;
+use Illuminate\Auth\AuthenticationException;
+use Illuminate\Contracts\Bus\Dispatcher;
+use Illuminate\Database\QueryException;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Routing\Middleware\ThrottleRequests;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+
+function wiRoot(): User
+{
+    $u = User::factory()->create();
+    Artisan::call('rbac:super-admin', ['user' => $u->id, '--reviewed' => true]);
+
+    return $u->fresh();
+}
+function wiService(array $d = []): Service
+{
+    return Service::create($d + ['service_title' => 'Synthetic Integration Service', 'service_slug' => 'synthetic-service', 'service_desc' => 'Existing business description', 'service_content' => '<h2>Existing formatting</h2><p>Existing content</p>', 'file_path' => '', 'service_icon' => ''])->fresh();
+}
+function wiFields(array $d = []): array
+{
+    return $d + ['full_name' => 'Synthetic Contact', 'email' => 'inert@example.test', 'phone' => '0000000000', 'subject' => 'Synthetic Inquiry', 'message' => 'Synthetic private message'];
+}
+function wiToken($test, string $path = '/contact-us'): string
+{
+    $html = $test->get($path)->assertOk()->getContent();
+    preg_match('/name="submission_token" value="([^"]+)"/', $html, $m);
+    expect($m)->toHaveCount(2);
+
+    return html_entity_decode($m[1], ENT_QUOTES);
+}
+function wiLimited(User $root, array $permissions): User
+{
+    $role = app(RbacAdministration::class)->role($root, null, ['name' => 'Website Reader '.Str::uuid(), 'permissions' => $permissions]);
+    $u = User::factory()->create();
+    app(RbacAdministration::class)->assign($root, $u, ['roles' => [$role->id], 'cms_access' => true, 'is_active' => true]);
+
+    return $u->fresh();
+}
+function wiProduct(): Product
+{
+    $p = Product::create(['product_name' => 'Synthetic Product', 'product_group' => 'General', 'product_type' => 'Cloud', 'product_desc' => 'Existing product facts', 'file_path' => 'product_logo/original.png', 'product_url' => 'https://example.test/product', 'status' => true])->fresh();
+    $p->features()->create(['feature_title' => 'Existing feature', 'sort_order' => 0]);
+
+    return $p;
+}
+beforeEach(function () {
+    Storage::fake('public');
+    Http::preventStrayRequests();
+    config(['mail.default' => 'array', 'queue.default' => 'database']);
+    CompanyDetails::firstOrCreate(['company_name' => 'Synthetic Integration Company'], ['brand_name' => 'Gold-Cheers', 'email' => 'company@example.test', 'phone' => '+60 12-3456789']);
+});
+
+it('atomically accepts contact messages with one private notification and a durable receipt', function () {
+    $token = wiToken($this);
+    $this->post('/contact-us', wiFields(['submission_token' => $token]))->assertRedirect('/contact-us')->assertSessionHas('success');
+    $this->assertDatabaseCount('contacts', 1);
+    $this->assertDatabaseCount('contact_receipts', 1);
+    $note = Notification::sole();
+    $r = ContactReceipt::sole();
+    expect($note->message)->not->toContain('Synthetic Contact')->not->toContain('inert@example.test');
+    expect($note->getRawOriginal('link'))->toBe('/admin/contacts/'.Contact::sole()->id);
+    expect($r->contact_id)->toBe(Contact::sole()->id);
+    expect($r->mail_status)->toBe('pending');
+    $this->get('/contact-us')->assertSee('has been received')->assertDontSee('Synthetic private message')->assertDontSee('inert@example.test');
+    $this->get('/admin/contacts')->assertRedirect('/login');
+});
+it('retains accepted contact and notification after SMTP failure without duplicate retry records', function () {
+    $token = wiToken($this);
+    $data = wiFields(['submission_token' => $token]);
+    $this->post('/contact-us', $data)->assertRedirect();
+    $r = ContactReceipt::sole();
+    Mail::shouldReceive('raw')->once()->andThrow(new RuntimeException('synthetic SMTP failure'));
+    (new SendContactNotification($r->reference))->handle();
+    expect($r->fresh()->mail_status)->toBe('uncertain');
+    $this->post('/contact-us', $data)->assertRedirect();
+    (new SendContactNotification($r->reference))->handle();
+    $this->assertDatabaseCount('contacts', 1);
+    $this->assertDatabaseCount('notifications', 1);
+});
+it('keeps acceptance independent of queue admission and permits pending recovery', function () {
+    app()->bind(Dispatcher::class, fn () => new class implements Dispatcher
+    {
+        public function dispatch($command)
+        {
+            throw new RuntimeException('synthetic queue outage');
+        }
+
+        public function dispatchSync($command, $handler = null)
+        {
+            throw new RuntimeException;
+        }
+
+        public function dispatchNow($command, $handler = null)
+        {
+            throw new RuntimeException;
+        }
+
+        public function hasCommandHandler($command)
+        {
+            return false;
+        }
+
+        public function getCommandHandler($command)
+        {
+            return false;
+        }
+
+        public function pipeThrough(array $pipes)
+        {
+            return $this;
+        }
+
+        public function map(array $map)
+        {
+            return $this;
+        }
+    });
+    $this->post('/contact-us', wiFields(['submission_token' => wiToken($this)]))->assertRedirect();
+    $r = ContactReceipt::sole();
+    expect($r->fresh()->dispatch_failures)->toBeGreaterThan(0);
+    expect($r->fresh()->mail_status)->toBe('pending');
+    $this->assertDatabaseCount('contacts', 1);
+});
+it('sends no PII in mail and suppresses duplicate or superseded delivery', function () {
+    $r = app(ContactSubmissions::class)->accept(hash('sha256', 'send'), wiFields());
+    (new SendContactNotification($r->reference))->handle();
+    (new SendContactNotification($r->reference))->handle();
+    expect($r->fresh()->mail_status)->toBe('sent');
+    $messages = Mail::mailer('array')->getSymfonyTransport()->messages();
+    expect($messages)->toHaveCount(1);
+    $body = $messages[0]->getOriginalMessage()->getTextBody();
+    foreach (['Synthetic Contact', 'inert@example.test', 'Synthetic private message', 'Synthetic Inquiry'] as $private) {
+        expect($body)->not->toContain($private);
+    }
+    expect($body)->toContain('/admin/contacts/');
+});
+it('rejects log and log-fallback mail transports before claiming delivery', function () {
+    $r = app(ContactSubmissions::class)->accept(hash('sha256', 'log'), wiFields());
+    config(['mail.default' => 'log']);
+    (new SendContactNotification($r->reference))->handle();
+    expect($r->fresh()->mail_status)->toBe('pending');
+    expect($r->fresh()->dispatch_failures)->toBeGreaterThan(0);
+});
+it('rolls back contact and receipt if notification persistence fails and returns sanitized feedback', function () {
+    Notification::creating(fn () => throw new RuntimeException('synthetic private failure'));
+    try {
+        $this->post('/contact-us', wiFields(['submission_token' => wiToken($this)]))->assertStatus(503)->assertSee('not accepted')->assertDontSee('synthetic private failure')->assertSee('Synthetic Contact');
+        $this->assertDatabaseCount('contacts', 0);
+        $this->assertDatabaseCount('contact_receipts', 0);
+    } finally {
+        Notification::flushEventListeners();
+    }
+});
+it('rejects unknown fields files invalid values expired and cross-scope submission tokens', function () {
+    $this->withoutMiddleware(ThrottleRequests::class);
+    $t = wiToken($this);
+    foreach ([['email' => 'bad'], ['service_id' => 1], ['is_read' => true], ['extra' => UploadedFile::fake()->create('extra.txt')], ['subject' => str_repeat('a', 256)]] as $invalid) {
+        $this->postJson('/contact-us', wiFields(['submission_token' => $t] + $invalid))->assertUnprocessable();
+    }
+    $service = wiService();
+    $quoteToken = wiToken($this, '/services/'.$service->service_slug);
+    $this->postJson('/contact-us', wiFields(['submission_token' => $quoteToken]))->assertUnprocessable();
+    $this->travel(61)->minutes();
+    $this->postJson('/contact-us', wiFields(['submission_token' => $t]))->assertUnprocessable();
+    $this->assertDatabaseCount('contacts', 0);
+});
+it('requires a current service associates quotes and bounds the existing subject column', function () {
+    $j = wiService(['service_title' => str_repeat('a', 255)]);
+    $t = wiToken($this, '/services/'.$j->service_slug);
+    $data = wiFields(['submission_token' => $t]);
+    unset($data['subject']);
+    $this->post('/services/'.$j->service_slug, $data)->assertRedirect('/services/'.$j->service_slug);
+    expect(ContactReceipt::sole()->service_id)->toBe($j->id);
+    expect(ContactReceipt::sole()->kind)->toBe('quote');
+    expect(Str::length(Contact::sole()->subject))->toBeLessThanOrEqual(255);
+    $this->post('/services/missing', $data)->assertNotFound();
+    $j->delete();
+    $this->post('/services/'.$j->service_slug, $data)->assertNotFound();
+    expect(Contact::sole()->subject)->toStartWith('Service Quote Request: ');
+});
+it('protects CSRF and rate limits Contact and quote requests', function () {
+    $t = wiToken($this);
+    $this->app->instance('env', 'staging');
+    $this->post('/contact-us', wiFields(['submission_token' => $t]))->assertStatus(419);
+    $this->app->instance('env', 'testing');
+    for ($i = 0; $i < 5; $i++) {
+        $this->postJson('/contact-us', ['submission_token' => $t])->assertUnprocessable();
+    }
+    $this->postJson('/contact-us', ['submission_token' => $t])->assertStatus(429);
+});
+it('rechecks current notification access and audits read mutations atomically', function () {
+    $root = wiRoot();
+    $contact = Contact::create(wiFields());
+    $note = Notification::create(['type' => 'contact', 'title' => 'Private', 'link' => '/admin/contacts/'.$contact->id, 'is_read' => false]);
+    $reader = wiLimited($root, ['notifications.view', 'notifications.update', 'contacts.view']);
+    $this->actingAs($reader)->patch('/notifications/read/'.$note->id)->assertRedirect('/admin/contacts/'.$contact->id);
+    expect(DB::table('security_audit_logs')->where('action', 'notification.read')->exists())->toBeTrue();
+    $note->refresh()->update(['is_read' => false]);
+    $snapshot = $reader->fresh();
+    $epoch = $snapshot->auth_version;
+    app(RbacAdministration::class)->assign($root, $reader, ['roles' => [], 'cms_access' => false, 'is_active' => true]);
+    expect(fn () => app(NotificationAdministration::class)->read($snapshot, $epoch, $note->id))->toThrow(AuthenticationException::class);
+    expect($note->fresh()->is_read)->toBeFalse();
+});
+it('never redirects notifications externally or to missing or mismatched destinations', function (string $url) {
+    $u = wiRoot();
+    $note = Notification::create(['type' => 'contact', 'title' => 'Legacy', 'link' => $url, 'is_read' => false]);
+    $this->actingAs($u)->patch('/notifications/read/'.$note->id)->assertRedirect('/notifications');
+    expect($note->fresh()->is_read)->toBeTrue();
+})->with(['https://unapproved.example/', '//unapproved.example/', '/admin/contacts/999999', '/admin/applications/1', 'javascript:inert()', '/admin/contacts/1?next=anything']);
+it('rolls back read-all and contact deletion when auditing fails without losing accepted data', function () {
+    $u = wiRoot();
+    $r = app(ContactSubmissions::class)->accept(hash('sha256', 'rollback'), wiFields());
+    $note = Notification::sole();
+    DB::statement("CREATE TRIGGER fail_website_audit BEFORE INSERT ON security_audit_logs BEGIN SELECT RAISE(ABORT, 'synthetic audit failure'); END");
+    try {
+        expect(fn () => app(NotificationAdministration::class)->read($u, $u->auth_version))->toThrow(QueryException::class);
+        expect(fn () => app(ContactAdministration::class)->delete($u, $u->auth_version, $r->contact_id))->toThrow(QueryException::class);
+        expect($note->fresh()->is_read)->toBeFalse();
+        expect($r->fresh()->contact_id)->not->toBeNull();
+        $this->assertDatabaseCount('contacts', 1);
+    } finally {
+        DB::statement('DROP TRIGGER fail_website_audit');
+    }
+});
+it('retains deletion tombstones cancels pending delivery removes links and denies unauthorized deletion', function () {
+    $u = wiRoot();
+    $key = hash('sha256', 'delete');
+    $r = app(ContactSubmissions::class)->accept($key, wiFields());
+    $viewer = wiLimited($u, ['contacts.view']);
+    $this->actingAs($viewer)->delete('/admin/contacts/'.$r->contact_id)->assertForbidden();
+    $this->get('/admin/contacts')->assertOk()->assertDontSee('title="Delete"', false);
+    $this->actingAs($u)->delete('/admin/contacts/'.$r->contact_id)->assertRedirect('/admin/contacts');
+    expect($r->fresh()->contact_id)->toBeNull();
+    expect($r->fresh()->mail_status)->toBe('cancelled');
+    (new SendContactNotification($r->reference))->handle();
+    expect(app(ContactSubmissions::class)->accept($key, wiFields())->reference)->toBe($r->reference);
+    $this->assertDatabaseCount('contacts', 0);
+    $this->assertDatabaseCount('notifications', 0);
+});
+it('creates services without optional images preserves slugs and uses the real delete redirect', function () {
+    $u = wiRoot();
+    $this->actingAs($u)->post('/admin/services', ['service_title' => 'Test Service', 'service_desc' => 'Existing facts', 'service_content' => '<h2>Formatting</h2>'])->assertRedirect('/admin/services');
+    $j = Service::sole();
+    expect($j->file_path)->toBe('');
+    $slug = $j->service_slug;
+    $this->get('/admin/services/'.$j->id.'/edit')->assertOk()->assertSee('name="_version"', false);
+    $data = ['_version' => Administration::version($j), 'service_title' => 'Renamed Service', 'service_desc' => $j->service_desc, 'service_content' => $j->service_content];
+    $this->put('/admin/services/'.$j->id, $data)->assertRedirect();
+    expect($j->fresh()->service_slug)->toBe($slug);
+    $this->put('/admin/services/'.$j->id, $data)->assertStatus(409);
+    $this->delete('/admin/services/'.$j->id, ['_version' => Administration::version($j->fresh())])->assertRedirect('/admin/services');
+});
+it('retains old service and product images on failed writes or rolled back replacements', function () {
+    $u = wiRoot();
+    $j = wiService(['file_path' => 'service_images/old.png']);
+    Storage::disk('public')->put($j->file_path, 'old-image');
+    $real = Storage::disk('public');
+    $mock = Mockery::mock($real)->makePartial();
+    $mock->shouldReceive('putFileAs')->andReturn(false);
+    Storage::shouldReceive('disk')->with('public')->andReturn($mock);
+    $this->actingAs($u)->put('/admin/services/'.$j->id, ['_version' => Administration::version($j), 'service_title' => $j->service_title, 'service_desc' => $j->service_desc, 'service_content' => $j->service_content, 'file_path' => UploadedFile::fake()->createWithContent('new.png', file_get_contents(public_path('img/ctabg.png')))])->assertStatus(503);
+    expect($j->fresh()->file_path)->toBe('service_images/old.png');
+    expect($real->get($j->file_path))->toBe('old-image');
+    $p = wiProduct();
+    $real->put($p->file_path, 'old-product');
+    $this->put('/admin/products/'.$p->id, ['_version' => Administration::version($p), 'product_name' => $p->product_name, 'product_group' => $p->product_group, 'product_type' => $p->product_type, 'product_desc' => $p->product_desc, 'features' => [['feature_title' => 'Existing feature']], 'file_path' => UploadedFile::fake()->createWithContent('new.png', file_get_contents(public_path('img/ctabg.png')))])->assertStatus(503);
+    expect($real->get($p->file_path))->toBe('old-product');
+    expect($p->fresh()->file_path)->toBe($p->file_path);
+});
+it('preserves product pricing and safe links while rejecting stale feature replacements', function () {
+    $u = wiRoot();
+    $p = wiProduct();
+    $p->pricing()->create(['pricing_name' => 'Existing plan', 'price' => 12.5, 'pricing_duration' => 'month']);
+    $data = ['_version' => Administration::version($p), 'product_name' => $p->product_name, 'product_type' => $p->product_type, 'product_group' => $p->product_group, 'product_desc' => $p->product_desc, 'product_url' => $p->product_url, 'features' => [['feature_title' => 'Updated feature']]];
+    $this->actingAs($u)->put('/admin/products/'.$p->id, $data)->assertRedirect();
+    $this->put('/admin/products/'.$p->id, $data)->assertStatus(409);
+    expect($p->pricing()->count())->toBe(1);
+    expect($p->features()->sole()->feature_title)->toBe('Updated feature');
+    $this->get('/software-solutions')->assertOk()->assertSee('Existing plan')->assertSee('12.50')->assertSee('noopener noreferrer');
+});
+it('uses safe image fallbacks for missing traversal symlink and invalid product destinations', function () {
+    $j = wiService(['file_path' => '../private.png']);
+    $p = wiProduct();
+    $p->update(['product_url' => 'javascript:inert()', 'file_path' => 'absent.png']);
+    expect(PublicImages::path('../private.png'))->toBeNull();
+    expect(PublicImages::path('https://evil.example/a.png'))->toBeNull();
+    $d = Storage::disk('public');
+    $d->put('product_logo/valid.png', 'synthetic');
+    symlink($d->path('product_logo/valid.png'), $d->path('product_logo/linked.png'));
+    expect(PublicImages::path('product_logo/linked.png'))->toBeNull();
+    expect(PublicImages::path('product_logo/valid.png'))->toBe('product_logo/valid.png');
+    $this->get('/services')->assertOk()->assertSee('/img/default-logo.png', false)->assertDontSee('/storage/../', false);
+    $this->get('/software-solutions')->assertOk()->assertDontSee('javascript:', false)->assertDontSee('Visit Product')->assertSee('/img/default-logo.png', false);
+});
+it('renders accurate contact actions navigation footer and shared destination headings', function () {
+    $this->get('/contact-us')->assertOk()->assertSee('mailto:company%40example.test', false)->assertSee('tel:+60123456789', false)->assertDontSee('smtpjs.com')->assertDontSee('index.html')->assertSee('aria-label="Open navigation menu"', false)->assertSee('class="page-title">Contact Us', false);
+    expect(ContactLinks::email("bad@example.test\r\n"))->toBeNull();
+    expect(ContactLinks::phone('javascript:bad'))->toBeNull();
+    foreach (['/', '/about-us', '/services', '/software-solutions', '/insights', '/careers', '/contact-us', '/knowledge-center', '/faqs', '/robots.txt', '/sitemap.xml'] as $url) {
+        $this->get($url)->assertOk();
+    }
+    $this->get('/services')->assertSee('class="page-title">Business Services', false);
+});
+it('guards populated receipt rollback and retains existing Contact schemas and history', function () {
+    $m = require database_path('migrations/2026_11_20_900000_create_contact_receipts.php');
+    expect(fn () => $m->up())->toThrow(RuntimeException::class);
+    app(ContactSubmissions::class)->accept(hash('sha256', 'migration'), wiFields());
+    expect(fn () => $m->down())->toThrow(RuntimeException::class);
+    $this->assertDatabaseCount('contacts', 1);
+});
+it('requires explicit individual review for uncertain mail retries and never changes acceptance', function () {
+    $r = app(ContactSubmissions::class)->accept(hash('sha256', 'uncertain'), wiFields());
+    $r->update(['mail_status' => 'uncertain']);
+    $this->artisan('contacts:mail-retry')->assertExitCode(0);
+    expect($r->fresh()->mail_status)->toBe('uncertain');
+    $this->artisan('contacts:mail-retry', ['--apply' => true])->assertExitCode(0);
+    expect($r->fresh()->mail_status)->toBe('uncertain');
+    $this->artisan('contacts:mail-retry', ['--apply' => true, '--confirm-uncertain' => true])->assertExitCode(1);
+    $this->artisan('contacts:mail-retry', ['reference' => $r->reference, '--apply' => true, '--confirm-uncertain' => true])->assertExitCode(0);
+    expect($r->fresh()->mail_status)->toBe('pending');
+    $this->assertDatabaseCount('contacts', 1);
+});
+
+it('revokes an in-progress service replacement before adoption and removes only new bytes', function () {
+    $u = wiRoot();
+    $j = wiService(['file_path' => 'service_images/original.png']);
+    $real = Storage::disk('public');
+    $real->put($j->file_path, 'original');
+    $mock = Mockery::mock($real)->makePartial();
+    $mock->shouldReceive('putFileAs')->once()->andReturnUsing(function ($folder, $file, $name) use ($real, $u) {
+        $p = $real->putFileAs($folder, $file, $name);
+        Rbac::mutate(fn () => Rbac::revoke($u));
+
+        return $p;
+    });
+    Storage::shouldReceive('disk')->with('public')->andReturn($mock);
+    $this->actingAs($u)->put('/admin/services/'.$j->id, ['_version' => Administration::version($j), 'service_title' => 'Changed', 'service_desc' => $j->service_desc, 'service_content' => $j->service_content, 'file_path' => UploadedFile::fake()->createWithContent('new.png', file_get_contents(public_path('img/ctabg.png')))])->assertRedirect('/login');
+    expect($j->fresh()->file_path)->toBe('service_images/original.png');
+    expect($real->get($j->file_path))->toBe('original');
+    expect($real->allFiles('service_images'))->toBe(['service_images/original.png']);
+});
+it('verifies successful image adoption and restores service data after later audit rollback', function () {
+    $u = wiRoot();
+    $j = wiService(['file_path' => 'service_images/original.png']);
+    $disk = Storage::disk('public');
+    $disk->put($j->file_path, 'original');
+    $data = ['service_title' => $j->service_title, 'service_desc' => $j->service_desc, 'service_content' => $j->service_content];
+    $image = fn () => UploadedFile::fake()->createWithContent('new.png', file_get_contents(public_path('img/ctabg.png')));
+    $this->actingAs($u)->put('/admin/services/'.$j->id, $data + ['_version' => Administration::version($j), 'file_path' => $image()])->assertRedirect();
+    $current = $j->fresh();
+    expect($current->file_path)->not->toBe($j->file_path);
+    expect($disk->get($j->file_path))->toBe('original');
+    expect(hash('sha256', $disk->get($current->file_path)))->toBe(hash_file('sha256', public_path('img/ctabg.png')));
+    $before = $disk->allFiles('service_images');
+    DB::statement("CREATE TRIGGER fail_service_audit BEFORE INSERT ON security_audit_logs BEGIN SELECT RAISE(ABORT, 'synthetic audit failure'); END");
+    try {
+        $this->put('/admin/services/'.$j->id, $data + ['_version' => Administration::version($current), 'file_path' => $image()])->assertStatus(503);
+        expect($j->fresh()->file_path)->toBe($current->file_path);
+        expect($disk->allFiles('service_images'))->toBe($before);
+    } finally {
+        DB::statement('DROP TRIGGER fail_service_audit');
+    }
+});
+it('rejects Contact tokens copied to another session while allowing a fresh intended message', function () {
+    $t = wiToken($this);
+    $this->post('/contact-us', wiFields(['submission_token' => $t]))->assertRedirect();
+    $this->post('/contact-us', wiFields(['submission_token' => $t]))->assertRedirect();
+    $this->assertDatabaseCount('contacts', 1);
+    $this->withSession(['_token' => Str::random(40)])->postJson('/contact-us', wiFields(['submission_token' => $t]))->assertUnprocessable();
+    $fresh = wiToken($this);
+    $this->post('/contact-us', wiFields(['submission_token' => $fresh, 'message' => 'Another intentional message']))->assertRedirect();
+    $this->assertDatabaseCount('contacts', 2);
+});
+
+it('lets read-only notification reviewers navigate safely without mutating read state', function () {
+    $root = wiRoot();
+    $r = app(ContactSubmissions::class)->accept(hash('sha256', 'read-only'), wiFields());
+    $note = Notification::sole();
+    $reader = wiLimited($root, ['dashboard.view', 'contacts.view', 'notifications.view']);
+    $this->actingAs($reader)->get('/dashboard')->assertOk()->assertSee('View all notifications')->assertSee('/admin/contacts/'.$r->contact_id, false);
+    $this->get('/notifications')->assertOk()->assertDontSee('Mark visible notifications as read');
+    $this->patch('/notifications/read/'.$note->id)->assertForbidden();
+    expect($note->fresh()->is_read)->toBeFalse();
+});

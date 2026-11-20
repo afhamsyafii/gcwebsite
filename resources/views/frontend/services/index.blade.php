@@ -41,20 +41,22 @@
                                 ->get();
                 @endphp
 
-                @foreach ( $serviceItem as $serviceItem )
+                @forelse ( $serviceItem as $serviceItem )
                     <div class="page-service-card">
-                        <img src="{{ asset('storage/' . $serviceItem->file_path) }}" alt="{{ $serviceItem->service_title }}">
+                        <img src="{{ \App\Support\PublicImages::url($serviceItem->file_path) }}" alt="{{ $serviceItem->service_title }}">
                         <div class="overlay"></div>
                         <div class="service-content">
                             <div class="icon">
-                                <img src="{{ asset('storage/' . $serviceItem->service_icon) }}" alt="">
+                                <img src="{{ \App\Support\PublicImages::url($serviceItem->service_icon) }}" alt="">
                             </div>
                             <h3>{{ $serviceItem->service_title }}</h3>
                             <p>{{ Str::limit($serviceItem->service_desc, 100, '...') }}</p>
                             <a href="/services/{{ $serviceItem->service_slug }}" class="read-more">Read More ></a>
                         </div>
                     </div>
-                @endforeach
+                @empty
+                    <p>No services are listed at the moment. Please contact us for assistance.</p>
+                @endforelse
 
                 
             </div>
