@@ -207,7 +207,7 @@ async function renderVisitorChart() {
             stroke: { curve: 'straight', width: 2 },
             markers: { size: data.values.length <= 14 ? 3 : 0 },
             fill: { type: 'solid', opacity: 0.12 },
-            grid: { borderColor: '#e2e8f0', padding: { left: 12, right: 15 } },
+            grid: { borderColor: '#e2e8f0', padding: { left: 12, right: 28 } },
             xaxis: {
                 categories: data.labels,
                 labels: { hideOverlappingLabels: true, rotate: 0, trim: true },
