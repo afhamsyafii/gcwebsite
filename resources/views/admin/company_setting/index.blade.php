@@ -9,7 +9,15 @@
     <section class="section">
         <form action="{{ route('company_setting.update') }}" method="POST" enctype="multipart/form-data" data-company-profile>
         @csrf
-        <input type="hidden" name="_version" value="{{ \App\Services\Branding\CompanyProfile::version($company) }}">
+        @php
+            // Old field values must retain their original version after validation redirects.
+            // Invalid/missing old versions require a reload, never a silent rebase.
+            $previousVersion = old('_version');
+            $formVersion = session()->hasOldInput()
+                ? (is_string($previousVersion) && preg_match('/^(?:new|[a-f0-9]{64})$/D', $previousVersion) ? $previousVersion : '')
+                : \App\Services\Branding\CompanyProfile::version($company);
+        @endphp
+        <input type="hidden" name="_version" value="{{ $formVersion }}">
         <div class="row">
             @php
                 $company ??= new \App\Models\CompanyDetails;

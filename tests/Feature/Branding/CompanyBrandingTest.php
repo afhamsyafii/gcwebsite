@@ -330,3 +330,28 @@ it('refuses filename collisions without overwriting an existing referenced image
         Str::createUuidsNormally();
     }
 });
+
+it('never rebases old form values onto a newer profile after upload validation fails', function (string $state) {
+    $u = cbRoot();
+    $c = $state === 'existing' ? cbCompany() : null;
+    $oldVersion = CompanyProfile::version($c);
+    app(CompanyProfile::class)->save($u, $u->auth_version, $oldVersion, ['company_name' => 'Concurrent Winner']);
+    $winner = CompanyDetails::sole();
+    $this->actingAs($u);
+    $response = $this->followingRedirects()->from('/admin/company-setting')->post('/admin/company-setting', ['_version' => $oldVersion, 'company_name' => 'Stale Input', 'favicon_path' => BF::upload('bad.ico', 'inert invalid icon')])->assertOk();
+    preg_match('/name="_version" value="([^"]*)"/', $response->getContent(), $m);
+    expect($m[1])->toBe($oldVersion);
+    // Retry corrected fields with the token the validation page actually supplied.
+    $this->followRedirects = false;
+    $this->post('/admin/company-setting', ['_version' => $m[1], 'company_name' => 'Stale Input', 'favicon_path' => BF::upload('good.ico', BF::ico())])->assertStatus(409);
+    expect($winner->fresh()->company_name)->toBe('Concurrent Winner');
+})->with(['existing', 'new']);
+
+it('does not replace invalid old form versions with a current usable token', function ($version) {
+    $u = cbRoot();
+    $c = cbCompany();
+    $this->actingAs($u);
+    $response = $this->followingRedirects()->from('/admin/company-setting')->post('/admin/company-setting', ['_version' => $version, 'company_name' => 'Unversioned Input'])->assertOk();
+    expect($response->getContent())->toContain('name="_version" value=""');
+    expect($c->fresh()->company_name)->toBe('Synthetic Company');
+})->with(['missing' => [null], 'invalid' => ['wrong'], 'array' => [[]]]);
