@@ -71,7 +71,7 @@ class InsightController extends Controller
             ->where('status', 'published')
             ->firstOrFail();
 
-        $insight->increment('view_count');
+        // Only rendered public detail requests own visitor view counting.
 
         return response()->json($insight);
     }

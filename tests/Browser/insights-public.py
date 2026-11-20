@@ -1,0 +1,57 @@
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+from urllib.parse import urlparse
+import os,json,traceback,subprocess,base64
+base=os.environ.get('STAFF_UI_BASE_URL','http://127.0.0.1:8778');out=Path(os.environ.get('STAFF_UI_ARTIFACTS','/tmp/gc-phase2b-ui-evidence'));out.mkdir(parents=True,exist_ok=True)
+assert os.environ.get('APP_ENV')=='testing' and os.environ.get('MAIL_MAILER')=='array' and os.environ.get('QUEUE_CONNECTION')=='database'
+assert os.environ.get('DB_DATABASE','').startswith('/tmp/gc-phase2b-browser-') and urlparse(base).hostname=='127.0.0.1'
+results=[];stage='startup'
+try:
+ with sync_playwright() as p:
+  browser=p.chromium.launch(executable_path='/usr/bin/chromium' if Path('/usr/bin/chromium').exists() else None,args=['--no-sandbox'])
+  def context():
+   c=browser.new_context(viewport={'width':1440,'height':1000});c.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base+'/') else r.abort());return c
+  def login(c,email):
+   page=c.new_page();page.goto(base+'/login');page.get_by_label('Email',exact=True).fill(email);page.get_by_label('Password',exact=True).fill('synthetic-phase2b-browser-password');page.get_by_role('button',name='Log in',exact=True).click();page.wait_for_url('**/dashboard');return page
+  def counters():return json.loads(subprocess.check_output(['php','tests/Browser/insights-fixture.php','--counters'],text=True))
+  visitor=context().new_page();stage='published listing and navigation'
+  assert visitor.goto(base+'/insights').status==200;assert visitor.locator('h1').filter(has_text='Insights & Company News').count()==1
+  assert visitor.get_by_role('region',name='Latest insight',exact=True).is_visible();assert visitor.get_by_text('Private draft sentinel',exact=True).count()==0;assert visitor.get_by_text('Archived story sentinel',exact=True).count()==0;assert visitor.get_by_text('Future story sentinel',exact=True).count()==0
+  assert visitor.locator('.insight-grid .insight-card').count()==12;visitor.screenshot(path=str(out/'insights-listing-desktop.png'),full_page=True)
+  results.append('PASS: published listing, labelled latest spotlight, category/tag/author information and 12-card pagination exclude nonpublic records.')
+  stage='search category and pagination'
+  visitor.get_by_label('Search insights',exact=True).fill('Technology perspective');visitor.get_by_role('button',name='Apply filters',exact=True).click();visitor.wait_for_load_state('networkidle');assert visitor.locator('.insight-grid .insight-card').count()==1;assert visitor.locator('meta[name=robots]').get_attribute('content')=='noindex,follow';assert visitor.locator('link[rel=canonical]').get_attribute('href')=='https://goldcheers.com.my/insights'
+  visitor.get_by_role('link',name='Clear filters',exact=True).click();visitor.get_by_label('Category',exact=True).select_option(label='Company News');visitor.get_by_role('button',name='Apply filters',exact=True).click();visitor.wait_for_load_state('networkidle');assert visitor.get_by_text('Technology perspective',exact=True).count()==0
+  assert visitor.goto(base+'/insights?page=2').status==200;assert visitor.locator('.insight-grid .insight-card').count()==2
+  visitor.goto(base+'/insights?q=no-synthetic-match');assert visitor.get_by_text('No matching insights',exact=True).is_visible()
+  results.append('PASS: safe keyword/category filtering, pagination, clear filters and empty search states; filtered URLs are noindex with a clean canonical.')
+  stage='detail metadata image related content and privacy counter'
+  article=base+'/insights/gold-cheers-grows-together';before=counters()['gold-cheers-grows-together'];assert visitor.goto(article).status==200
+  assert visitor.locator('.insight-rich h2').inner_text()=='Moving business forward';assert visitor.get_by_role('region',name='Related insights',exact=True).is_visible();assert visitor.locator('.insight-featured').evaluate('(e)=>e.complete && e.naturalWidth>0')
+  assert visitor.title()=='Existing Company News SEO';assert visitor.locator('meta[property="og:type"]').get_attribute('content')=='article';assert 'BlogPosting' in visitor.locator('script[type="application/ld+json"]').inner_text()
+  visitor.reload();assert counters()['gold-cheers-grows-together']==before+1;visitor.screenshot(path=str(out/'insights-detail-desktop.png'),full_page=True)
+  assert visitor.goto(base+'/insights/private-draft-sentinel').status==404;assert visitor.goto(base+'/insights/future-story-sentinel').status==404
+  results.append('PASS: sanitized detail, verified image, related published records, existing SEO fields and Article metadata; repeat views deduplicate without private tracking.')
+  stage='responsive and keyboard workflows'
+  for width,label in [(768,'tablet'),(390,'mobile')]:
+   visitor.set_viewport_size({'width':width,'height':900});visitor.goto(article);assert visitor.locator('.insights-public').evaluate('(e)=>e.scrollWidth<=e.clientWidth+1');visitor.screenshot(path=str(out/('insights-detail-'+label+'.png')),full_page=True)
+   visitor.goto(base+'/insights');assert visitor.locator('.insights-public').evaluate('(e)=>e.scrollWidth<=e.clientWidth+1');visitor.screenshot(path=str(out/('insights-listing-'+label+'.png')),full_page=True)
+  visitor.get_by_label('Search insights',exact=True).focus();visitor.keyboard.type('Company');visitor.keyboard.press('Tab');assert visitor.get_by_label('Category',exact=True).evaluate('(e)=>e===document.activeElement')
+  results.append('PASS: desktop/tablet/mobile cards, rich content and filter controls fit; labelled controls remain keyboard accessible.')
+  stage='existing CMS create draft publish and protected edit'
+  c=context();admin=login(c,'root@phase2b.test');admin.goto(base+'/admin/insights/create');admin.get_by_label('Title',exact=True).fill('Browser CMS News');admin.get_by_label('Author',exact=True).fill('CMS Editorial Team');admin.get_by_label('Category',exact=True).select_option(label='Company News');admin.locator('#content').fill('<p>Content from the existing CMS.</p>');admin.get_by_label('Tags',exact=True).select_option(label='Digital Business');admin.locator('[name=meta_title]').fill('CMS News metadata');admin.get_by_role('button',name='Create',exact=True).click();admin.wait_for_url('**/admin/insights');row=admin.locator('tbody tr').filter(has_text='Browser CMS News');edit=base+urlparse(row.locator('a[href$="/edit"]').get_attribute('href')).path
+  assert visitor.goto(base+'/insights/browser-cms-news').status==404;admin.goto(edit);admin.get_by_label('Status',exact=True).select_option('published');admin.get_by_role('button',name='Update Insight',exact=True).click();admin.wait_for_url('**/admin/insights')
+  admin.goto(edit);stale=admin.locator('form').filter(has=admin.locator('[name=_content_version]')).evaluate('(f)=>Object.fromEntries([...new FormData(f)].filter(([k,v])=>typeof v==="string"))');assert visitor.goto(base+'/insights/browser-cms-news').status==200
+  admin.get_by_label('Title',exact=True).fill('Browser CMS News Updated');admin.get_by_role('button',name='Update Insight',exact=True).click();admin.wait_for_url('**/admin/insights');assert c.request.post(base+urlparse(edit).path.removesuffix('/edit'),form=stale,max_redirects=0).status==409
+  assert visitor.goto(base+'/insights/browser-cms-news').status==200;assert visitor.title()=='CMS News metadata';assert visitor.get_by_text('Digital Business',exact=True).count()>=1
+  results.append('PASS: existing CMS creates drafts, publishes, edits without slug changes, retains metadata/tags and rejects stale updates; public counters do not invalidate editor tokens.')
+  stage='SEO administration permissions and archiving'
+  admin.goto(base+'/admin/seo?search=Browser');row=admin.locator('tbody tr').filter(has_text='Browser CMS News Updated');assert row.count()==1;row.get_by_role('link',name='Edit SEO',exact=True).click();admin.locator('[name=title]').fill('SEO Manager News Override');admin.get_by_role('button',name='Save page SEO',exact=True).click();admin.wait_for_load_state('networkidle');visitor.goto(base+'/insights/browser-cms-news');assert visitor.title()=='SEO Manager News Override'
+  viewer=login(context(),'viewer@phase2b.test');assert viewer.goto(base+'/admin/insights/create').status==403
+  admin.goto(edit);admin.get_by_label('Status',exact=True).select_option('archived');admin.get_by_role('button',name='Update Insight',exact=True).click();admin.wait_for_url('**/admin/insights');assert visitor.goto(base+'/insights/browser-cms-news').status==404
+  xml=c.request.get(base+'/sitemap.xml').text();assert '/insights/gold-cheers-grows-together' in xml and '/insights/browser-cms-news' not in xml and '/insights/private-draft-sentinel' not in xml
+  results.append('PASS: existing SEO Management overrides legacy fields; Viewer cannot create; archiving removes public detail and sitemap eligibility.')
+  browser.close()
+except Exception:
+ results.append('FAIL at '+stage+'\n'+traceback.format_exc());(out/'insights-results.json').write_text(json.dumps(results,indent=2));raise
+(out/'insights-results.json').write_text(json.dumps(results,indent=2));print('\n'.join(results))

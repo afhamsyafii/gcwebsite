@@ -39,9 +39,7 @@ Route::get('/services', function () {
 });
 Route::get('/services/{slug}', [Frontend\ServiceController::class, 'show'])->name('services.show');
 Route::post('/services/{slug}', [Frontend\ServiceController::class, 'quote'])->middleware('throttle:5,1')->name('services.quote');
-Route::get('/insights', function () {
-    return view('frontend.insights.index');
-})->name('frontend.insights.index');
+Route::get('/insights', [Frontend\InsightController::class, 'index'])->name('frontend.insights.index');
 Route::get('/insights/{slug}', [Frontend\InsightController::class, 'show'])->name('insights.show');
 Route::post('/contact-us', [Frontend\ContactController::class, 'store'])->middleware('throttle:5,1')->name('contact.store');
 

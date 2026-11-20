@@ -58,7 +58,7 @@ class DiscoveryController extends Controller
         if (! $settings['indexable']) {
             $rules .= "Disallow: /\n";
         } else {
-            foreach (['/admin', '/dashboard', '/login', '/register', '/profile', '/account/', '/staff/', '/forgot-password', '/reset-password', '/notifications', '/page-assets/', '/custom-pages/', '/insights', '/careers'] as $path) {
+            foreach (['/admin', '/dashboard', '/login', '/register', '/profile', '/account/', '/staff/', '/forgot-password', '/reset-password', '/notifications', '/page-assets/', '/custom-pages/', '/careers'] as $path) {
                 $rules .= 'Disallow: '.$path."\n";
             }
         }
