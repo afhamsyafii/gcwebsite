@@ -37,15 +37,19 @@ function admissionVerify(bool $ok, string $message): void
         throw new RuntimeException($message);
     }
 }
+$stage = 'setup';
 try {
     admissionVerify(DB::transactionLevel() === 0, 'No wrapping transaction permitted');
     Notification::fake();
     CompanyDetails::firstOrCreate(['company_name' => 'Queue failure fixture'], ['brand_name' => 'Gold-Cheers']);
-    $root = User::factory()->create();
+    $stage = 'root-fixture';
+    $root = User::factory()->create(['email' => Str::uuid().'@admission.test']);
+    $stage = 'bootstrap';
     Artisan::call('rbac:super-admin', ['user' => $root->id, '--reviewed' => true]);
     $root->refresh();
     $realQueue = app('queue');
     Queue::fake();
+    $stage = 'invitation-fixture';
     $invite = app(StaffInvitations::class)->create($root, $root->auth_version, ['name' => 'Queue fixture', 'email' => Str::uuid().'@admission.test', 'role_ids' => [Role::findByName('Viewer')->id]]);
     $job = Queue::pushed(SendStaffInvitation::class, fn ($j) => $j->invitationId === $invite->id)->last();
     $token = (fn () => $this->token)->call($job);
@@ -54,6 +58,7 @@ try {
     config(['queue.connections.admission-fault' => ['driver' => 'database', 'table' => 'staff_admission_missing', 'queue' => 'default', 'retry_after' => 90], 'queue.default' => 'admission-fault']);
     $send = fn () => app(Illuminate\Contracts\Http\Kernel::class)->handle(Request::create('/staff/invitations/'.$invite->uuid, 'POST', ['invitation_token' => $token, 'email' => $invite->email, 'password' => 'synthetic-admission-password', 'password_confirmation' => 'synthetic-admission-password'], [], [], ['HTTP_ACCEPT' => 'application/json']));
     $before = User::count();
+    $stage = 'activation';
     $response = $send();
     admissionVerify($response->getStatusCode() === 200, 'Committed activation did not return success');
     $user = User::where('email', $invite->email)->firstOrFail();
@@ -69,7 +74,7 @@ try {
     admissionVerify($failed->fresh()->resend_count === 1 && $failed->fresh()->delivery_failed_at !== null, 'Resend queue failure misrepresented');
     echo "PASS: create/resend persist the intended invitation and record delivery failure without claiming acceptance\n";
 
-    $holder = User::factory()->create();
+    $holder = User::factory()->create(['email' => Str::uuid().'@admission.test']);
     $oldEmail = $holder->email;
     app(UserAccounts::class)->profile($holder, $holder->auth_version, ['email' => Str::uuid().'@admission.test'], null);
     $holder->refresh();
@@ -107,6 +112,6 @@ try {
     admissionVerify(! str_contains($records, $token) && ! str_contains($records, $user->auth_version), 'Failure record leaked a credential');
 } catch (Throwable $error) {
     // Never print queue exceptions: SQL bindings may contain encrypted credential jobs.
-    fwrite(STDERR, 'FAIL: staff admission regression '.class_basename($error)."\n");
+    fwrite(STDERR, 'FAIL: staff admission regression '.$stage.' '.class_basename($error)."\n");
     exit(1);
 }

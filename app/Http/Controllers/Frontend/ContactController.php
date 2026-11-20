@@ -3,67 +3,30 @@
 namespace App\Http\Controllers\Frontend;
 
 use App\Http\Controllers\Controller;
-use App\Models\Contact;
-use App\Models\Notification;
+use App\Http\Requests\Website\ContactRequest;
+use App\Services\Website\ContactSubmissions;
+use App\Services\Website\ProcessingFailure;
+use App\Services\Website\SubmissionTokens;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Mail;
 
 class ContactController extends Controller
 {
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
+    public function index(Request $r)
     {
-        //
+        return view('frontend.contact', ['submissionToken' => app(SubmissionTokens::class)->issue($r, 'contact')]);
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
+    public function store(ContactRequest $r)
     {
-        $request->validate([
-            'full_name' => 'required|string|max:255',
-            'email' => 'required|email',
-            'phone' => 'required|string|max:20',
-            'subject' => 'required|string|max:255',
-            'message' => 'required|string|max:10000',
-        ]);
+        $key = app(SubmissionTokens::class)->key($r, 'contact');
+        try {
+            app(ContactSubmissions::class)->accept($key, $r->validated());
+        } catch (ProcessingFailure) {
+            $r->session()->flashInput($r->only(['full_name', 'email', 'phone', 'subject', 'message']));
 
-        // Save to database
-        $contact = Contact::create($request->only(['full_name', 'email', 'phone', 'subject', 'message']));
+            return response()->view('frontend.contact', ['submissionToken' => $r->input('submission_token'), 'submissionError' => 'Your message was not accepted. Please try again shortly.'], 503);
+        }
 
-        // Send email notification
-        Mail::send('emails.contact', ['contact' => $contact], function ($m) use ($contact) {
-            $m->from('admin@goldcheers.com.my', 'Gold Cheers Website');
-            $m->replyTo($contact->email, $contact->full_name);
-            $m->to('admin@goldcheers.com.my', 'Admin')
-                ->subject('New Contact Message from '.$contact->full_name.': '.$contact->subject);
-        });
-
-        Notification::create([
-            'type' => 'contact',
-            'title' => 'New Mail Received',
-            'message' => $contact->full_name.' sent a new message: ',
-            'link' => route('admin.contacts.show', $contact->id),
-            'is_read' => false,
-        ]);
-
-        return back()->with('success', 'Your message has been sent successfully!');
-    }
-
-    public function quote(Request $request)
-    {
-        $request->validate([
-            'full_name' => 'required|string|max:255',
-            'email' => 'required|email',
-            'phone' => 'required|string|max:20',
-            'message' => 'required|string|max:10000',
-        ]);
-
-        // Here you can handle the quote request, e.g., save it to the database or send an email
-
-        return back()->with('success', 'Your quote request has been submitted successfully!');
+        return redirect('/contact-us')->with('success', 'Your message has been received. Our team can review it even if email delivery is delayed.');
     }
 }

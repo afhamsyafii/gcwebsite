@@ -24,9 +24,7 @@ Route::get('/', function () {
 Route::get('/about-us', function () {
     return view('frontend.about');
 });
-Route::get('/contact-us', function () {
-    return view('frontend.contact');
-});
+Route::get('/contact-us', [Frontend\ContactController::class, 'index']);
 Route::get('/careers', [Frontend\CareerController::class, 'index'])->name('frontend.careers.index');
 Route::get('/careers/{slug}/apply', [Frontend\CareerApplicationController::class, 'create'])->name('frontend.careers.apply');
 Route::post('/careers/{slug}/apply', [Frontend\CareerApplicationController::class, 'store'])->middleware('throttle:5,1,career-submit:')->name('frontend.careers.submit');

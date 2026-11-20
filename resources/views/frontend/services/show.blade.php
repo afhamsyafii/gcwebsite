@@ -9,7 +9,7 @@
           <div class="service-content">
             <h2>{{ $service->service_title }}</h2>
             <p>{{ $service->service_desc }}</p>
-            <img src="{{ asset('storage/' . $service->file_path) }}" alt="">
+            <img src="{{ \App\Support\PublicImages::url($service->file_path) }}" alt="">
             {!! $service->service_content !!}
           </div>
         </div>
@@ -44,15 +44,22 @@
             
             <hr>
             
-            <form action="{{ route('services.quote', request()->slug) }}" method="POST">
+            <form action="{{ route('services.quote', $service->service_slug) }}" method="POST" data-website-message>
               @csrf
-              <input type="text" name="full_name" placeholder="Your Name" required>
-              <input type="email" name="email" placeholder="Your Email" required>
-              <input type="text" name="phone" placeholder="Your Phone Number" required>
-              <textarea name="message" placeholder="Your Message" required></textarea>
+              <input type="hidden" name="submission_token" value="{{ $submissionToken }}">
+              @if(isset($submissionError))<div class="alert alert-danger" role="alert">{{ $submissionError }}</div>@endif
+              @if($errors->any())<div class="alert alert-danger" role="alert"><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
+              <label for="quote-full_name">Your Name</label>
+              <input id="quote-full_name" maxlength="255" value="{{ old('full_name') }}" type="text" name="full_name" placeholder="Your Name" required>
+              <label for="quote-email">Your Email</label>
+              <input id="quote-email" maxlength="254" value="{{ old('email') }}" type="email" name="email" placeholder="Your Email" required>
+              <label for="quote-phone">Your Phone Number</label>
+              <input id="quote-phone" maxlength="20" value="{{ old('phone') }}" type="text" name="phone" placeholder="Your Phone Number" required>
+              <label for="quote-message">Your Message</label>
+              <textarea id="quote-message" name="message" maxlength="10000" placeholder="Your Message" required>{{ old('message') }}</textarea>
               <button type="submit">Submit</button>
               @if (session('success'))
-                <div class="alert alert-success mt-3">{{ session('success') }}</div>
+                <div class="alert alert-success mt-3" role="status">{{ session('success') }}</div>
               @endif
             </form>
           </div>
@@ -70,7 +77,7 @@
               @php
                   $company = \App\Models\CompanyDetails::first() ?? new \App\Models\CompanyDetails;
               @endphp
-              <a href="tel: {{ $company->phone }}" class="contact-btn">{{ $company->phone }}</a>
+              @if($phoneLink = \App\Support\ContactLinks::phone($company->phone))<a href="{{ $phoneLink }}" class="contact-btn">{{ $company->phone }}</a>@else<span>{{ $company->phone }}</span>@endif
             </div>
             
           </div>
@@ -100,7 +107,7 @@
           @foreach ($relatedServices as $relatedService)
             <div class="r-s-card">
               <div class="icon">
-                <img src="{{ asset('storage/' . $relatedService->service_icon) }}" alt="">
+                <img src="{{ \App\Support\PublicImages::url($relatedService->service_icon) }}" alt="">
               </div>
               <a href="/services/{{ $relatedService->service_slug }}">
                 <h3>{{ $relatedService->service_title }}</h3>
@@ -112,4 +119,5 @@
         
       </div>
     </section>
+<script src="{{ asset('js/website-messages.js') }}" defer></script>
 </x-page-layout>

@@ -1,4 +1,4 @@
-<x-page-layout>
+<x-page-layout title="Insights" :links="[['label' => 'Insights']]">
 <section class="container py-5 insights-public">
     <link rel="stylesheet" href="{{ asset('css/insights.css') }}">
     <nav class="mb-4" aria-label="Insights breadcrumbs"><a href="/">Home</a> <span aria-hidden="true">/</span> <span aria-current="page">Insights</span></nav>

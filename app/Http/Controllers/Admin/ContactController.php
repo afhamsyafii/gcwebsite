@@ -3,8 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
 use App\Models\Contact;
+use App\Services\Website\ContactAdministration;
+use Illuminate\Http\Request;
 
 class ContactController extends Controller
 {
@@ -13,8 +14,9 @@ class ContactController extends Controller
      */
     public function index()
     {
-        
+
         $contacts = Contact::latest()->paginate(10);
+
         return view('admin.contacts.index', compact('contacts'));
     }
 
@@ -39,7 +41,8 @@ class ContactController extends Controller
      */
     public function show(string $id)
     {
-        $contact = Contact::findOrFail($id);
+        $contact = Contact::with('receipt.service')->findOrFail($id);
+
         return view('admin.contacts.view', compact('contact'));
     }
 
@@ -62,10 +65,9 @@ class ContactController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(string $id)
+    public function destroy(Request $r, string $id)
     {
-        $contact = Contact::findOrFail($id);
-        $contact->delete();
+        app(ContactAdministration::class)->delete($r->user(), (string) $r->session()->get('auth_version'), (int) $id);
 
         return redirect()->route('admin.contacts.index')->with('success', 'Contact message deleted successfully.');
     }

@@ -4,146 +4,94 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Service;
+use App\Security\Rbac;
+use App\Services\Website\Administration;
+use App\Services\Website\ProcessingFailure;
+use App\Services\Website\PublicImageUploads;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class ServiceController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
     public function index()
     {
-        return view('admin.services.index', [
-            'service' => Service::all(), // Replace with actual service data retrieval
-        ]);
+        return view('admin.services.index', ['service' => Service::all()]);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
     public function create()
     {
         return view('admin.services.create');
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
-    {
-        request()->validate([
-            'service_title' => 'required|string|max:255',
-            'service_desc' => 'required|string|max:255',
-            'service_icon' => 'nullable|mimes:jpeg,png,jpg,gif|extensions:jpeg,png,jpg,gif|max:2048',
-            'file_path' => 'nullable|image|mimes:jpeg,png,jpg,gif|extensions:jpeg,png,jpg,gif|max:2048',
-            'service_content' => 'required',
-        ]);
-
-        $slug = $request->slug ?? Str::slug($request->service_title);
-
-        Service::create([
-            'service_title' => $request->service_title,
-            'service_slug' => Str::slug($request->service_title).'-'.uniqid(),
-            'service_desc' => $request->service_desc,
-            'service_icon' => $request->file('service_icon')?->store('service_icons', 'public'),
-            'file_path' => $request->file('file_path') ? $request->file('file_path')->store('service_images', 'public') : null,
-            'service_content' => $request->service_content,
-        ]);
-
-        return redirect('/admin/services');
-    }
-
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
-    {
-        //
-    }
-
-    /**
-     * Show the form for editing the specified resource.
-     */
     public function edit(Service $service)
     {
-        return view('admin.services.edit', [
-            'services' => $service,
-            'service' => Service::all(),
-        ]);
+        return view('admin.services.edit', ['services' => $service, 'service' => Service::all()]);
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Service $service, Request $request)
+    public function show(string $id)
     {
-        request()->validate([
-            'service_title' => 'required|string|max:255',
-            'service_desc' => 'required|string|max:255',
-            'service_icon' => 'nullable|mimes:jpeg,png,jpg,gif|extensions:jpeg,png,jpg,gif|max:2048',
-            'file_path' => 'nullable|image|mimes:jpeg,png,jpg,gif|extensions:jpeg,png,jpg,gif|max:2048',
-            'service_content' => 'required',
-        ]);
+        abort(404);
+    } // No existing admin detail screen or link.
 
-        // Check if a new file is uploaded
-        if (request()->hasFile('file_path')) {
-            // Delete old image if it exists
-            if ($service->file_path && Storage::disk('public')->exists($service->file_path)) {
-                Storage::disk('public')->delete($service->file_path);
+    private function save(Request $r, ?Service $service = null)
+    {
+        $data = $r->validate(['service_title' => 'required|string|max:255', 'service_desc' => 'required|string|max:255', 'service_content' => 'required|string|max:200000', 'service_icon' => 'nullable|image|mimes:jpeg,png,jpg,gif|extensions:jpeg,png,jpg,gif|max:2048', 'file_path' => 'nullable|image|mimes:jpeg,png,jpg,gif|extensions:jpeg,png,jpg,gif|max:2048'] + ($service ? ['_version' => 'required|string|size:64'] : []));
+        $prepared = [];
+        $uploads = app(PublicImageUploads::class);
+        try {
+            $prepared = $uploads->prepare(array_filter(['service_icon' => $r->file('service_icon'), 'file_path' => $r->file('file_path')]), ['service_icon' => 'service_icons', 'file_path' => 'service_images']);
+            Rbac::mutate(function () use ($r, $service, $data, $prepared) {
+                $actor = Administration::actor($r->user(), (string) $r->session()->get('auth_version'), $service ? 'services.update' : 'services.create');
+                $current = $service ? Service::whereKey($service->id)->lockForUpdate()->firstOrFail() : new Service;
+                if ($service) {
+                    abort_unless(hash_equals(Administration::version($current), $data['_version']), 409, 'Service changed. Reload before saving.');
+                } else {
+                    $slug = Str::slug($data['service_title']);
+                    if ($slug === '') {
+                        throw ValidationException::withMessages(['service_title' => 'Use a title with a valid URL representation.']);
+                    }
+                    $current->service_slug = substr($slug, 0, 180).'-'.Str::lower(Str::random(12));
+                    $current->file_path = '';
+                    $current->service_icon = '';
+                }
+                $current->fill(Arr::only($data, ['service_title', 'service_desc', 'service_content']) + $prepared)->save();
+                Rbac::audit($service ? 'service.updated' : 'service.created', 'service:'.$current->id, [], $actor->id);
+            });
+        } catch (\Throwable $e) {
+            $uploads->discard($prepared);
+            if ($e instanceof ProcessingFailure || $e instanceof QueryException) {
+                return response()->json(['message' => 'Service could not be saved. Existing images have been retained.'], 503);
             }
-
-            // Store the new image
-            $filePath = request('file_path')->store('service_images', 'public');
-        } else {
-            $filePath = $service->file_path; // Keep existing file if no new file is uploaded
+            throw $e;
         }
 
-        if (request()->hasFile('service_icon')) {
-            // Delete old image if it exists
-            if ($service->service_icon && Storage::disk('public')->exists($service->service_icon)) {
-                Storage::disk('public')->delete($service->service_icon);
-            }
-
-            // Store the new image
-            $service_icon = $request->file('service_icon')->store('service_icons', 'public');
-        } else {
-            $service_icon = $service->service_icon; // Keep existing file if no new file is uploaded
-        }
-
-        $slug = $request->slug ?? Str::slug($request->service_title);
-
-        $service->update([
-            'service_title' => $request->service_title,
-            'service_slug' => Str::slug($request->service_title).'-'.uniqid(),
-            'service_desc' => $request->service_desc,
-            'service_icon' => $service_icon,
-            'file_path' => $filePath,
-            'service_content' => $request->service_content,
-        ]);
-
-        return redirect('/admin/services')->with('success', 'Service updated successfully!');
+        return redirect()->route('services.index')->with('success', 'Service saved; existing URL retained.');
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
+    public function store(Request $r)
     {
-        $service = Service::findOrFail($id);
+        return $this->save($r);
+    }
 
-        // Delete the associated file if it exists
-        if ($service->file_path && Storage::disk('public')->exists($service->file_path)) {
-            Storage::disk('public')->delete($service->file_path);
-        }
+    public function update(Service $service, Request $r)
+    {
+        return $this->save($r, $service);
+    }
 
-        if ($service->service_icon && Storage::disk('public')->exists($service->service_icon)) {
-            Storage::disk('public')->delete($service->service_icon);
-        }
+    public function destroy(Request $r, string $id)
+    {
+        $r->validate(['_version' => 'required|string|size:64']);
+        Rbac::mutate(function () use ($r, $id) {
+            $actor = Administration::actor($r->user(), (string) $r->session()->get('auth_version'), 'services.delete');
+            $current = Service::whereKey($id)->lockForUpdate()->firstOrFail();
+            abort_unless(hash_equals(Administration::version($current), $r->input('_version')), 409, 'Service changed. Reload before deleting.');
+            $current->delete(); // Public assets retained for reviewed reconciliation; quote history retained by nullable FK.
+            Rbac::audit('service.deleted', 'service:'.$id, [], $actor->id);
+        });
 
-        $service->delete();
-
-        return redirect()->route('admin.services.index')->with('success', 'Service deleted successfully.');
+        return redirect()->route('services.index')->with('success', 'Service deleted; quotation history retained.');
     }
 }

@@ -39,7 +39,7 @@
                 <td class="align-middle"><img style="width:100px;"src="{{ asset('storage/' . $services->file_path) }}"></td>
                 <td class="align-middle">
                   @can('services.update')
-<a href="/admin/services/{{ $services->id }}/edit" class="btn btn-info">
+<a href="/admin/services/{{ $services->id }}/edit" class="btn btn-info" aria-label="Edit service">
                     <i class="bi bi-pencil text-white"></i>
                   </a>
 @endcan
@@ -47,7 +47,8 @@
 <form action="/admin/services/{{ $services->id }}" method="POST" onsubmit="return confirm('Are you sure you want to delete this content?');">
                   @csrf
                   @method('DELETE')
-                    <button type="submit" class="btn btn-danger"><i class="bi bi-trash3"></i></button>
+<input type="hidden" name="_version" value="{{ \App\Services\Website\Administration::version($services) }}">
+                    <button type="submit" class="btn btn-danger" aria-label="Delete service"><i class="bi bi-trash3"></i></button>
                   </form>
 @endcan
                   
