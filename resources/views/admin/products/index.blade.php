@@ -54,6 +54,7 @@
 <form action="/admin/products/{{ $products->id }}" method="POST" onsubmit="return confirm('Are you sure you want to delete this content?');">
                   @csrf
                   @method('DELETE')
+<input type="hidden" name="_version" value="{{ \App\Services\Website\Administration::version($products) }}">
                     <button type="submit" class="btn btn-danger"><i class="bi bi-trash3"></i></button>
                   </form>
 @endcan

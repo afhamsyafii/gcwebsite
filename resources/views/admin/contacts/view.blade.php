@@ -10,7 +10,7 @@
                 
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <h5 class="mb-0">Message Details</h5>
-                    <a href="{{ url()->previous() }}" class="btn btn-sm btn-secondary">
+                    <a href="{{ route('admin.contacts.index') }}" class="btn btn-sm btn-secondary">
                         <i class="bi bi-arrow-left"></i> Back
                     </a>
                 </div>
@@ -31,7 +31,7 @@
                             <i class="bi bi-envelope"></i> Email
                         </div>
                         <div class="col-md-9">
-                            <a href="mailto:{{ $contact->email }}">{{ $contact->email }}</a>
+                            @if($emailLink = \App\Support\ContactLinks::email($contact->email))<a href="{{ $emailLink }}">{{ $contact->email }}</a>@else{{ $contact->email }}@endif
                         </div>
                     </div>
 
@@ -53,6 +53,9 @@
                         </div>
                     </div>
 
+                    @if($contact->receipt)<p>Email notification: <strong>{{ $contact->receipt->mail_status }}</strong>. The message is accepted independently of email delivery.</p>
+                    @if($contact->receipt->service)<p>Requested service: {{ $contact->receipt->service->service_title }}</p>@endif
+                    @endif
                     <hr>
 
                     <div class="mb-2 fw-bold text-muted">

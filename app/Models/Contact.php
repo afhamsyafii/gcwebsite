@@ -15,4 +15,9 @@ class Contact extends Model
         'subject',
         'message',
     ];
+
+    public function receipt()
+    {
+        return $this->hasOne(ContactReceipt::class);
+    }
 }

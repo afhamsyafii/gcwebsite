@@ -28,7 +28,7 @@
                   </div>
                   <div class="method-details">
                     <span class="method-label">Email Us</span>
-                    <a href="mailto:sxaxax@example.com">{{ $company->email }}</a>
+                    @if($emailLink = \App\Support\ContactLinks::email($company->email))<a href="{{ $emailLink }}">{{ $company->email }}</a>@else<span>{{ $company->email }}</span>@endif
                   </div>
                 </div>
 
@@ -38,7 +38,7 @@
                   </div>
                   <div class="method-details">
                     <span class="method-label">Call Us</span>
-                    <a href="tel:+15558901234">{{ $company->phone }}</a>
+                    @if($phoneLink = \App\Support\ContactLinks::phone($company->phone))<a href="{{ $phoneLink }}">{{ $company->phone }}</a>@else<span>{{ $company->phone }}</span>@endif
                   </div>
                 </div>
 
@@ -92,15 +92,18 @@
                 </div>
               </div>
 
-              <form action="{{ route('contact.store') }}" method="post" class="php-email-form">
+              <form action="{{ route('contact.store') }}" method="post" class="php-email-form" data-website-message>
                 @csrf
+                <input type="hidden" name="submission_token" value="{{ $submissionToken }}">
+                @if(isset($submissionError))<div class="alert alert-danger" role="alert">{{ $submissionError }}</div>@endif
+                @if($errors->any())<div class="alert alert-danger" role="alert"><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
                 <div class="row g-4">
                   <div class="col-md-6">
                     <div class="input-group-custom">
-                      <label>Your Name</label>
+                      <label for="contact-full_name">Your Name</label>
                       <div class="input-wrapper">
                         <i class="bi bi-person"></i>
-                        <input type="text" name="full_name" placeholder="John Doe" value="{{ old('full_name') }}" required="">
+                        <input type="text" id="contact-full_name" name="full_name" maxlength="255" placeholder="John Doe" value="{{ old('full_name') }}" required="">
                         @error('full_name')
                           <div class="error-txt">{{ $message }}</div>
                         @enderror
@@ -110,10 +113,10 @@
 
                   <div class="col-md-6">
                     <div class="input-group-custom">
-                      <label>Email Address</label>
+                      <label for="contact-email">Email Address</label>
                       <div class="input-wrapper">
                         <i class="bi bi-envelope"></i>
-                        <input type="email" name="email" placeholder="john@example.com" value="{{ old('email') }}" required="">
+                        <input type="email" id="contact-email" name="email" maxlength="254" placeholder="john@example.com" value="{{ old('email') }}" required="">
                         @error('email')
                           <div class="error-txt">{{ $message }}</div>
                         @enderror
@@ -123,10 +126,10 @@
 
                   <div class="col-6">
                     <div class="input-group-custom">
-                      <label>Phone Number</label>
+                      <label for="contact-phone">Phone Number</label>
                       <div class="input-wrapper">
                         <i class="bi bi-telephone"></i>
-                        <input type="text" name="phone" placeholder="Enter your phone number" value="{{ old('phone') }}" required="">
+                        <input type="text" id="contact-phone" name="phone" maxlength="20" placeholder="Enter your phone number" value="{{ old('phone') }}" required="">
                         @error('phone')
                           <div class="error-txt">{{ $message }}</div>
                         @enderror
@@ -136,10 +139,10 @@
 
                   <div class="col-6">
                     <div class="input-group-custom">
-                      <label>Subject</label>
+                      <label for="contact-subject">Subject</label>
                       <div class="input-wrapper">
                         <i class="bi bi-chat-square-text"></i>
-                        <input type="text" name="subject" placeholder="How can we help?" value="{{ old('subject') }}" required="">
+                        <input type="text" id="contact-subject" name="subject" maxlength="255" placeholder="How can we help?" value="{{ old('subject') }}" required="">
                         @error('subject')
                           <div class="error-txt">{{ $message }}</div>
                         @enderror
@@ -149,10 +152,10 @@
 
                   <div class="col-12">
                     <div class="input-group-custom">
-                      <label>Your Message</label>
+                      <label for="contact-message">Your Message</label>
                       <div class="input-wrapper textarea-wrapper">
                         <i class="bi bi-pencil-square"></i>
-                        <textarea name="message" rows="5" placeholder="Tell us about your project..." required="">{{ old('message') }}</textarea>
+                        <textarea id="contact-message" name="message" maxlength="10000" rows="5" placeholder="Tell us about your project..." required="">{{ old('message') }}</textarea>
                         @error('message')
                           <div class="error-txt">{{ $message }}</div>
                         @enderror
@@ -164,18 +167,18 @@
                 <div class="form-actions">
                   
 
-                  <button type="submit" class="btn-submit">
+                  <button type="submit" class="btn-submit" aria-label="Send Message">
                     <span>Send Message</span>
-                    <i class="bi bi-arrow-right-circle-fill"></i>
+                    <i class="bi bi-arrow-right-circle-fill" aria-hidden="true"></i>
                   </button>
 
                   @if (session('success'))
-                    <div class="alert alert-success mt-3">{{ session('success') }}</div>
+                    <div class="alert alert-success mt-3" role="status">{{ session('success') }}</div>
                   @endif
 
                   <div class="secure-note">
                     <i class="bi bi-lock-fill"></i>
-                    <span>Your data is encrypted and secure</span>
+                    <span>Your message is reviewed by authorized staff</span>
                   </div>
                 </div>
               </form>
@@ -189,9 +192,7 @@
 
     </section><!-- /Contact Section -->
 
-    <!-- Optional JS -->
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <script src="https://smtpjs.com/v3/smtp.js"></script>
+    <script src="{{ asset('js/website-messages.js') }}" defer></script>
 
     <section class="map-section">
       <div class="container">

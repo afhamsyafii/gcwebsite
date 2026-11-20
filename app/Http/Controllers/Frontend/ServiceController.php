@@ -3,118 +3,39 @@
 namespace App\Http\Controllers\Frontend;
 
 use App\Http\Controllers\Controller;
-use App\Models\Client;
-use App\Models\Contact;
-use App\Models\Notification;
+use App\Http\Requests\Website\ContactRequest;
 use App\Models\Service;
+use App\Services\Website\ContactSubmissions;
+use App\Services\Website\ProcessingFailure;
+use App\Services\Website\SubmissionTokens;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Mail;
 
 class ServiceController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
     public function index()
     {
-        return view('frontend.services.index', [
-            'client' => Client::all(),
-            'service' => Service::all(),
-        ]);
+        return view('frontend.services.index');
     }
 
-    public function quote(Request $request)
+    public function show(Request $r, string $slug)
     {
-        $request->validate([
-            'full_name' => 'required|string|max:255',
-            'email' => 'required|email',
-            'phone' => 'required|string|max:20',
-            'message' => 'required|string|max:10000',
-        ]);
+        $service = Service::where('service_slug', $slug)->firstOrFail();
 
-        $title = Service::where('service_slug', request()->slug)->first()->service_title;
-
-        $contact = Contact::create([
-            'full_name' => $request->full_name,
-            'email' => $request->email,
-            'phone' => $request->phone,
-            'subject' => 'Service Quote Request: '.$title,
-            'message' => $request->message,
-        ]);
-
-        Mail::send('emails.quote', ['contact' => $contact], function ($m) use ($contact) {
-            $m->from('admin@goldcheers.com.my', 'Gold Cheers Website');
-            $m->replyTo($contact->email, $contact->full_name);
-            $m->to('admin@goldcheers.com.my', 'Admin')
-                ->subject('New Service Quote Request from '.$contact->full_name);
-        });
-
-        Notification::create([
-            'type' => 'quote',
-            'title' => 'New Quote Request Received',
-            'message' => $contact->full_name.' sent a new quote request: ',
-            'link' => route('admin.contacts.show', $contact->id),
-            'is_read' => false,
-        ]);
-
-        return back()->with('success', 'Your quote request has been submitted successfully!');
+        return view('frontend.services.show', ['service' => $service, 'submissionToken' => app(SubmissionTokens::class)->issue($r, 'quote:'.$service->id)]);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
+    public function quote(ContactRequest $r, string $slug)
     {
-        //
-    }
+        $service = Service::where('service_slug', $slug)->firstOrFail();
+        $key = app(SubmissionTokens::class)->key($r, 'quote:'.$service->id);
+        try {
+            app(ContactSubmissions::class)->accept($key, $r->validated(), $service->id);
+        } catch (ProcessingFailure) {
+            $r->session()->flashInput($r->only(['full_name', 'email', 'phone', 'message']));
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
-    {
-        //
-    }
+            return response()->view('frontend.services.show', ['service' => $service, 'submissionToken' => $r->input('submission_token'), 'submissionError' => 'Your quotation request was not accepted. Please try again shortly.'], 503);
+        }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show($slug)
-    {
-        // return view('frontend.services.show', [
-        //     'service' => $service,
-        // ]);
-
-        $service = Service::where('service_slug', $slug)
-            ->firstOrFail();
-
-        return view('frontend.services.show', [
-            'service' => $service,
-            'title' => $service->service_title,
-        ]);
-    }
-
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(string $id)
-    {
-        //
-    }
-
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, string $id)
-    {
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
-    {
-        //
+        return redirect()->route('services.show', $service->service_slug)->with('success', 'Your quotation request has been received. Our team can review it even if email delivery is delayed.');
     }
 }

@@ -115,6 +115,8 @@
                     @csrf @method('PATCH')
                     <button type="submit" class="stretched-link border-0 bg-transparent p-0" aria-label="Read notification"></button>
                   </form>
+                  @else
+                  <a class="stretched-link" aria-label="Open notification" href="{{ \App\Services\Website\NotificationDestination::for($note) }}"></a>
                   @endcan
                 </div>
               </li>
@@ -123,6 +125,7 @@
               <li class="dropdown-header text-center">No notifications yet</li>
             @endforelse
 
+            <li class="dropdown-footer"><a href="{{ route('admin.notifications') }}">View all notifications</a></li>
           </ul>
         </li>
 
