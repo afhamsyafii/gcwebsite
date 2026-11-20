@@ -43,6 +43,11 @@ if (shell) {
 function enhanceTables() {
     if (window.simpleDatatables) {
         document.querySelectorAll('table.datatable').forEach((table) => {
+            const columns = table.tHead?.rows[0]?.cells.length ?? 0;
+            const rows = [...table.tBodies].flatMap((body) => [...body.rows]);
+            // Empty-state rows can span the table, which this vendor expects to be rectangular.
+            if (!columns || !rows.length || rows.some((row) => row.cells.length !== columns)) return;
+
             const currentPageOnly = table.hasAttribute('data-current-page-only');
             new window.simpleDatatables.DataTable(table, {
                 paging: !currentPageOnly,

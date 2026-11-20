@@ -86,7 +86,7 @@ with sync_playwright() as playwright:
     browser = playwright.chromium.launch(executable_path=str(system_chromium) if system_chromium.is_file() else None)
     page = sign_in(new_context(browser))
     errors = []
-    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.on("pageerror", lambda error: errors.append((urlparse(page.url).path, str(error))))
     show(page, "/admin/dashboard")
     expect(page.get_by_role("heading", name="Dashboard", exact=True)).to_be_visible()
     expect(page.locator("#admin-sidebar [aria-current=page]")).to_have_text("Dashboard")
