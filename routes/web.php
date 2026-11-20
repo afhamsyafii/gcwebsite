@@ -211,3 +211,5 @@ Route::middleware('auth')->group(function () {
     Route::post('account/email/resend', [AccountSecurityController::class, 'resend'])->middleware('throttle:3,1')->name('staff.email.resend');
     Route::post('account/email/cancel', [AccountSecurityController::class, 'cancel'])->middleware('throttle:6,1')->name('staff.email.cancel');
 });
+
+require __DIR__.'/knowledge.php';

@@ -38,6 +38,8 @@ return [
             'report' => false,
         ],
 
+        'knowledge_uploads' => ['driver' => 'local', 'root' => storage_path('app/knowledge-private'), 'visibility' => 'private', 'serve' => false, 'throw' => true, 'report' => false],
+
         'form_uploads' => [
             'driver' => 'local',
             'root' => storage_path('app/form-private'),

@@ -16,6 +16,8 @@ return [
         'forms' => ['view', 'create', 'update', 'publish', 'archive'],
         'submissions' => ['view', 'update', 'download', 'export', 'anonymize'],
         'recaptcha' => ['manage'],
+        'knowledge' => ['view', 'create', 'update', 'publish', 'delete', 'categories', 'media', 'feedback'],
+        'faqs' => ['view', 'create', 'update', 'publish', 'delete'],
         'notifications' => ['view', 'update'],
     ],
 ];

@@ -313,6 +313,14 @@
       @endif
 
 
+      @if(auth()->user()->can('knowledge.view') || auth()->user()->can('knowledge.categories') || auth()->user()->can('faqs.view') || auth()->user()->can('knowledge.feedback'))
+      <li class="nav-item"><a class="nav-link collapsed" data-bs-target="#knowledge-nav" data-bs-toggle="collapse" href="#"><i class="bi bi-book" aria-hidden="true"></i><span>Knowledge Center</span><i class="bi bi-chevron-down ms-auto" aria-hidden="true"></i></a><ul id="knowledge-nav" class="nav-content collapse" data-bs-parent="#sidebar-nav">
+        @can('knowledge.view')<li><a href="{{ route('knowledge.admin.articles.index') }}">Knowledge Articles</a></li>@endcan
+        @can('knowledge.categories')<li><a href="{{ route('knowledge.admin.categories.index') }}">Article Categories</a></li>@endcan
+        @can('faqs.view')<li><a href="{{ route('faq.admin.index') }}">FAQ Management</a></li>@endcan
+        @can('knowledge.feedback')<li><a href="{{ route('knowledge.admin.feedback') }}">Feedback Management</a></li>@endcan
+      </ul></li>
+      @endif
       @can('forms.view')<li class="nav-item"><a class="nav-link collapsed" href="{{ route('forms.index') }}"><i class="bi bi-ui-checks" aria-hidden="true"></i><span>Custom Forms</span></a></li>@endcan
       @can('submissions.view')<li class="nav-item"><a class="nav-link collapsed" href="{{ route('forms.submissions.index') }}"><i class="bi bi-inbox" aria-hidden="true"></i><span>Form Submissions</span></a></li>@endcan
       @can('recaptcha.manage')<li class="nav-item"><a class="nav-link collapsed" href="{{ route('forms.security') }}"><i class="bi bi-shield-check" aria-hidden="true"></i><span>Form Security</span></a></li>@endcan

@@ -23,6 +23,24 @@ class CmsPermission
         }
 
         $action = $route->getActionMethod();
+        if (str_starts_with($uri, 'admin/knowledge') || str_starts_with($uri, 'admin/faqs')) {
+            if (str_starts_with($uri, 'admin/knowledge/categories')) {
+                return 'knowledge.categories';
+            }
+            if (str_starts_with($uri, 'admin/knowledge/feedback')) {
+                return 'knowledge.feedback';
+            }
+            if (str_starts_with($uri, 'admin/knowledge/assets')) {
+                return 'knowledge.media';
+            }
+            $module = str_starts_with($uri, 'admin/faqs') ? 'faqs' : 'knowledge';
+            $verb = match ($action) {
+                'index','preview' => 'view','create','store' => 'create','edit','update' => 'update','destroy' => 'delete',default => null
+            };
+
+            return $verb ? "$module.$verb" : null;
+        }
+
         if ($uri === 'admin/users/invitations' || str_starts_with($uri, 'admin/users/invitations/')) {
             return 'users.create';
         }

@@ -109,7 +109,7 @@ class AdminController extends Controller
     {
         foreach ($fields as $field) {
             if (! empty($data[$field]) && ! app(SocialImage::class)->resolve([$data[$field]], SeoManager::ORIGIN)) {
-                throw ValidationException::withMessages([$field => 'Use a valid existing public raster image on https://goldcheers.com.my/img/ or /storage/. External and private assets are not supported.']);
+                throw ValidationException::withMessages([$field => 'Use an existing public corporate raster image (/img/, /storage/ or eligible /knowledge-center/media/). External, restricted and unpublished images are not supported.']);
             }
         }
     }

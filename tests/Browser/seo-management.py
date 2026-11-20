@@ -91,7 +91,11 @@ try:
         assert 'https://goldcheers.com.my/pages/seo-fixture-article' in locs
         assert 'https://goldcheers.com.my/services/seo-consulting' in locs
         assert all(u.startswith('https://goldcheers.com.my/') for u in locs)
-        assert not any(p in u for u in locs for p in ['/admin', '/page-assets', '/insights', '/careers', '/forms', '/knowledge'])
+        assert 'https://goldcheers.com.my/knowledge-center' in locs
+        assert 'https://goldcheers.com.my/faqs' in locs
+        # This isolated SEO fixture has no published Knowledge or FAQ records.
+        assert not any('/knowledge-center/' in u or '/faqs/' in u for u in locs)
+        assert not any(p in u for u in locs for p in ['/admin', '/page-assets', '/insights', '/careers', '/forms'])
         robots = c.request.get(base + '/robots.txt')
         assert robots.status == 200 and 'Sitemap: https://goldcheers.com.my/sitemap.xml' in robots.text()
         results.append('PASS: sitemap XML and dynamic robots use the corporate origin and exclude private, unfinished and inaccessible paths.')
