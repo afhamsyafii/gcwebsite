@@ -13,8 +13,8 @@
     $company = \App\Models\CompanyDetails::first() ?? new \App\Models\CompanyDetails(['brand_name' => 'Gold-Cheers']);
   @endphp
   <!-- Favicons -->
-  <link href="{{ asset('storage/' . $company->favicon_path) }}" rel="icon">
-  <link href="{{ asset('storage/' . $company->favicon_path) }}" rel="apple-touch-icon">
+  <link href="{{ \App\Support\PublicImages::url($company->favicon_path) }}" rel="icon">
+  <link href="{{ \App\Support\PublicImages::url($company->favicon_path) }}" rel="apple-touch-icon">
 
   <!-- Google Fonts -->
   <link href="https://fonts.gstatic.com" rel="preconnect">
@@ -52,7 +52,7 @@
     <div class="d-flex align-items-center justify-content-center">
         <a href="{{ route('admin.dashboard') }}" class="logo d-flex align-items-center">
             <img
-                src="{{ asset('storage/' . $company->logo_path) }}"
+                src="{{ \App\Support\PublicImages::url($company->logo_path) }}"
                 alt="{{ $company->brand_name }}"
                 style="max-height: 40px; width: auto;"
             >
