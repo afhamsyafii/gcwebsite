@@ -3,7 +3,8 @@
     <main id="main" class="main">
       <div class="pagetitle">
         <h1>Edit Job</h1>
-      </div><!-- End Page Title -->
+      </div>
+<!-- End Page Title -->
 
       <section class="section">
         <div class="row">
@@ -12,10 +13,12 @@
               <div class="card-body">
                 <h5 class="card-title">Edit Job Form</h5>
 
-                <!-- Edit Job Form -->
+                @include('admin.seo.feedback')
+<!-- Edit Job Form -->
                 <form action="{{ route('careers.update', $career->id) }}" method="POST" enctype="multipart/form-data">
                   @csrf
                   @method('PUT')
+                  <input type="hidden" name="_version" value="{{ old('_version',\App\Services\Careers\Access::version($career)) }}">
 
                   <!-- Job Title and Employment Type -->
                   <div class="row mb-3">
@@ -27,12 +30,13 @@
 
                     <div class="col-md-6">
                       <label for="employment_type" class="form-label">Employment Type</label>
-                      <select id="employment_type" name="employment_type" class="form-select" required>
-                        <option value="Full-Time" {{ old('employment_type', $career->employment_type) == 'Full-Time' ? 'selected' : '' }}>Full-Time</option>
-                        <option value="Part-Time" {{ old('employment_type', $career->employment_type) == 'Part-Time' ? 'selected' : '' }}>Part-Time</option>
-                        <option value="Contract" {{ old('employment_type', $career->employment_type) == 'Contract' ? 'selected' : '' }}>Contract</option>
-                        <option value="Internship" {{ old('employment_type', $career->employment_type) == 'Internship' ? 'selected' : '' }}>Internship</option>
-                      </select>
+                      <input class="form-control" id="employment_type" name="employment_type" maxlength="100" list="employment_type-options" value="{{ old('employment_type',$career->employment_type) }}">
+<datalist id="employment_type-options">
+<option value="Full-Time">
+<option value="Part-Time">
+<option value="Contract">
+<option value="Internship">
+</datalist>
                     </div>
                   </div>
 
@@ -40,11 +44,12 @@
                   <div class="row mb-3">
                     <div class="col-md-6">
                       <label for="work_type" class="form-label">Work Type</label>
-                      <select id="work_type" name="work_type" class="form-select" required>
-                        <option value="On-site" {{ old('work_type', $career->work_type) == 'On-site' ? 'selected' : '' }}>On-site</option>
-                        <option value="Remote" {{ old('work_type', $career->work_type) == 'Remote' ? 'selected' : '' }}>Remote</option>
-                        <option value="Hybrid" {{ old('work_type', $career->work_type) == 'Hybrid' ? 'selected' : '' }}>Hybrid</option>
-                      </select>
+                      <input class="form-control" id="work_type" name="work_type" maxlength="100" list="work_type-options" value="{{ old('work_type',$career->work_type) }}">
+<datalist id="work_type-options">
+<option value="On-site">
+<option value="Remote">
+<option value="Hybrid">
+</datalist>
                     </div>
                   </div>
 
@@ -74,13 +79,15 @@
                       <a href="{{ route('careers.index') }}" class="btn btn-secondary">Cancel</a>
                     </div>
                   </div>
-                </form><!-- End Edit Job Form -->
+                </form>
+<!-- End Edit Job Form -->
 
               </div>
             </div>
           </div>
         </div>
       </section>
-    </main><!-- End #main -->
+    </main>
+<!-- End #main -->
   </x-form-content>
 </x-admin-layout>

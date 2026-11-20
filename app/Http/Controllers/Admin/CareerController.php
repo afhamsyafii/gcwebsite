@@ -3,101 +3,59 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
 use App\Models\Career;
-use Illuminate\Support\Str;
+use App\Services\Careers\Vacancies;
+use Illuminate\Http\Request;
 
 class CareerController extends Controller
 {
-    /**
-     * Display a listing of the careers.
-     */
-    public function index()
+    public function index(Request $r)
     {
-        return view('admin.careers.index', [
-            'career' => Career::all()
-        ]);
+        $r->validate(['q' => 'nullable|string|max:120', 'status' => 'nullable|in:open,closed']);
+
+        return view('admin.careers.index', ['career' => Career::withCount('applications')->when($r->filled('q'), fn ($q) => $q->where('career_title', 'like', '%'.$r->input('q').'%'))->when($r->filled('status'), fn ($q) => $q->where('status', $r->input('status')))->latest('id')->paginate(20)->withQueryString()]);
     }
 
-    /**
-     * Show the form for creating a new career.
-     */
+    public function show(Career $career)
+    {
+        return view('admin.careers.show', ['career' => $career->loadCount('applications')]);
+    }
+
     public function create()
     {
         return view('admin.careers.create');
     }
 
-    /**
-     * Store a newly created career.
-     */
-    public function store(Request $request)
-    {
-        $request->validate([
-            'career_title'      => 'required|string|max:255',
-            'career_description'=> 'nullable|string',
-            'work_type'         => 'nullable|string|max:100',
-            'employment_type'   => 'nullable|string|max:100',
-            'status'            => 'required|in:' . Career::STATUS_OPEN . ',' . Career::STATUS_CLOSED,
-        ]);
-
-        Career::create([
-            'uuid'              => Str::uuid(),
-            'career_title'      => $request->career_title,
-            'slug'              => Str::slug($request->career_title) . '-' . uniqid(),
-            'career_description'=> $request->career_description,
-            'work_type'         => $request->work_type,
-            'employment_type'   => $request->employment_type,
-            'status'            => $request->status,
-        ]);
-
-        return redirect('/admin/careers')->with('success', 'Career created successfully!');
-    }
-
-    /**
-     * Show the form for editing the career.
-     */
     public function edit(Career $career)
     {
         return view('admin.careers.edit', compact('career'));
     }
 
-    /**
-     * Update the specified career.
-     */
-    public function update(Request $request, Career $career)
+    private function rules(bool $update = false): array
     {
-        $request->validate([
-            'career_title'      => 'required|string|max:255',
-            'career_description'=> 'nullable|string',
-            'work_type'         => 'nullable|string|max:100',
-            'employment_type'   => 'nullable|string|max:100',
-            'status'            => 'required|in:' . Career::STATUS_OPEN . ',' . Career::STATUS_CLOSED,
-        ]);
-
-        // Update slug only if title changes
-        $slug = $career->career_title !== $request->career_title
-            ? Str::slug($request->career_title) . '-' . uniqid()
-            : $career->slug;
-
-        $career->update([
-            'career_title'      => $request->career_title,
-            'slug'              => $slug,
-            'career_description'=> $request->career_description,
-            'work_type'         => $request->work_type,
-            'employment_type'   => $request->employment_type,
-            'status'            => $request->status,
-        ]);
-
-        return redirect('/admin/careers')->with('success', 'Career updated successfully!');
+        return ['career_title' => 'required|string|max:255', 'career_description' => 'nullable|string|max:200000', 'work_type' => 'nullable|string|max:100', 'employment_type' => 'nullable|string|max:100', 'status' => 'required|in:open,closed'] + ($update ? ['_version' => 'required|string|size:64'] : []);
     }
 
-    /**
-     * Remove the specified career.
-     */
-    public function destroy(Career $career)
+    public function store(Request $r)
     {
-        $career->delete();
+        app(Vacancies::class)->save($r->user(), (string) $r->session()->get('auth_version'), null, $r->validate($this->rules()));
 
-        return redirect('/admin/careers')->with('success', 'Career deleted successfully!');
+        return redirect()->route('careers.index')->with('success', 'Vacancy created.');
+    }
+
+    public function update(Request $r, Career $career)
+    {
+        $data = $r->validate($this->rules(true));
+        app(Vacancies::class)->save($r->user(), (string) $r->session()->get('auth_version'), $career->id, $data, $data['_version']);
+
+        return redirect()->route('careers.index')->with('success', 'Vacancy saved; existing URL retained.');
+    }
+
+    public function destroy(Request $r, Career $career)
+    {
+        $d = $r->validate(['_version' => 'required|string|size:64']);
+        app(Vacancies::class)->delete($r->user(), (string) $r->session()->get('auth_version'), $career->id, $d['_version']);
+
+        return redirect()->route('careers.index')->with('success', 'Empty vacancy deleted.');
     }
 }

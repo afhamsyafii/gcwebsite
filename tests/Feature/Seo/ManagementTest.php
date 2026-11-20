@@ -146,7 +146,7 @@ it('excludes drafts deleted empty missing assets and unfinished routes from disc
     $deleted->delete();
     $xml = $this->get('/sitemap.xml')->assertOk()->getContent();
     expect($xml)->toContain('/pages/public/published');
-    foreach (['/draft', '/missing', '/empty', '/deleted', '/admin', '/page-assets', '/careers', '/forms'] as $path) {
+    foreach (['/draft', '/missing', '/empty', '/deleted', '/admin', '/page-assets', '/forms'] as $path) {
         expect($xml)->not->toContain($path);
     }
     expect(app(ContentCatalog::class)->find('insight:1'))->toBeNull();
@@ -251,9 +251,9 @@ it('indexes implemented service detail pages with appropriate Service schema', f
     $this->get('/admin/seo?search=digital')->assertOk()->assertSee('Digital Consulting');
 });
 
-it('marks placeholder public listings nonindexable without a misleading canonical', function (string $path) {
-    $this->get($path)->assertOk()->assertHeader('X-Robots-Tag', 'noindex,nofollow')->assertDontSee('rel="canonical"', false)->assertDontSee('application/ld+json', false);
-})->with(['/careers']);
+it('indexes the completed Careers landing without exposing application URLs', function () {
+    $this->get('/careers')->assertOk()->assertHeader('X-Robots-Tag', 'index,follow')->assertSee('href="https://goldcheers.com.my/careers"', false);
+});
 
 it('retains eligible legacy slugs and image-only rich content without renaming records', function () {
     $page = Page::create(['page_name' => 'Legacy gallery', 'slug' => 'legacy_gallery', 'page_content' => '<p><img src="/img/default-logo.png" alt="Gold-Cheers"></p>', 'is_active' => true]);

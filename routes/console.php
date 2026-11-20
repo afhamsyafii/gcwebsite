@@ -52,6 +52,18 @@ Artisan::command('security:privatize-applicant-documents {--apply}', function ()
             if (! preg_match('#^(resumes|additional_docs)/[a-zA-Z0-9._-]+$#D', $path)) {
                 throw new RuntimeException('Unsafe document path; investigate before migration.');
             }
+            app(ApplicantDocuments::class)->path($path);
+            $sourceRoot = realpath($public->path(''));
+            $walk = rtrim($public->path(''), DIRECTORY_SEPARATOR);
+            foreach (explode('/', $path) as $segment) {
+                $walk .= DIRECTORY_SEPARATOR.$segment;
+                if (is_link($walk)) {
+                    throw new RuntimeException('Linked public document requires investigation; originals retained.');
+                }
+            }
+            if (file_exists($walk) && (! $sourceRoot || ! str_starts_with(realpath($walk), $sourceRoot.DIRECTORY_SEPARATOR))) {
+                throw new RuntimeException('Public document escapes its storage root; originals retained.');
+            }
             if (! $public->exists($path)) {
                 if (! $private->exists($path)) {
                     throw new RuntimeException('A referenced document is missing from both disks.');

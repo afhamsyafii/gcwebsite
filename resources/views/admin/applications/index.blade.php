@@ -1,89 +1,77 @@
 <x-admin-layout>
-
 <main id="main" class="main">
-
-  <div class="pagetitle">
-    <h1>Careers</h1>
-  </div><!-- End Page Title -->
-
-  <section class="section">
-    <div class="row">
-      <div class="col-lg-12">
-
-        <div class="card">
-          <div class="card-body">
-            <h5 class="card-title">Job Applications</h5>
-            <a href="{{ route('careers.create') }}" class="btn btn-primary mb-3">
-              <i class="bi bi-plus me-1"></i> Create new
-            </a>
-
-            <!-- Table -->
-            <table class="table datatable align-middle text-nowrap">
-              <thead class="table-light">
-                <tr>
-                  <th>No.</th>
-                  <th>Applicant Full Name</th>
-                  <th>Job Applied</th>
-                  <th>Employment Type</th>
-                  <th>Application Date</th>
-                  <th>Status</th>
-                  <th class="text-center">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                @foreach ($applications as $career_applications)
-                  <tr>
-                    <td>{{ $loop->iteration }}</td>
-                    <td>{{ $career_applications->full_name }}</td>
-                    <td>{{ $career_applications->career->title }}</td>
-                    <td>{{ $career_applications->career->employment_type }}</td>
-                    <td>{{ \Carbon\Carbon::parse($career_applications->created_at)->format('F j, Y') }}</td>
-                    
-                    <!-- Status Dropdown -->
-                    <td>
-                      <form action="{{ route('applications.updateStatus', $career_applications->id) }}" method="POST" class="d-inline">
-                        @csrf
-                        @method('PATCH')
-                        <select name="status" class="form-select form-select-sm w-auto" onchange="this.form.submit()">
-                          <option value="pending" {{ $career_applications->status === 'pending' ? 'selected' : '' }}>Pending</option>
-                          <option value="approved" {{ $career_applications->status === 'approved' ? 'selected' : '' }}>Approved</option>
-                          <option value="rejected" {{ $career_applications->status === 'rejected' ? 'selected' : '' }}>Rejected</option>
-                          <option value="on-hold" {{ $career_applications->status === 'on-hold' ? 'selected' : '' }}>On-Hold</option>
-                        </select>
-                      </form>
-                    </td>
-
-                    <!-- View & Delete Buttons Inline -->
-                    <td class="text-center">
-                      <div class="d-flex justify-content-center align-items-center gap-2">
-                        <a href="/admin/applications/{{ $career_applications->id }}/" class="btn btn-success btn-sm">
-                          <i class="bi bi-eye text-white"></i>
-                        </a>
-                        <a href="/admin/applications/{{ $career_applications->id }}/edit" class="btn btn-info btn-sm">
-                          <i class="bi bi-pencil-square"></i>
-                        </a>
-                        <form action="/admin/applications/{{ $career_applications->id }}" method="POST" onsubmit="return confirm('Are you sure you want to delete this application?');" class="m-0">
-                          @csrf
-                          @method('DELETE')
-                          <button type="submit" class="btn btn-danger btn-sm">
-                            <i class="bi bi-trash3"></i>
-                          </button>
-                        </form>
-                      </div>
-                    </td>
-                  </tr>
-                @endforeach
-              </tbody>
-            </table>
-            <!-- End Table -->
-
-          </div>
-        </div>
-
-      </div>
-    </div>
-  </section>
-
+<div class="pagetitle">
+<h1>Job Applications</h1>
+</div>
+@include('admin.seo.feedback')
+<form method="get" class="row g-2 mb-3">
+<div class="col-md-4">
+<label for="q">Search applicant name, email or phone</label>
+<input class="form-control" id="q" name="q" maxlength="120" value="{{ request('q') }}">
+</div>
+<div class="col-md-3">
+<label for="career_id">Vacancy</label>
+<select class="form-select" id="career_id" name="career_id">
+<option value="">All vacancies</option>
+@foreach($careers as $career)<option value="{{ $career->id }}" @selected((string)request('career_id')===(string)$career->id)>{{ $career->career_title }}</option>
+@endforeach</select>
+</div>
+<div class="col-md-3">
+<label for="status">Application status</label>
+<select class="form-select" id="status" name="status">
+<option value="">All statuses</option>
+@foreach($statuses as $status)<option @selected(request('status')===$status)>{{ $status }}</option>
+@endforeach</select>
+</div>
+<div class="col-md-2 align-self-end">
+<button class="btn btn-primary">Filter applications</button>
+</div>
+</form>
+<div class="card">
+<div class="card-body pt-4">
+<div class="table-responsive">
+<table class="table">
+<thead>
+<tr>
+<th>Applicant</th>
+<th>Applied job</th>
+<th>Submitted</th>
+<th>Status</th>
+<th>Actions</th>
+</tr>
+</thead>
+<tbody>
+@forelse($applications as $application)<tr>
+<td>{{ $application->full_name }}</td>
+<td>{{ $application->career?->career_title ?? 'Historical vacancy' }}</td>
+<td>{{ $application->created_at?->format('j M Y H:i') }}</td>
+<td>
+@can('applications.update')<form method="post" action="{{ route('applications.updateStatus',$application->id) }}">
+@csrf @method('PATCH')<input type="hidden" name="_version" value="{{ \App\Services\Careers\Access::version($application) }}">
+<label class="visually-hidden" for="status-{{ $application->id }}">Status for {{ $application->full_name }}</label>
+<select class="form-select form-select-sm" id="status-{{ $application->id }}" name="status">
+@foreach(array_unique(['pending','approved','rejected','on-hold',$application->status]) as $status)<option @selected($application->status===$status)>{{ $status }}</option>
+@endforeach</select>
+<button class="btn btn-outline-primary btn-sm mt-1">Save status</button>
+</form>
+@else {{ $application->status }} @endcan</td>
+<td>
+<div class="d-flex gap-2 flex-wrap">
+<a class="btn btn-outline-primary btn-sm" href="{{ route('applications.show',$application->id) }}">Application details</a>
+@can('applications.update')<a class="btn btn-outline-secondary btn-sm" href="{{ route('applications.edit',$application->id) }}">Edit application</a>
+@endcan @can('applications.delete')<form method="post" action="{{ route('applications.destroy',$application->id) }}" onsubmit="return confirm('Remove this applicant record and queue private document cleanup?')">
+@csrf @method('DELETE')<input type="hidden" name="_version" value="{{ \App\Services\Careers\Access::version($application) }}">
+<button class="btn btn-outline-danger btn-sm">Delete application</button>
+</form>
+@endcan</div>
+</td>
+</tr>
+@empty<tr>
+<td colspan="5">No matching applications.</td>
+</tr>
+@endforelse</tbody>
+</table>
+</div>{{ $applications->links('pagination::bootstrap-5') }}</div>
+</div>
 </main>
-
 </x-admin-layout>

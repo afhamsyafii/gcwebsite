@@ -8,6 +8,7 @@ use App\Models\Menu;
 use App\Models\Page;
 use App\Models\Service;
 use App\Models\User;
+use App\Services\Careers\Access;
 use App\Support\CmsHtml;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Artisan;
@@ -145,7 +146,7 @@ it('stores approved applicant uploads privately and rejects executable filenames
     Storage::fake('public');
     $application = securityApplication();
     $this->actingAs(securityAdmin());
-    $fields = ['full_name' => $application->full_name, 'email' => $application->email, 'status' => 'pending', 'phone' => '0000000000', 'address' => 'Test address'];
+    $fields = ['_version' => Access::version($application->fresh()), 'full_name' => $application->full_name, 'email' => $application->email, 'status' => 'pending', 'phone' => '0000000000', 'address' => 'Test address'];
     $this->putJson('/admin/applications/'.$application->id, $fields + ['resume_path' => UploadedFile::fake()->createWithContent('document.php', '%PDF-1.4 test document')])->assertUnprocessable()->assertJsonValidationErrors('resume_path');
     expect(Storage::disk('local')->allFiles())->toBeEmpty();
     $this->put('/admin/applications/'.$application->id, $fields + ['resume_path' => UploadedFile::fake()->createWithContent('document.pdf', '%PDF-1.4 test document')])->assertSessionHasNoErrors()->assertRedirect();
