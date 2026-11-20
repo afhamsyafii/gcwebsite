@@ -1,6 +1,7 @@
 <x-admin-layout>
-<main id="main" class="main">
-    <div class="pagetitle"><h1>Page SEO: {{ $content['title'] ?? 'Homepage' }}</h1></div>
+<x-admin.page-heading>
+    <x-slot:title>Page SEO: {{ $content['title'] ?? 'Homepage' }}</x-slot:title>
+</x-admin.page-heading>
     <p>Public URL: <a href="{{ $content['path'] }}" target="_blank" rel="noopener">{{ $content['path'] }}</a></p>
     @include('admin.seo.feedback')
     <div class="card"><div class="card-body pt-4">
@@ -21,5 +22,5 @@
         <button class="btn btn-primary">Save page SEO</button> <a class="btn btn-secondary" href="{{ route('seo.index') }}">Back to SEO Management</a>
     </form>
     </div></div>
-</main>
+
 </x-admin-layout>

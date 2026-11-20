@@ -1,12 +1,11 @@
 <x-admin-layout>
-<main id="main" class="main">
-<div class="pagetitle">
-<h1>Careers</h1>
-</div>
+<x-admin.page-heading description="Manage vacancies and review applications for each position.">
+    <x-slot:title>Job Vacancies</x-slot:title>
+</x-admin.page-heading>
 @include('admin.seo.feedback')
 @can('careers.create')<a class="btn btn-primary mb-3" href="{{ route('careers.create') }}">Create vacancy</a>
 @endcan
-<form class="row g-2 mb-3" method="get">
+<form class="row g-2 mb-3 admin-filter-toolbar" method="get">
 <div class="col-md-6">
 <label for="q">Search vacancies</label>
 <input class="form-control" id="q" name="q" maxlength="120" value="{{ request('q') }}">
@@ -24,15 +23,15 @@
 </form>
 <div class="card">
 <div class="card-body pt-4">
-<div class="table-responsive">
+<x-admin.table-region label="Job Vacancies">
 <table class="table">
 <thead>
 <tr>
-<th>Job title</th>
-<th>Employment / work type</th>
-<th>Status</th>
-<th>Applications</th>
-<th>Actions</th>
+<th scope="col">Job title</th>
+<th scope="col">Employment / work type</th>
+<th scope="col">Status</th>
+<th scope="col">Applications</th>
+<th scope="col">Actions</th>
 </tr>
 </thead>
 <tbody>
@@ -59,7 +58,7 @@
 </tr>
 @endforelse</tbody>
 </table>
-</div>{{ $career->links('pagination::bootstrap-5') }}</div>
+</x-admin.table-region>{{ $career->links('pagination::bootstrap-5') }}</div>
 </div>
-</main>
+
 </x-admin-layout>

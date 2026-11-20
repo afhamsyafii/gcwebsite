@@ -1,5 +1,8 @@
-<x-admin-layout><main id="main" class="main">
-<div class="pagetitle"><h1>{{ $form->exists ? 'Edit' : 'Create' }} Custom Form</h1></div>@include('admin.forms.navigation')
+<x-admin-layout>
+<x-admin.page-heading>
+    <x-slot:title>{{ $form->exists ? 'Edit' : 'Create' }} Custom Form</x-slot:title>
+</x-admin.page-heading>
+@include('admin.forms.navigation')
 <form id="form-editor" method="post" action="{{ $form->exists ? route('forms.update',$form) : route('forms.store') }}">@csrf @if($form->exists)@method('PUT')@endif
 <input type="hidden" name="_version" value="{{ old('_version',$form->version) }}">
 <div class="card"><div class="card-body pt-4"><h2 class="h5">Form settings</h2>
@@ -23,4 +26,4 @@
 <button class="btn btn-primary" id="save-form">Save form</button>@if($form->exists) @can('forms.view')<a class="btn btn-secondary" href="{{ route('forms.preview',$form) }}" target="_blank" rel="noopener">Preview saved form</a>@endcan<p class="mt-3">WYSIWYG embed: place <code>[[form:{{ $form->slug }}]]</code> alone in a paragraph. Uploaded HTML/ZIP websites remain isolated.</p>@endif
 </div></div></form>
 <script src="{{ asset('js/form-builder.js') }}" defer></script>
-</main></x-admin-layout>
+</x-admin-layout>

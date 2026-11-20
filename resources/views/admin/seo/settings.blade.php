@@ -1,6 +1,7 @@
 <x-admin-layout>
-<main id="main" class="main">
-    <div class="pagetitle"><h1>Global SEO Settings</h1></div>
+<x-admin.page-heading>
+    <x-slot:title>Global SEO Settings</x-slot:title>
+</x-admin.page-heading>
     @include('admin.seo.feedback')
     <div class="card"><div class="card-body pt-4">
     <form method="post" action="{{ route('seo.settings.update') }}">@csrf @method('PUT')
@@ -24,5 +25,5 @@
         <a class="btn btn-secondary mt-3" href="{{ route('seo.index') }}">Back to SEO Management</a>
     </form>
     </div></div>
-</main>
+
 </x-admin-layout>

@@ -1,8 +1,7 @@
 <x-admin-layout>
-<main id="main" class="main">
-<div class="pagetitle">
-<h1>{{ $category->exists?'Edit':'Create' }} Category</h1>
-</div>
+<x-admin.page-heading>
+    <x-slot:title>{{ $category->exists?'Edit':'Create' }} Category</x-slot:title>
+</x-admin.page-heading>
 @include('admin.knowledge.navigation')<div class="card">
 <div class="card-body pt-4">
 <form method="post" enctype="multipart/form-data" action="{{ $category->exists?route('knowledge.admin.categories.update',$category):route('knowledge.admin.categories.store') }}">
@@ -38,5 +37,5 @@
 </form>
 </div>
 </div>
-</main>
+
 </x-admin-layout>

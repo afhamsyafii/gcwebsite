@@ -1,2 +1,8 @@
-<x-admin-layout><main id="main" class="main"><div class="pagetitle"><h1>Activity: {{ $member->name }}</h1></div>@include('admin.users.partials.navigation')
-<div class="card"><div class="card-body pt-4"><div class="table-responsive"><table class="table"><thead><tr><th>When (UTC)</th><th>Actor</th><th>Action</th><th>Changes</th></tr></thead><tbody>@forelse($logs as $log)<tr><td>{{ $log->created_at }}</td><td>{{ $log->actor_id ?? 'System / guest' }}</td><td>{{ $log->action }}</td><td><pre class="small text-wrap">{{ json_encode(json_decode($log->changes),JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES) }}</pre></td></tr>@empty<tr><td colspan="4">No recorded account activity.</td></tr>@endforelse</tbody></table></div>{{ $logs->links('pagination::bootstrap-5') }}</div></div></main></x-admin-layout>
+<x-admin-layout>
+<x-admin.page-heading>
+    <x-slot:title>Activity: {{ $member->name }}</x-slot:title>
+</x-admin.page-heading>
+@include('admin.users.partials.navigation')
+<div class="card"><div class="card-body pt-4"><x-admin.table-region label="Records">
+<table class="table"><thead><tr><th scope="col">When (UTC)</th><th scope="col">Actor</th><th scope="col">Action</th><th scope="col">Changes</th></tr></thead><tbody>@forelse($logs as $log)<tr><td>{{ $log->created_at }}</td><td>{{ $log->actor_id ?? 'System / guest' }}</td><td>{{ $log->action }}</td><td><pre class="small text-wrap">{{ json_encode(json_decode($log->changes),JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES) }}</pre></td></tr>@empty<tr><td colspan="4">No recorded account activity.</td></tr>@endforelse</tbody></table>
+</x-admin.table-region>{{ $logs->links('pagination::bootstrap-5') }}</div></div></x-admin-layout>

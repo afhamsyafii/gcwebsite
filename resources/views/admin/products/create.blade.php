@@ -1,9 +1,7 @@
 <x-admin-layout>
-<main id="main" class="main">
-    <div class="pagetitle">
-        <h1>Create Product</h1>
-    </div><!-- End Page Title -->
-
+<x-admin.page-heading>
+    <x-slot:title>Create Product</x-slot:title>
+</x-admin.page-heading>
     <section class="section">
         <div class="row">
             <div class="col-12">
@@ -133,7 +131,7 @@
             </div>
         </div>
     </section>
-</main><!-- End #main -->
+
 
 <script>
     let index = 1;

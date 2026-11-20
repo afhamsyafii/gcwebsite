@@ -37,6 +37,7 @@ try:
         page = login(c, 'root@phase2b.test')
         public = context().new_page()
         stage = 'global settings and public defaults'
+        page.locator('summary').filter(has_text='Website Configuration').click()
         page.get_by_role('link', name='SEO Management', exact=True).click()
         page.get_by_role('link', name='Global SEO Settings', exact=True).click()
         page.locator('[name=default_title]').fill('Gold-Cheers Browser SEO')

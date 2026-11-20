@@ -42,7 +42,7 @@ try:
   viewer=login(context(),'viewer@phase2b.test');assert viewer.goto(base+'/admin/contacts').status==403;assert viewer.goto(base+'/notifications').status==403
   results.append('PASS: authorized review/read/read-all, permission-aware delete controls, safe destinations and restricted-role denial.')
   stage='service editing stable URLs and contact deletion'
-  admin=login(context(),'root@phase2b.test');admin.goto(base+'/admin/services');admin.locator('main a.btn-info').first.click();admin.get_by_label("Service's Title",exact=True).fill('Renamed Synthetic Service');admin.get_by_role('button',name='Submit',exact=True).click();admin.wait_for_url('**/admin/services');assert visitor.goto(base+'/services/synthetic-business-service').status==200
+  admin=login(context(),'root@phase2b.test');admin.goto(base+'/admin/services');admin.get_by_role('link',name='Edit service',exact=True).first.click();admin.get_by_label("Service's Title",exact=True).fill('Renamed Synthetic Service');admin.get_by_role('button',name='Submit',exact=True).click();admin.wait_for_url('**/admin/services');assert visitor.goto(base+'/services/synthetic-business-service').status==200
   admin.goto(base+'/admin/contacts');admin.once('dialog',lambda d:d.accept());admin.get_by_role('button',name='Delete',exact=True).first.click();admin.wait_for_url('**/admin/contacts');assert admin.get_by_role('status').is_visible();admin.goto(base+'/notifications');assert admin.locator('main form[action*="/notifications/read/"]').count()==1
   results.append('PASS: service edits preserve shared URLs and formatting; authorized Contact deletion removes its notification without affecting other accepted history.')
   browser.close()

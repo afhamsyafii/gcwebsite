@@ -1,10 +1,8 @@
 <x-admin-layout>
-<main id="main" class="main">
-    <div class="pagetitle">
-        <h1>Pricing for: {{ $product->product_name }}</h1>
-        <a href="{{ route('products.index') }}" class="btn btn-secondary btn-sm mt-2">Back to Products</a>
-    </div><!-- End Page Title -->
-
+<x-admin.page-heading>
+    <x-slot:title>Pricing for: {{ $product->product_name }}</x-slot:title>
+    <a href="{{ route('products.index') }}" class="btn btn-secondary btn-sm mt-2">Back to Products</a>
+</x-admin.page-heading>
     <section class="section mt-3">
         <div class="row">
             <div class="col-12">
@@ -58,16 +56,17 @@
                 <div class="card">
                     <div class="card-body">
                         <h5 class="card-title">Existing Pricing Plans</h5>
-                        <table class="table table-bordered">
+                        <x-admin.table-region label="Records">
+<table class="table table-bordered">
                             <thead>
                                 <tr>
-                                    <th>Name</th>
-                                    <th>Price</th>
-                                    <th>Duration</th>
-                                    <th>Details</th>
-                                    <th>Popular</th>
-                                    <th>Status</th>
-                                    <th>Actions</th>
+                                    <th scope="col">Name</th>
+                                    <th scope="col">Price</th>
+                                    <th scope="col">Duration</th>
+                                    <th scope="col">Details</th>
+                                    <th scope="col">Popular</th>
+                                    <th scope="col">Status</th>
+                                    <th scope="col">Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -119,6 +118,7 @@
                                 @endforeach
                             </tbody>
                         </table>
+</x-admin.table-region>
                         @if($pricing->isEmpty())
                             <p class="text-muted">No pricing plans added yet.</p>
                         @endif
@@ -128,5 +128,5 @@
             </div>
         </div>
     </section>
-</main><!-- End #main -->
+
 </x-admin-layout>

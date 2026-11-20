@@ -1,0 +1,71 @@
+<?php
+
+use App\Models\Career;
+use App\Models\CareerApplication;
+use App\Models\Contact;
+use App\Models\Faq;
+use App\Models\Insight;
+use App\Models\InsightCategory;
+use App\Models\KnowledgeArticle;
+use App\Models\KnowledgeCategory;
+use App\Models\Notification;
+use App\Models\User;
+use App\Models\Visitor;
+use App\Security\Rbac;
+use App\Services\RbacAdministration;
+use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
+
+if (getenv('APP_ENV') !== 'testing' || getenv('DB_CONNECTION') !== 'sqlite'
+    || ! str_starts_with((string) getenv('DB_DATABASE'), '/tmp/gc-phase2b-browser-admin-')
+    || getenv('MAIL_MAILER') !== 'array' || getenv('QUEUE_CONNECTION') !== 'database') {
+    throw new RuntimeException('Isolated synthetic admin browser environment required.');
+}
+
+require dirname(__DIR__, 2).'/vendor/autoload.php';
+$app = require dirname(__DIR__, 2).'/bootstrap/app.php';
+$app->make(Kernel::class)->bootstrap();
+$root = User::where('email', 'root@phase2b.test')->firstOrFail();
+if (! Rbac::isSuper($root) || Visitor::exists() || Contact::exists() || CareerApplication::exists() || Insight::exists()) {
+    throw new RuntimeException('Fresh synthetic modules and test administrator required.');
+}
+
+$access = app(RbacAdministration::class);
+$role = $access->role($root, null, ['name' => 'Dashboard only fixture', 'permissions' => ['dashboard.view']]);
+$limited = User::factory()->create([
+    'name' => 'Dashboard Reviewer',
+    'email' => 'dashboard-reviewer@phase2b.test',
+    'password' => Hash::make('synthetic-phase2b-browser-password'),
+]);
+$access->assign($root, $limited, ['roles' => [$role->id], 'cms_access' => true, 'is_active' => true]);
+
+for ($daysAgo = 13; $daysAgo >= 0; $daysAgo--) {
+    $count = [12, 16, 13, 20, 14, 25, 19][$daysAgo % 7] + (13 - $daysAgo);
+    Visitor::insert(array_fill(0, $count, [
+        'ip_address' => '192.0.2.22',
+        'visited_at' => now()->subDays($daysAgo)->startOfDay(),
+    ]));
+}
+
+$category = InsightCategory::create(['name' => 'Blog']);
+foreach (['Modernizing finance operations', 'A practical guide to workflow changes', 'Business technology planning', 'Managing your software rollout'] as $index => $title) {
+    Insight::create(['uuid' => Str::uuid(), 'category_id' => $category->id, 'title' => $title, 'slug' => Str::slug($title),
+        'status' => $index === 0 ? 'draft' : 'published', 'content' => '<p>Synthetic editorial example for admin review.</p>']);
+}
+
+$knowledge = KnowledgeCategory::create(['name' => 'Getting started', 'slug' => 'getting-started']);
+KnowledgeArticle::create(['category_id' => $knowledge->id, 'title' => 'Prepare a project workspace', 'slug' => 'project-workspace', 'excerpt' => 'Set up a workspace for your project.', 'content' => '<h2>Before you begin</h2><p>Review the project requirements with your team.</p>']);
+Faq::create(['category_id' => $knowledge->id, 'question' => 'How do I contact the team?', 'slug' => 'contact-the-team', 'answer' => '<p>Use the website contact form.</p>']);
+
+$job = Career::where('slug', 'software-engineer')->firstOrFail();
+foreach (['Aisha Lim' => 'pending', 'Daniel Teo' => 'approved', 'Maya Raman' => 'on-hold'] as $name => $status) {
+    CareerApplication::create(['career_id' => $job->id, 'full_name' => $name,
+        'email' => Str::slug($name).'@example.test', 'phone' => '5550101', 'status' => $status]);
+}
+foreach (['Service consultation', 'Product demonstration', 'Support enquiry'] as $index => $subject) {
+    $contact = Contact::create(['full_name' => 'Synthetic Contact '.($index + 1), 'email' => 'contact@example.test',
+        'phone' => '5550102', 'subject' => $subject, 'message' => 'A synthetic request for dashboard review.']);
+    Notification::create(['type' => 'contact', 'title' => $subject, 'message' => 'A new website message arrived.',
+        'link' => route('admin.contacts.show', $contact), 'is_read' => false]);
+}

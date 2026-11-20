@@ -774,6 +774,24 @@ jobs:
           BRANDING_UI_PID=$!
           trap 'if kill -0 "$BRANDING_UI_PID" 2>/dev/null; then kill "$BRANDING_UI_PID"; fi' EXIT
           python tests/Browser/branding-settings.py
+      - name: Exercise the redesigned admin shell and module layouts
+        env:
+          DB_DATABASE: /tmp/gc-phase2b-browser-admin-redesign-ci.sqlite
+        run: |
+          touch "$DB_DATABASE"
+          php artisan migrate --force
+          php tests/Browser/staff-fixture.php
+          php tests/Browser/careers-fixture.php
+          php tests/Browser/website-fixture.php
+          php tests/Browser/admin-redesign-fixture.php
+          (cd public && exec php -S 127.0.0.1:8778 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php > /tmp/admin-redesign-server.log 2>&1) &
+          ADMIN_UI_PID=$!
+          trap 'kill "$ADMIN_UI_PID" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8778/login > /dev/null; then break; fi
+            sleep 1
+          done
+          python tests/Browser/admin-redesign.py
       - uses: actions/upload-artifact@v4
         if: success()
         with:

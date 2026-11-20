@@ -1,10 +1,9 @@
 <x-admin-layout>
-<main id="main" class="main">
-<div class="pagetitle">
-<h1>{{ $faq?'FAQ Management':'Knowledge Articles' }}</h1>
-</div>
+<x-admin.page-heading>
+    <x-slot:title>{{ $faq?'FAQ Management':'Knowledge Articles' }}</x-slot:title>
+</x-admin.page-heading>
 @include('admin.knowledge.navigation')
-<form method="get" class="row g-2 mb-3">
+<form method="get" class="row g-2 mb-3 admin-filter-toolbar">
 <div class="col-md-5">
 <label class="form-label" for="q">Search title</label>
 <input class="form-control" id="q" name="q" maxlength="120" value="{{ request('q') }}">
@@ -29,15 +28,15 @@
 </form>
 <div class="card">
 <div class="card-body pt-4">
-<div class="table-responsive">
+<x-admin.table-region label="Records">
 <table class="table">
 <thead>
 <tr>
-<th>Title</th>
-<th>Category</th>
-<th>Status / time</th>
-<th>Order</th>
-<th>Actions</th>
+<th scope="col">Title</th>
+<th scope="col">Category</th>
+<th scope="col">Status / time</th>
+<th scope="col">Order</th>
+<th scope="col">Actions</th>
 </tr>
 </thead>
 <tbody>
@@ -67,7 +66,7 @@
 @endforelse
 </tbody>
 </table>
-</div>{{ $records->links('pagination::bootstrap-5') }}</div>
+</x-admin.table-region>{{ $records->links('pagination::bootstrap-5') }}</div>
 </div>
-</main>
+
 </x-admin-layout>

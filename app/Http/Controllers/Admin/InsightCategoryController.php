@@ -2,11 +2,10 @@
 
 namespace App\Http\Controllers\Admin;
 
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
+use App\Http\Controllers\Controller;
 use App\Models\InsightCategory;
 use Illuminate\Http\Request;
-use App\Http\Controllers\Controller;
+use Illuminate\Support\Facades\DB;
 
 class InsightCategoryController extends Controller
 {
@@ -16,7 +15,7 @@ class InsightCategoryController extends Controller
     public function index()
     {
         return view('admin.categories.index', [
-            'category' => InsightCategory::all()   // Fixed variable name
+            'category' => InsightCategory::withCount('insights')->get(),
         ]);
     }
 
@@ -53,6 +52,7 @@ class InsightCategoryController extends Controller
 
         } catch (\Exception $e) {
             DB::rollBack();
+
             return back()->with('error', $e->getMessage());
         }
     }
@@ -73,7 +73,7 @@ class InsightCategoryController extends Controller
         $category = InsightCategory::findOrFail($id);
 
         return view('categories.edit', [
-            'category' => $category   // Proper naming
+            'category' => $category,   // Proper naming
         ]);
     }
 
@@ -85,7 +85,7 @@ class InsightCategoryController extends Controller
         $category = InsightCategory::findOrFail($id);
 
         $request->validate([
-            'name' => 'required|string|max:255|unique:insight_categories,name,' . $category->id,
+            'name' => 'required|string|max:255|unique:insight_categories,name,'.$category->id,
         ]);
 
         DB::beginTransaction();
@@ -104,6 +104,7 @@ class InsightCategoryController extends Controller
 
         } catch (\Exception $e) {
             DB::rollBack();
+
             return back()->with('error', $e->getMessage());
         }
     }
@@ -114,7 +115,7 @@ class InsightCategoryController extends Controller
     public function destroy($id)
     {
         $category = InsightCategory::withCount('insights')
-                        ->findOrFail($id);
+            ->findOrFail($id);
 
         // Prevent deletion if category still used
         if ($category->insights_count > 0) {

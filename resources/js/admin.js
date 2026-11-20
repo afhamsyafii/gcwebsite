@@ -1,300 +1,230 @@
+const shell = document.querySelector('[data-admin-shell]');
 
+if (shell) {
+    const desktop = window.matchMedia('(min-width: 992px)');
+    const sidebarToggle = shell.querySelector('[data-admin-sidebar-toggle]');
+    const sidebar = shell.querySelector('#admin-sidebar');
 
-(function() {
-  "use strict";
+    function setCompact(compact) {
+        shell.classList.toggle('is-compact', compact);
+        sidebarToggle.setAttribute('aria-expanded', String(!compact));
+        sidebarToggle.setAttribute('aria-label', compact ? 'Expand navigation' : 'Collapse navigation');
 
-  /**
-   * Easy selector helper function
-   */
-  const select = (el, all = false) => {
-    el = el.trim()
-    if (all) {
-      return [...document.querySelectorAll(el)]
-    } else {
-      return document.querySelector(el)
-    }
-  }
-
-  /**
-   * Easy event listener function
-   */
-  const on = (type, el, listener, all = false) => {
-    if (all) {
-      select(el, all).forEach(e => e.addEventListener(type, listener))
-    } else {
-      select(el, all).addEventListener(type, listener)
-    }
-  }
-
-  /**
-   * Easy on scroll event listener 
-   */
-  const onscroll = (el, listener) => {
-    el.addEventListener('scroll', listener)
-  }
-
-  /**
-   * Sidebar toggle
-   */
-  if (select('.toggle-sidebar-btn')) {
-    on('click', '.toggle-sidebar-btn', function(e) {
-      select('body').classList.toggle('toggle-sidebar')
-    })
-  }
-
-  /**
-   * Search bar toggle
-   */
-  if (select('.search-bar-toggle')) {
-    on('click', '.search-bar-toggle', function(e) {
-      select('.search-bar').classList.toggle('search-bar-show')
-    })
-  }
-
-  /**
-   * Navbar links active state on scroll
-   */
-  let navbarlinks = select('#navbar .scrollto', true)
-  const navbarlinksActive = () => {
-    let position = window.scrollY + 200
-    navbarlinks.forEach(navbarlink => {
-      if (!navbarlink.hash) return
-      let section = select(navbarlink.hash)
-      if (!section) return
-      if (position >= section.offsetTop && position <= (section.offsetTop + section.offsetHeight)) {
-        navbarlink.classList.add('active')
-      } else {
-        navbarlink.classList.remove('active')
-      }
-    })
-  }
-  window.addEventListener('load', navbarlinksActive)
-  onscroll(document, navbarlinksActive)
-
-  /**
-   * Toggle .header-scrolled class to #header when page is scrolled
-   */
-  let selectHeader = select('#header')
-  if (selectHeader) {
-    const headerScrolled = () => {
-      if (window.scrollY > 100) {
-        selectHeader.classList.add('header-scrolled')
-      } else {
-        selectHeader.classList.remove('header-scrolled')
-      }
-    }
-    window.addEventListener('load', headerScrolled)
-    onscroll(document, headerScrolled)
-  }
-
-  /**
-   * Back to top button
-   */
-  let backtotop = select('.back-to-top')
-  if (backtotop) {
-    const toggleBacktotop = () => {
-      if (window.scrollY > 100) {
-        backtotop.classList.add('active')
-      } else {
-        backtotop.classList.remove('active')
-      }
-    }
-    window.addEventListener('load', toggleBacktotop)
-    onscroll(document, toggleBacktotop)
-  }
-
-  /**
-   * Initiate tooltips
-   */
-  var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'))
-  var tooltipList = tooltipTriggerList.map(function(tooltipTriggerEl) {
-    return new bootstrap.Tooltip(tooltipTriggerEl)
-  })
-
-  /**
-   * Initiate quill editors
-   */
-  if (select('.quill-editor-default')) {
-    new Quill('.quill-editor-default', {
-      theme: 'snow'
-    });
-  }
-
-  if (select('.quill-editor-bubble')) {
-    new Quill('.quill-editor-bubble', {
-      theme: 'bubble'
-    });
-  }
-
-  if (select('.quill-editor-full')) {
-    new Quill(".quill-editor-full", {
-      modules: {
-        toolbar: [
-          [{
-            font: []
-          }, {
-            size: []
-          }],
-          ["bold", "italic", "underline", "strike"],
-          [{
-              color: []
-            },
-            {
-              background: []
-            }
-          ],
-          [{
-              script: "super"
-            },
-            {
-              script: "sub"
-            }
-          ],
-          [{
-              list: "ordered"
-            },
-            {
-              list: "bullet"
-            },
-            {
-              indent: "-1"
-            },
-            {
-              indent: "+1"
-            }
-          ],
-          ["direction", {
-            align: []
-          }],
-          ["link", "image", "video"],
-          ["clean"]
-        ]
-      },
-      theme: "snow"
-    });
-  }
-
-  /**
-   * Initiate TinyMCE Editor
-   */
-
-  const useDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches;
-  const isSmallScreen = window.matchMedia('(max-width: 1023.5px)').matches;
-
-  tinymce.init({
-    license_key: 'gpl',
-    selector: 'textarea.tinymce-editor',
-    plugins: 'preview importcss searchreplace autolink autosave save directionality code visualblocks visualchars fullscreen image link media codesample table charmap pagebreak nonbreaking anchor insertdatetime advlist lists wordcount help charmap quickbars emoticons accordion',
-    editimage_cors_hosts: ['picsum.photos'],
-    menubar: 'file edit view insert format tools table help',
-    toolbar: "undo redo | accordion accordionremove | blocks fontfamily fontsize | bold italic underline strikethrough | align numlist bullist | link image | table media | lineheight outdent indent| forecolor backcolor removeformat | charmap emoticons | code fullscreen preview | save print | pagebreak anchor codesample | ltr rtl",
-    autosave_ask_before_unload: true,
-    autosave_interval: '30s',
-    autosave_prefix: '{path}{query}-{id}-',
-    autosave_restore_when_empty: false,
-    autosave_retention: '2m',
-    image_advtab: true,
-    link_list: [{
-        title: 'My page 1',
-        value: 'https://www.tiny.cloud'
-      },
-      {
-        title: 'My page 2',
-        value: 'http://www.moxiecode.com'
-      }
-    ],
-    image_list: [{
-        title: 'My page 1',
-        value: 'https://www.tiny.cloud'
-      },
-      {
-        title: 'My page 2',
-        value: 'http://www.moxiecode.com'
-      }
-    ],
-    image_class_list: [{
-        title: 'None',
-        value: ''
-      },
-      {
-        title: 'Some class',
-        value: 'class-name'
-      }
-    ],
-    importcss_append: true,
-    file_picker_callback: (callback, value, meta) => {
-      /* Provide file and text for the link dialog */
-      if (meta.filetype === 'file') {
-        callback('https://www.google.com/logos/google.jpg', {
-          text: 'My text'
-        });
-      }
-
-      /* Provide image and alt text for the image dialog */
-      if (meta.filetype === 'image') {
-        callback('https://www.google.com/logos/google.jpg', {
-          alt: 'My alt text'
-        });
-      }
-
-      /* Provide alternative source and posted for the media dialog */
-      if (meta.filetype === 'media') {
-        callback('movie.mp4', {
-          source2: 'alt.ogg',
-          poster: 'https://www.google.com/logos/google.jpg'
-        });
-      }
-    },
-    height: 600,
-    image_caption: true,
-    quickbars_selection_toolbar: 'bold italic | quicklink h2 h3 blockquote quickimage quicktable',
-    noneditable_class: 'mceNonEditable',
-    toolbar_mode: 'sliding',
-    contextmenu: 'link image table',
-    skin: useDarkMode ? 'oxide-dark' : 'oxide',
-    content_css: useDarkMode ? 'dark' : 'default',
-    content_style: 'body { font-family:Helvetica,Arial,sans-serif; font-size:16px }'
-  });
-
-  /**
-   * Initiate Bootstrap validation check
-   */
-  var needsValidation = document.querySelectorAll('.needs-validation')
-
-  Array.prototype.slice.call(needsValidation)
-    .forEach(function(form) {
-      form.addEventListener('submit', function(event) {
-        if (!form.checkValidity()) {
-          event.preventDefault()
-          event.stopPropagation()
+        try {
+            localStorage.setItem('gc-admin-sidebar', compact ? 'compact' : 'expanded');
+        } catch {
+            // Storage can be disabled without affecting the controls.
         }
+    }
 
-        form.classList.add('was-validated')
-      }, false)
-    })
+    try {
+        if (localStorage.getItem('gc-admin-sidebar') === 'compact') setCompact(true);
+    } catch {
+        // The expanded state is usable without storage.
+    }
 
-  /**
-   * Initiate Datatables
-   */
-  const datatables = select('.datatable', true)
-  datatables.forEach(datatable => {
-    new simpleDatatables.DataTable(datatable, {
-      perPageSelect: [5, 10, 15, ["All", -1]],
-      columns: [{
-          select: 2,
-          sortSequence: ["desc", "asc"]
-        },
-        {
-          select: 3,
-          sortSequence: ["desc"]
-        },
-        {
-          select: 4,
-          cellClass: "green",
-          headerClass: "red"
-        }
-      ]
+    sidebarToggle.addEventListener('click', () => setCompact(!shell.classList.contains('is-compact')));
+    sidebar.addEventListener('click', (event) => {
+        const summary = event.target.closest('summary');
+        if (!summary || !desktop.matches || !shell.classList.contains('is-compact')) return;
+
+        event.preventDefault();
+        setCompact(false);
+        summary.parentElement.open = true;
+        summary.focus();
     });
-  })
 
-})();
+    // Keep keyboard users on the trigger when the drawer is dismissed.
+    sidebar.addEventListener('hidden.bs.offcanvas', () => {
+        if (!desktop.matches) shell.querySelector('[data-bs-target="#admin-sidebar"][data-bs-toggle]').focus();
+    });
+}
+
+function enhanceTables() {
+    if (window.simpleDatatables) {
+        document.querySelectorAll('table.datatable').forEach((table) => {
+            const currentPageOnly = table.hasAttribute('data-current-page-only');
+            new window.simpleDatatables.DataTable(table, {
+                paging: !currentPageOnly,
+                perPageSelect: currentPageOnly ? false : [5, 10, 15, ['All', -1]],
+                labels: {
+                    placeholder: currentPageOnly ? 'Search this page…' : 'Search records…',
+                    searchTitle: currentPageOnly ? 'Search this page' : 'Search records',
+                    noRows: 'No records to show.',
+                    noResults: 'No records match your search.',
+                },
+            });
+        });
+    }
+
+    const regions = document.querySelectorAll('[data-admin-scroll-region]');
+    const updateFocus = (region) => {
+        const canScroll = region.scrollWidth > region.clientWidth + 1 || region.scrollHeight > region.clientHeight + 1;
+        if (canScroll) region.setAttribute('tabindex', '0');
+        else region.removeAttribute('tabindex');
+    };
+    const resize = new ResizeObserver((entries) => entries.forEach(({ target }) => updateFocus(target)));
+    regions.forEach((region) => {
+        resize.observe(region);
+        updateFocus(region);
+    });
+}
+
+function enhanceForms() {
+    const pending = new Map();
+    document.addEventListener('submit', (event) => {
+        const form = event.target;
+        if (!(form instanceof HTMLFormElement) || form.method.toLowerCase() !== 'post'
+            || form.target && form.target !== '_self' || event.submitter?.formTarget && event.submitter.formTarget !== '_self') return;
+
+        // A cancelled confirmation or client-side validation gets another attempt.
+        if (pending.has(form)) {
+            event.preventDefault();
+            return;
+        }
+        queueMicrotask(() => {
+            if (event.defaultPrevented) return;
+
+            const button = event.submitter;
+            pending.set(form, button);
+            form.setAttribute('aria-busy', 'true');
+            button?.setAttribute('aria-disabled', 'true');
+        });
+    });
+    window.addEventListener('pageshow', () => {
+        pending.forEach((button, form) => {
+            form.removeAttribute('aria-busy');
+            button?.removeAttribute('aria-disabled');
+        });
+        pending.clear();
+    });
+
+    document.querySelectorAll('[data-admin-image-preview]').forEach((input) => {
+        const image = document.getElementById(input.dataset.adminImagePreview);
+        const original = image.getAttribute('src');
+        const originalAlt = image.alt;
+        let previewUrl = null;
+        input.addEventListener('change', () => {
+            if (previewUrl) URL.revokeObjectURL(previewUrl);
+            const file = input.files[0];
+            const previewable = file && /^image\/(?:jpeg|png|gif|webp|x-icon|vnd\.microsoft\.icon)$/.test(file.type);
+            previewUrl = previewable ? URL.createObjectURL(file) : null;
+            const source = previewUrl || original;
+            if (source) image.src = source;
+            else image.removeAttribute('src');
+            image.alt = previewUrl ? 'Selected image preview' : originalAlt;
+            image.hidden = !source;
+        });
+    });
+
+    document.querySelectorAll('[data-admin-tag-filter]').forEach((filter) => {
+        const select = document.getElementById(filter.getAttribute('aria-controls'));
+        filter.closest('[data-admin-tag-search]').hidden = false;
+        function updateOptions() {
+            const term = filter.value.trim().toLocaleLowerCase();
+            for (const option of select.options) {
+                option.hidden = !option.selected && !option.textContent.toLocaleLowerCase().includes(term);
+            }
+        }
+        filter.addEventListener('input', updateOptions);
+        select.addEventListener('change', updateOptions);
+    });
+}
+
+function enhanceEditors() {
+    const legacy = 'textarea[data-admin-rich-text="fallback"]';
+    const useSummernote = typeof window.jQuery?.fn.summernote === 'function';
+    if (useSummernote) {
+        document.querySelectorAll(legacy).forEach((editor) => {
+            window.jQuery(editor).summernote({
+                height: 320,
+                toolbar: [
+                    ['style', ['style']],
+                    ['font', ['bold', 'italic', 'underline', 'clear']],
+                    ['fontname', ['fontname']],
+                    ['color', ['color']],
+                    ['para', ['ul', 'ol', 'paragraph']],
+                    ['table', ['table']],
+                    ['insert', ['link', 'picture', 'video']],
+                    ['view', ['fullscreen', 'codeview', 'help']],
+                ],
+            });
+        });
+    }
+
+    if (!window.tinymce) return;
+
+    const selector = useSummernote ? 'textarea.tinymce-editor' : 'textarea.tinymce-editor, ' + legacy;
+    if (!document.querySelector(selector)) return;
+
+    window.tinymce.init({
+        license_key: 'gpl',
+        selector,
+        plugins: 'preview importcss searchreplace autolink autosave save directionality code visualblocks visualchars fullscreen image link media codesample table charmap pagebreak nonbreaking anchor insertdatetime advlist lists wordcount help quickbars emoticons accordion',
+        menubar: 'file edit view insert format tools table help',
+        toolbar: 'undo redo | blocks | bold italic underline strikethrough | align numlist bullist | link image media table | forecolor backcolor removeformat | code fullscreen preview',
+        autosave_ask_before_unload: true,
+        autosave_interval: '30s',
+        autosave_prefix: '{path}{query}-{id}-',
+        autosave_restore_when_empty: false,
+        autosave_retention: '2m',
+        image_advtab: true,
+        image_caption: true,
+        height: 460,
+        quickbars_selection_toolbar: 'bold italic | quicklink h2 h3 blockquote quickimage quicktable',
+        toolbar_mode: 'sliding',
+        contextmenu: 'link image table',
+        setup: (editor) => editor.on('input change undo redo', () => editor.save()),
+        content_style: 'body { font-family: system-ui, sans-serif; font-size: 16px }',
+    });
+}
+
+async function renderVisitorChart() {
+    const chart = document.querySelector('[data-visitor-chart]');
+    if (!chart || !window.ApexCharts) return;
+
+    const data = JSON.parse(document.getElementById('visitor-chart-data').textContent);
+    chart.hidden = false;
+    try {
+        await new window.ApexCharts(chart, {
+            chart: {
+                type: 'area',
+                height: 240,
+                toolbar: { show: false },
+                animations: { enabled: !window.matchMedia('(prefers-reduced-motion: reduce)').matches },
+                fontFamily: 'inherit',
+                foreColor: '#53647a',
+                zoom: { enabled: false },
+            },
+            series: [{ name: 'Visits', data: data.values }],
+            colors: ['#2563eb'],
+            dataLabels: { enabled: false },
+            stroke: { curve: 'straight', width: 2 },
+            markers: { size: data.values.length <= 14 ? 3 : 0 },
+            fill: { type: 'solid', opacity: 0.12 },
+            grid: { borderColor: '#e2e8f0', padding: { left: 12, right: 15 } },
+            xaxis: {
+                categories: data.labels,
+                labels: { hideOverlappingLabels: true, rotate: 0, trim: true },
+                tickAmount: Math.min(data.labels.length, 8),
+            },
+            yaxis: { min: 0, forceNiceScale: true, decimalsInFloat: 0 },
+        }).render();
+
+        chart.parentElement.querySelector('.admin-chart-data').open = false;
+    } catch {
+        chart.hidden = true;
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    enhanceTables();
+    document.querySelectorAll('[data-admin-row-menu]').forEach((toggle) => {
+        window.bootstrap?.Dropdown.getOrCreateInstance(toggle, {
+            popperConfig: (config) => ({ ...config, strategy: 'fixed' }),
+        });
+    });
+    enhanceForms();
+    enhanceEditors();
+    renderVisitorChart();
+});

@@ -1,8 +1,7 @@
 <x-admin-layout>
-<main id="main" class="main">
-<div class="pagetitle">
-<h1>{{ $record->exists?'Edit':'Create' }} {{ $faq?'FAQ':'Article' }}</h1>
-</div>
+<x-admin.page-heading>
+    <x-slot:title>{{ $record->exists?'Edit':'Create' }} {{ $faq?'FAQ':'Article' }}</x-slot:title>
+</x-admin.page-heading>
 @include('admin.knowledge.navigation')
 <form method="post" enctype="multipart/form-data" action="{{ $record->exists?route($base.'.update',$record):route($base.'.store') }}">
 @csrf @if($record->exists)@method('PUT')@endif<input type="hidden" name="_version" value="{{ old('_version',$record->version) }}">
@@ -114,14 +113,14 @@
 @if($record->exists)@can('knowledge.media')<div class="card">
 <div class="card-body pt-4">
 <h2 class="h5">Private media</h2>
-<div class="table-responsive">
+<x-admin.table-region label="Records">
 <table class="table">
 <thead>
 <tr>
-<th>File</th>
-<th>Role / access</th>
-<th>URL for rich text</th>
-<th>Action</th>
+<th scope="col">File</th>
+<th scope="col">Role / access</th>
+<th scope="col">URL for rich text</th>
+<th scope="col">Action</th>
 </tr>
 </thead>
 <tbody>
@@ -141,9 +140,9 @@
 </tr>
 @endforeach</tbody>
 </table>
-</div>
+</x-admin.table-region>
 </div>
 </div>
 @endcan @endif
-</main>
+
 </x-admin-layout>

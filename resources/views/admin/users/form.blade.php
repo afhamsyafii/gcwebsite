@@ -1,4 +1,7 @@
-<x-admin-layout><main id="main" class="main"><div class="pagetitle"><h1>{{ $member->exists ? 'Edit staff account' : 'Create staff account' }}</h1></div>
+<x-admin-layout>
+<x-admin.page-heading>
+    <x-slot:title>{{ $member->exists ? 'Edit staff account' : 'Create staff account' }}</x-slot:title>
+</x-admin.page-heading>
 @include('admin.users.partials.navigation') @include('admin.users.partials.feedback')
 <div class="card"><div class="card-body pt-4"><form action="{{ $member->exists ? route('users.update',$member) : route('users.store') }}" method="post" enctype="multipart/form-data" class="row g-3">
 @csrf @if($member->exists) @method('PUT') @endif
@@ -11,4 +14,4 @@
 <div class="col-md-6"><fieldset><legend class="h6">Assigned roles</legend><input type="hidden" name="assign_roles" value="1">@forelse($roles as $role)<div class="form-check"><input class="form-check-input" type="checkbox" id="staff-role-{{ $role->id }}" name="role_ids[]" value="{{ $role->id }}" @checked(in_array($role->id, old('assign_roles') ? (array) old('role_ids', []) : $member->roles->pluck('id')->all()))><label class="form-check-label" for="staff-role-{{ $role->id }}">{{ $role->name }}</label></div>@empty<p class="text-muted">No roles within your delegation authority.</p>@endforelse<p class="small text-muted mt-2">Only permitted roles are shown. No selected roles means no CMS access. Super Admin is CLI-only.</p></fieldset></div>
 @endif
 <div class="col-12 d-flex gap-2"><button class="btn btn-primary" type="submit">{{ $member->exists ? 'Save changes' : 'Create account' }}</button><a class="btn btn-outline-secondary" href="{{ $member->exists ? route('users.show',$member) : route('users.index') }}">Cancel</a></div>
-</form></div></div></main></x-admin-layout>
+</form></div></div></x-admin-layout>

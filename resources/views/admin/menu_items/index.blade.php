@@ -1,21 +1,16 @@
 <x-admin-layout>
-
-<main id="main" class="main">
-
-<div class="pagetitle d-flex justify-content-between align-items-center">
-  <h1>Menu Items - {{ ucfirst($menu->location_name) }}</h1>
-
-  <div>
-    <a href="{{ route('menu.items.create', $menu->id) }}" class="btn btn-dark me-2">
+<x-admin.page-heading>
+    <x-slot:title>Menu Items - {{ ucfirst($menu->location_name) }}</x-slot:title>
+    @can('menus.create')
+    <a href="{{ route('menu.items.create', $menu->id) }}" class="btn btn-primary">
       <i class="bi bi-plus"></i> Add Menu Item
     </a>
-    <a href="{{ route('menus.index') }}" class="btn btn-dark">
+    @endcan
+    <a href="{{ route('menus.index') }}" class="btn btn-outline-secondary">
       <i class="bi bi-list"></i> Menu List
     </a>
-  </div> 
-</div><!-- End Page Title -->
-
-
+</x-admin.page-heading>
+<x-admin.feedback/>
 <section class="section">
   <div class="row">
     <div class="col-lg-12">
@@ -23,15 +18,16 @@
       <div class="card">
         <div class="card-body">
 
-          <table class="table datatable align-middle">
+          <x-admin.table-region label="Records">
+<table class="table datatable align-middle">
             <thead>
               <tr>
-                <th>Serial</th>
-                <th>Title</th>
-                <th>URL</th>
-                <th>Parent</th>
-                <th>Status</th>
-                <th>Sort Order</th>
+                <th scope="col">Serial</th>
+                <th scope="col">Title</th>
+                <th scope="col">URL</th>
+                <th scope="col">Parent</th>
+                <th scope="col">Status</th>
+                <th scope="col">Sort Order</th>
                 <th class="text-end">Action</th>
               </tr>
             </thead>
@@ -71,9 +67,9 @@
                 <!-- Status -->
                 <td>
                   @if($item->visibility)
-                    <i class="bi bi-check-circle-fill text-primary fs-5"></i>
+                    <x-admin.status value="Visible" tone="positive"/>
                   @else
-                    <i class="bi bi-x-circle-fill text-danger fs-5"></i>
+                    <x-admin.status value="Hidden"/>
                   @endif
                 </td>
 
@@ -84,20 +80,24 @@
                 <td class="text-end">
                   <div class="d-flex justify-content-end gap-2">
 
+                    @can('menus.update')
                     <a href="{{ route('menu.items.edit', $item->id) }}" 
-                       class="btn btn-dark btn-sm">
+                       class="btn btn-outline-primary btn-sm" aria-label="Edit menu item">
                       <i class="bi bi-pencil-square"></i>
                     </a>
 
+                    @endcan
+                    @can('menus.delete')
                     <form action="{{ route('menu.items.destroy', $item->id) }}" 
                           method="POST"
                           onsubmit="return confirm('Delete this menu item?');">
                       @csrf
                       @method('DELETE')
-                      <button class="btn btn-danger btn-sm">
+                      <button class="btn btn-outline-danger btn-sm" aria-label="Delete menu item">
                         <i class="bi bi-trash"></i>
                       </button>
                     </form>
+                    @endcan
 
                   </div>
                 </td>
@@ -107,6 +107,7 @@
             </tbody>
 
           </table>
+</x-admin.table-region>
 
         </div>
       </div>
@@ -115,6 +116,6 @@
   </div>
 </section>
 
-</main>
+
 
 </x-admin-layout>

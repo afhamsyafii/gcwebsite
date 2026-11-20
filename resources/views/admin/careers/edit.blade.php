@@ -1,11 +1,8 @@
 <x-admin-layout>
   <x-form-content>
-    <main id="main" class="main">
-      <div class="pagetitle">
-        <h1>Edit Job</h1>
-      </div>
-<!-- End Page Title -->
-
+<x-admin.page-heading>
+    <x-slot:title>Edit Vacancy</x-slot:title>
+</x-admin.page-heading>
       <section class="section">
         <div class="row">
           <div class="col-lg-12">
@@ -57,7 +54,7 @@
                   <div class="row mb-3">
                     <div class="col-12">
                       <label for="career_description" class="form-label">Description</label>
-                      <textarea id="content" name="career_description" class="form-control" rows="5" required>{{ old('career_description', $career->career_description) }}</textarea>
+                      <textarea data-admin-rich-text="fallback" id="content" name="career_description" class="form-control" rows="5" required>{{ old('career_description', $career->career_description) }}</textarea>
                     </div>
                   </div>
 
@@ -87,7 +84,6 @@
           </div>
         </div>
       </section>
-    </main>
-<!-- End #main -->
+
   </x-form-content>
 </x-admin-layout>

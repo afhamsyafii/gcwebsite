@@ -1,6 +1,7 @@
 <x-admin-layout>
-<main id="main" class="main">
-<h1>Assign User Roles</h1>
+<x-admin.page-heading>
+    <x-slot:title>Assign User Roles</x-slot:title>
+</x-admin.page-heading>
 @if(session('success'))<div class="alert alert-success" role="status">{{ session('success') }}</div>@endif
 @if($errors->any())<div class="alert alert-danger" role="alert"><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
 <p>{{ $member->name }} — {{ $member->email }}</p>
@@ -15,5 +16,5 @@
 <input type="hidden" name="is_active" value="0"><div class="form-check mb-3"><input id="account-active" class="form-check-input" type="checkbox" name="is_active" value="1" @checked(old('is_active',$member->is_active))><label class="form-check-label" for="account-active">Account active</label></div>
 <p class="text-muted">Saving enrolls this account in RBAC and revokes its sessions. No legacy fallback applies afterward.</p><button class="btn btn-primary">Save Assignment</button>
 </form>@endif
-</main>
+
 </x-admin-layout>

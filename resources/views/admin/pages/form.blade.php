@@ -1,6 +1,7 @@
 <x-admin-layout>
-<main id="main" class="main">
-    <div class="pagetitle"><h1>{{ $page->exists ? 'Edit' : 'Create' }} Custom Page</h1></div>
+<x-admin.page-heading>
+    <x-slot:title>{{ $page->exists ? 'Edit' : 'Create' }} Custom Page</x-slot:title>
+</x-admin.page-heading>
     <section class="section"><div class="card"><div class="card-body pt-4">
         @if($errors->any())<div class="alert alert-danger" role="alert"><ul class="mb-0">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
         <form method="post" enctype="multipart/form-data" action="{{ $page->exists ? route('custom.pages.update', $page) : route('custom.pages.store') }}">
@@ -19,7 +20,7 @@
             <a class="btn btn-secondary" href="{{ $group ? route('custom.pages.index', $group) : route('pages.index') }}">Back to pages</a>
         </form>
     </div></div></section>
-</main>
+
 <script>
 (() => { const select=document.getElementById('page_type'); function update(){for(const type of ['wysiwyg','html','static']){const section=document.getElementById(type+'-section');section.hidden=select.value!==type;for(const file of section.querySelectorAll('input[type=file]'))file.disabled=section.hidden;}document.getElementById('upload-isolation').hidden=select.value==='wysiwyg';}select.addEventListener('change',update);update();})();
 </script>

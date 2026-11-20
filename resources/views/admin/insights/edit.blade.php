@@ -1,10 +1,8 @@
 <x-admin-layout>
 <x-form-content>
-<main id="main" class="main">
-<div class="pagetitle">
-    <h1>Edit Insight</h1>
-</div><!-- End Page Title -->
-
+<x-admin.page-heading>
+    <x-slot:title>Edit Insight</x-slot:title>
+</x-admin.page-heading>
 <section class="section">
   <div class="row justify-content-center">
     <div class="col-lg-10">
@@ -41,7 +39,7 @@
                   <select id="category_id" name="category_id" class="form-select" required>
                       @foreach ($categories as $category)
                           <option value="{{ $category->id }}"
-                              {{ $insight->category_id == $category->id ? 'selected' : '' }}>
+                              {{ old('category_id', $insight->category_id) == $category->id ? 'selected' : '' }}>
                               {{ $category->name }}
                           </option>
                       @endforeach
@@ -66,16 +64,20 @@
 
                 <div class="col-md-6">
                   <label for="tags" class="form-label">Tags</label>
+                  <div class="mb-2" data-admin-tag-search hidden>
+                      <label class="visually-hidden" for="tag-search">Filter available tags</label>
+                      <input type="search" class="form-control" id="tag-search" placeholder="Filter available tags" data-admin-tag-filter aria-controls="tags">
+                  </div>
                   <input type="hidden" name="tags_present" value="1">
-                  <select id="tags" name="tags[]" class="form-select select2-tags" multiple>
+                  <select id="tags" name="tags[]" class="form-select" multiple size="5">
                         @foreach ($tags as $tag)
                             <option value="{{ $tag->id }}"
-                                {{ (isset($insight) && $insight->tags->contains($tag->id)) ? 'selected' : '' }}>
+                                {{ in_array($tag->id, (array) old('tags', isset($insight) ? $insight->tags->modelKeys() : [])) ? 'selected' : '' }}>
                                 {{ $tag->name }}
                             </option>
                         @endforeach
                   </select>
-                    <small class="text-muted">Type to search and select multiple tags. Press <kbd>Ctrl</kbd> (Windows) or <kbd>Cmd</kbd> (Mac) to select multiple.</small>
+                    <small class="text-muted">Hold <kbd>Ctrl</kbd> or <kbd>Command</kbd> to select multiple tags.</small>
                 </div>
 
                 <!-- Featured Image -->
@@ -93,7 +95,7 @@
                 <!-- Content -->
                 <div class="col-12">
                   <label class="form-label">Content</label>
-                  <textarea id="content" name="content" class="form-control" rows="6" required>{{ old('content', $insight->content) }}</textarea>
+                  <textarea data-admin-rich-text="fallback" id="content" name="content" class="form-control" rows="6" required>{{ old('content', $insight->content) }}</textarea>
                 </div>
 
                 <!-- SEO Fields -->
@@ -123,46 +125,8 @@
     </div>
   </div>
 </section>
-</main>
+
 
 <x-image-preview></x-image-preview>
 </x-form-content>
 </x-admin-layout>
-
-@push('styles')
-
-<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
-
-@endpush
-@push('scripts')
-<!-- Select2 CSS -->
-<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
-<script>
-    // Image preview
-    function previewImage(event) {
-        const reader = new FileReader();
-        reader.onload = function(){
-            const output = document.getElementById('imagePreview');
-            output.src = reader.result;
-            output.style.display = 'block';
-        };
-        reader.readAsDataURL(event.target.files[0]);
-    }
-
-    // Optional: Initialize TinyMCE for content
-    tinymce.init({
-    license_key: 'gpl',
-        selector: '#content',
-        height: 400,
-        menubar: false,
-        plugins: 'lists link image preview',
-        toolbar: 'undo redo | formatselect | bold italic underline | bullist numlist | link image | preview'
-    });
-
-    // Optional: Initialize Select2 for tags multi-select
-    $('#tags').select2({
-        placeholder: "Select tags",
-        allowClear: true
-    });
-</script>
-@endpush

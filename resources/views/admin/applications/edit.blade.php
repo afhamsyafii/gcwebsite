@@ -1,8 +1,7 @@
 <x-admin-layout>
-<main id="main" class="main">
-<div class="pagetitle">
-<h1>Edit Application</h1>
-</div>
+<x-admin.page-heading>
+    <x-slot:title>Edit Application</x-slot:title>
+</x-admin.page-heading>
 @include('admin.seo.feedback')<p>Applied job: <strong>{{ $application->career?->career_title ?? 'Historical vacancy' }}</strong>
 </p>
 <div class="card">
@@ -40,5 +39,5 @@
 </form>
 </div>
 </div>
-</main>
+
 </x-admin-layout>
