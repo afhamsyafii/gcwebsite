@@ -3,6 +3,7 @@
 namespace App\Services\Seo;
 
 use App\Models\Faq;
+use App\Models\Insight;
 use App\Models\KnowledgeArticle;
 use App\Models\KnowledgeCategory;
 
@@ -17,9 +18,12 @@ class StructuredData
         if ($content['type'] === 'knowledge_article') {
             $types[] = ($content['model']->is_technical ? 'TechArticle' : 'Article');
         }
+        if ($content['type'] === 'insight') {
+            $types = [...$types, 'Article', 'BlogPosting'];
+        }
         $extra = match ($content['path']) {
             '/about-us' => 'AboutPage', '/contact-us' => 'ContactPage',
-            '/services', '/software-solutions', '/knowledge-center', '/faqs' => 'CollectionPage', default => null,
+            '/services', '/software-solutions', '/knowledge-center', '/faqs', '/insights' => 'CollectionPage', default => null,
         };
         if ($extra) {
             $types[] = $extra;
@@ -54,6 +58,16 @@ class StructuredData
                 $page['author'] = ['@type' => 'Person', 'name' => MetadataText::plain($record->author->name, 200)];
             }
         }
+        if ($content['type'] === 'insight') {
+            $record = $content['model'];
+            $page['headline'] = MetadataText::plain($record->title, 200);
+            $page['datePublished'] = $record->publicDate()?->toAtomString();
+            $page['dateModified'] = $record->updated_at?->toAtomString();
+            $page['publisher'] = ['@id' => $organization['@id']];
+            if ($record->author) {
+                $page['author'] = ['@type' => 'Person', 'name' => MetadataText::plain($record->author, 200)];
+            }
+        }
         if ($meta['image']) {
             $page['image'] = $meta['image'];
         }
@@ -61,6 +75,9 @@ class StructuredData
         if ($content['path'] !== '/') {
             $crumbs = [['@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => $domain.'/']];
             $model = $content['model'];
+            if ($model instanceof Insight) {
+                $crumbs[] = ['@type' => 'ListItem', 'position' => 2, 'name' => 'Insights', 'item' => $domain.'/insights'];
+            }
             if ($model instanceof KnowledgeArticle || $model instanceof KnowledgeCategory || $model instanceof Faq) {
                 $root = $model instanceof Faq ? '/faqs' : '/knowledge-center';
                 $crumbs[] = ['@type' => 'ListItem', 'position' => count($crumbs) + 1, 'name' => $root === '/faqs' ? 'FAQs' : 'Knowledge Center', 'item' => $domain.$root];
