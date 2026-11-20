@@ -2,13 +2,17 @@
 
 use App\Models\Career;
 use App\Models\CareerApplication;
+use App\Models\Client;
 use App\Models\Contact;
+use App\Models\Employee;
 use App\Models\Faq;
 use App\Models\Insight;
 use App\Models\InsightCategory;
+use App\Models\Institution;
 use App\Models\KnowledgeArticle;
 use App\Models\KnowledgeCategory;
 use App\Models\Notification;
+use App\Models\Partner;
 use App\Models\User;
 use App\Models\Visitor;
 use App\Security\Rbac;
@@ -69,3 +73,8 @@ foreach (['Service consultation', 'Product demonstration', 'Support enquiry'] as
     Notification::create(['type' => 'contact', 'title' => $subject, 'message' => 'A new website message arrived.',
         'link' => route('admin.contacts.show', $contact), 'is_read' => false]);
 }
+
+Partner::create(['partner_name' => 'Synthetic Partner', 'file_path' => 'placeholder.png']);
+Client::create(['client_name' => 'Synthetic Client', 'file_path' => 'placeholder.png']);
+Institution::create(['institution_name' => 'Synthetic Institute', 'file_path' => 'placeholder.png']);
+Employee::create(['employee_name' => 'Synthetic Employee', 'employee_designation' => 'Operations', 'file_path' => 'placeholder.png']);

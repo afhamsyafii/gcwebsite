@@ -38,8 +38,10 @@ ADDITIONAL_ROUTES = [
     "/admin/knowledge/feedback", "/admin/faqs", "/admin/faqs/1/edit", "/admin/insights/1/read",
     "/admin/services", "/admin/services/create", "/admin/services/1/edit", "/admin/products",
     "/admin/products/create", "/admin/products/1/edit", "/admin/products/1/pricing",
-    "/admin/partners", "/admin/partners/create", "/admin/clients", "/admin/clients/create",
-    "/admin/employees", "/admin/employees/create", "/admin/institutions", "/admin/institutions/create",
+    "/admin/partners", "/admin/partners/create", "/admin/partners/1/edit",
+    "/admin/clients", "/admin/clients/create", "/admin/clients/1/edit",
+    "/admin/employees", "/admin/employees/create", "/admin/employees/1/edit",
+    "/admin/institutions", "/admin/institutions/create", "/admin/institutions/1/edit",
     "/admin/contacts", "/admin/contacts/1", "/admin/form-submissions", "/admin/recaptcha",
     "/admin/careers", "/admin/careers/create", "/admin/careers/1", "/admin/careers/1/edit",
     "/admin/applications/1/edit", "/admin/menus", "/admin/menus/create", "/admin/menus/1/edit",
@@ -116,7 +118,13 @@ with sync_playwright() as playwright:
     page.get_by_role("button", name="Account menu").click()
     expect(page.get_by_role("link", name="My Profile")).to_be_visible()
     page.keyboard.press("Escape")
-    print("PASS: active navigation, keyboard rail, persisted state, dashboard periods and header menus.")
+    apex_assets = "**/vendor/apexcharts/apexcharts.min.js"
+    page.route(apex_assets, lambda route: route.abort())
+    show(page, "/admin/dashboard")
+    expect(page.locator(".admin-chart-data")).to_have_attribute("open", "")
+    expect(page.get_by_role("table").filter(has_text="Visits")).to_be_visible()
+    page.unroute(apex_assets)
+    print("PASS: active navigation, keyboard rail, persisted state, dashboard periods, chart fallback and header menus.")
 
     for width in (1440, 1024, 768, 390, 360):
         page.set_viewport_size({"width": width, "height": 900})
@@ -152,6 +160,17 @@ with sync_playwright() as playwright:
     expect(dialog).to_be_visible()
     page.keyboard.press("Escape")
     expect(page.get_by_role("button", name="Add Category")).to_be_focused()
+    show(page, "/admin/partners")
+    page.get_by_role("button", name="Row actions").click()
+    expect(page.get_by_role("link", name="Edit partner")).to_be_visible()
+    page.get_by_role("link", name="Edit partner").click()
+    expect(page.get_by_role("heading", name="Edit Partner")).to_be_visible()
+    show(page, "/admin/tags")
+    page.get_by_role("button", name="Add Tag").click()
+    page.get_by_label("Tag name").fill("Synthetic Tag")
+    page.get_by_role("button", name="Save", exact=True).click()
+    expect(page.get_by_role("status")).to_have_text("Tag created successfully.")
+    expect(page.get_by_role("rowheader", name="Synthetic Tag")).to_be_visible()
     show(page, "/admin/users")
     assert page.locator("nav[aria-label=Pagination]").count() or page.locator(".pagination").count()
     show(page, "/admin/company-setting")

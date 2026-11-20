@@ -123,6 +123,8 @@ class DashboardController extends Controller
         return [
             'total' => (clone $visible)->count(),
             'label' => $canEdit ? 'Insights' : 'Published insights',
+            'canEdit' => $canEdit,
+            'canPublish' => $canEdit && Gate::allows('insights.publish'),
             'blog' => (clone $visible)->whereHas('category', fn ($query) => $query->whereRaw('LOWER(name) = ?', ['blog']))->count(),
             'event' => (clone $visible)->whereHas('category', fn ($query) => $query->whereRaw('LOWER(name) = ?', ['event']))->count(),
             'recent' => $visible->latest('updated_at')->latest('id')->limit(5)->get(['id', 'title', 'status', 'updated_at']),

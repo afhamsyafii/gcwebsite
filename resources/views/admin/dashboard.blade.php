@@ -171,8 +171,9 @@
                                     <thead><tr><th scope="col">Title</th><th scope="col">Updated</th></tr></thead>
                                     <tbody>
                                     @foreach($insights['recent'] as $insight)
+                                        @php($canEditInsight = $insights['canEdit'] && ($insight->status !== 'published' || $insights['canPublish']))
                                         <tr>
-                                            <td><a href="{{ route('admin.insights.read', $insight) }}">{{ $insight->title }}</a><div class="mt-1"><x-admin.status :value="$insight->status ?? 'Unknown'"/></div></td>
+                                            <td><a href="{{ route($canEditInsight ? 'insights.edit' : 'admin.insights.read', $insight) }}">{{ $insight->title }}</a><div class="mt-1"><x-admin.status :value="$insight->status ?? 'Unknown'"/></div></td>
                                             <td class="text-nowrap"><time datetime="{{ $insight->updated_at?->toAtomString() }}">{{ $insight->updated_at?->format('j M H:i') ?? 'Unknown' }}</time></td>
                                         </tr>
                                     @endforeach
