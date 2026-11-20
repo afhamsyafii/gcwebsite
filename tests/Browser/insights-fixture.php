@@ -8,6 +8,7 @@ use App\Security\Rbac;
 use App\Services\CmsPublishing;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Artisan;
 
 if (getenv('APP_ENV') !== 'testing' || getenv('DB_CONNECTION') !== 'sqlite' || ! str_starts_with((string) getenv('DB_DATABASE'), '/tmp/gc-phase2b-browser-') || getenv('MAIL_MAILER') !== 'array' || getenv('QUEUE_CONNECTION') !== 'database') {
     throw new RuntimeException('Isolated synthetic Insights browser environment required.');
@@ -22,6 +23,11 @@ if (! Rbac::isSuper($root)) {
 if (($argv[1] ?? '') === '--counters') {
     echo Insight::whereIn('slug', ['gold-cheers-grows-together', 'browser-cms-news'])->pluck('view_count', 'slug')->toJson();
     exit;
+}
+// A clean CI checkout has no ignored public/storage symlink. Prepare the
+// standard Laravel public-image mapping only inside this guarded test fixture.
+if (! file_exists(public_path('storage')) && ! is_link(public_path('storage'))) {
+    Artisan::call('storage:link');
 }
 if (Insight::exists()) {
     throw new RuntimeException('Fresh synthetic Insights module required.');
