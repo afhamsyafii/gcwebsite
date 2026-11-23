@@ -77,7 +77,6 @@ h1,
   align-items: center;
   justify-content: center;
   gap: 14px;
-  min-height: 44px;
   background: var(--primary);
   color: white;
   border: 1px solid #174b3d;
@@ -636,7 +635,7 @@ h1,
     position: relative;
     isolation: isolate;
     max-height: min(850px, 90svh);
-    background: #071429 url("/public/img/Starlit%20Portal%20Over%20a%20Mirror%20Lake.png") center / cover no-repeat;
+    background: #071429 url("/public/img/cosmic_portal_4K_UHD_3840x2160.png") center / cover no-repeat;
     color: #fff;
     display: flex;
     align-items: stretch;
@@ -647,7 +646,7 @@ h1,
     inset: 0;
     z-index: 0;
     pointer-events: none;
-    background: linear-gradient(180deg, rgb(3 10 24 / 8%) 12%, rgba(3, 10, 24, 0.405) 48%, rgba(3, 10, 24, 0.728) 100%);
+    background: linear-gradient(90deg, rgba(3, 10, 24, 0.728) 20%, rgba(3, 10, 24, 0.405) 40%, rgba(3, 10, 24, 0) 60%, rgba(3, 10, 24, 0) 100%);
 }
 
 .hero2 .content-grid{
@@ -660,6 +659,22 @@ h1,
     align-content: end;
     align-items: center;
     padding:0;
+}
+
+@media (max-width: 500px) {
+  .hero2 .content-grid{
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr;
+    gap: 20px;
+    padding: 40px 20px;
+    margin: 0;
+    min-width: 100%;
+    grid-template-areas: 
+    " a ";
+  }
+  .hero2 .content-grid .content-left{
+    grid-area: a;
+  }
 }
 
 .hero2 .content-grid > * { min-width: 0; }
@@ -805,16 +820,16 @@ h1,
 }
 
 .hero2 .content-grid .content-left{
- grid-area: 2 / 1 / 3 / 4;
+ grid-area: 1 / 1 / 3 / 4;
     display: flex;
     flex-direction: column;
     justify-content: end;
-    padding: 20px 0;
+    padding: 90px 0;
   
 }
 
 .hero2 .content-grid .content-left .hero-highlight{
-  margin-bottom: 24px;
+  margin-bottom: 18px;
 }
 
 .hero2 .content-grid .content-left .hero-highlight p{
@@ -833,45 +848,52 @@ h1,
     line-height: 1.06;
     max-width: 700px;
     text-wrap: balance;
-  
+    margin-bottom: 18px;
 } 
 
 .hero2 .content-grid .content-right{
-  grid-area: 2 / 4 / 3 / 6;
+  grid-area: 1 / 4 / 3 / 6;
     display: flex;
     flex-direction: column;
     justify-content: start;
     align-items: start;
-    align-self: end;
+    align-self: center;
     padding: 20px 0;
 }
 
-.hero2 .content-grid .content-right .hero-desc{
-  font-size: 1.05rem; 
+.hero2 .content-grid .content-left .hero-desc{
+  font-size: clamp(.9rem, 1.2vw, 1.1rem); 
   color: #e0e7f1; 
   max-width: 470px;
+  margin-bottom: 18px;
 }
 
-.hero2 .content-grid .content-right .hero-button{
+.hero2 .content-grid .content-left .hero-button{
   display: flex; 
-  flex-wrap: wrap; 
+  flex-wrap:wrap; 
   align-items: center; 
-  gap: 22px; 
-  margin-top: 10px; 
+  gap: 30px; 
 }
 
-.hero2 .content-grid .content-right .hero-button .btn-primary{
+.hero2 .content-grid .content-left .hero-button .btn-primary{
   background: #fff; 
   color: #12233f; 
   border-radius: 30px;
+  font-weight: 900;
+  padding: 8px 18px;
+  letter-spacing: -.05em;
 }
 
-.hero2 .content-grid .content-right .hero-button .btn-primary:hover{
+.hero2 .content-grid .content-left .hero-button .btn-primary i{
+  font-weight: 800;
+}
+
+.hero2 .content-grid .content-left .hero-button .btn-primary:hover{
   background: #dce8ff; 
   color: #12233f;
 }
 
-.hero2 .content-grid .content-right .hero-button .hero-discover{
+.hero2 .content-grid .content-left .hero-button .hero-discover{
   display: inline-flex; 
   align-items: center; 
   gap: 10px; 
@@ -879,7 +901,7 @@ h1,
   min-height: 44px;
 }
 
-.hero2 .content-grid .content-right .hero-button .hero-discover:hover{
+.hero2 .content-grid .content-left .hero-button .hero-discover:hover{
   text-decoration: underline;
 }
 
@@ -906,6 +928,8 @@ h1,
 .hero2 .content-grid .hero-trust .hero-recognition .trusted-label {
     padding: 0 15px;
     text-align: end;
+  font-size: .8rem;
+  font-family: var(--nav-font); 
 }
 .hero2 .content-grid .hero-trust .trusted-label span { 
   display: block; 
@@ -923,7 +947,7 @@ h1,
     display: block;
     width: auto;
     max-width: 100%;
-    max-height: 50px;
+    max-height: 60px;
     object-fit: contain;
     filter: brightness(0) invert(1);
 }
@@ -4472,4 +4496,19 @@ background: linear-gradient(145deg, hsl(222, 100%, 17%) 0%, hsl(222 47% 8%) 100%
 .home-approach .container .approach-steps p{
   font-size: .85rem;
   color: #606671;
+}
+
+@media (max-width:750px){
+  .home-approach .container{
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+    gap: 0;
+    width: 100%;
+    padding: 0 20px;
+  }
+  .home-approach .container .approach-steps{
+    margin-top: 30px;
+    grid-template-rows: repeat(auto-fit, minmax(0, 1fr));
+    grid-template-columns: 1fr;
+  }
 }

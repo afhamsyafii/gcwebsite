@@ -59,8 +59,7 @@
             <div class="row mb-3">
               <label for="service_icon" class="col-sm-2 col-form-label">Service Icon</label>
               <div class="col-sm-10">
-                <input class="form-control" id="service_icon" name="service_icon" type="file" onchange="previewImage(event)" accept="">
-                <img id="imagePreview" style="display: none; margin-top: 10px; width: 150px; border-radius: 5px;" />
+                <input class="form-control" id="service_icon" name="service_icon" type="text" value="{{ old('service_icon') }}" required placeholder="bi bi-clock" >
                 @error('service_icon')
                   <small class="text-danger">{{ $message }}</small>
                 @enderror

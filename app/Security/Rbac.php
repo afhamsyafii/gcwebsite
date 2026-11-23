@@ -186,7 +186,7 @@ final class Rbac
             $permissions = match ($name) {
                 'Super Admin' => self::catalog(),
                 'Administrator' => array_values(array_filter(self::catalog(), fn ($p) => ! in_array(explode('.', $p)[0], ['roles', 'permissions', 'audit', 'forms', 'submissions', 'recaptcha', 'knowledge', 'faqs']))),
-                'Editor' => array_values(array_filter(self::catalog(), fn ($p) => in_array(explode('.', $p)[0], ['dashboard', 'pages', 'services', 'products', 'menus', 'insights', 'careers', 'partners', 'clients', 'institutions', 'employees', 'notifications']))),
+                'Editor' => array_values(array_filter(self::catalog(), fn ($p) => in_array(explode('.', $p)[0], ['dashboard', 'pages', 'services', 'products', 'menus', 'insights', 'careers', 'partners', 'clients', 'institutions', 'employees', 'notifications', 'accomplishments']))),
                 'Author' => ['dashboard.view', 'pages.view', 'pages.create', 'insights.view', 'insights.create', 'notifications.view'],
                 default => ['dashboard.view', 'pages.view', 'services.view', 'products.view', 'insights.view'],
             };

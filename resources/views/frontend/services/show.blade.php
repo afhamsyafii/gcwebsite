@@ -107,7 +107,7 @@
           @foreach ($relatedServices as $relatedService)
             <div class="r-s-card">
               <div class="icon">
-                <img src="{{ \App\Support\PublicImages::url($relatedService->service_icon) }}" alt="">
+                <i class="{{ $relatedService->service_icon }}" ></i>
               </div>
               <a href="/services/{{ $relatedService->service_slug }}">
                 <h3>{{ $relatedService->service_title }}</h3>

@@ -12,6 +12,7 @@ return [
         'careers' => ['view', 'create', 'update', 'delete'], 'applications' => ['view', 'update', 'delete', 'download'],
         'contacts' => ['view', 'delete'], 'settings' => ['view', 'update'],
         'partners' => ['view', 'create', 'update', 'delete'], 'clients' => ['view', 'create', 'update', 'delete'],
+        'accomplishments' => ['view', 'create', 'update', 'delete'],
         'institutions' => ['view', 'create', 'update', 'delete'], 'employees' => ['view', 'create', 'update', 'delete'],
         'forms' => ['view', 'create', 'update', 'publish', 'archive'],
         'submissions' => ['view', 'update', 'download', 'export', 'anonymize'],

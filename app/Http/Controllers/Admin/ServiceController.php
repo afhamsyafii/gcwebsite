@@ -38,11 +38,17 @@ class ServiceController extends Controller
 
     private function save(Request $r, ?Service $service = null)
     {
-        $data = $r->validate(['service_title' => 'required|string|max:255', 'service_desc' => 'required|string|max:255', 'service_content' => 'required|string|max:200000', 'service_icon' => 'nullable|image|mimes:jpeg,png,jpg,gif|extensions:jpeg,png,jpg,gif|max:2048', 'file_path' => 'nullable|image|mimes:jpeg,png,jpg,gif|extensions:jpeg,png,jpg,gif|max:2048'] + ($service ? ['_version' => 'required|string|size:64'] : []));
+        $data = $r->validate([
+            'service_title' => 'required|string|max:255', 
+            'service_desc' => 'required|string|max:255', 
+            'service_content' => 'required|string|max:200000', 
+            'service_icon' => 'required|string|max:255', 
+            'file_path' => 'nullable|image|mimes:jpeg,png,jpg,gif|extensions:jpeg,png,jpg,gif|max:2048'
+            ] + ($service ? ['_version' => 'required|string|size:64'] : []));
         $prepared = [];
         $uploads = app(PublicImageUploads::class);
         try {
-            $prepared = $uploads->prepare(array_filter(['service_icon' => $r->file('service_icon'), 'file_path' => $r->file('file_path')]), ['service_icon' => 'service_icons', 'file_path' => 'service_images']);
+            $prepared = $uploads->prepare(array_filter([ 'file_path' => $r->file('file_path')]), ['file_path' => 'service_images']);
             Rbac::mutate(function () use ($r, $service, $data, $prepared) {
                 $actor = Administration::actor($r->user(), (string) $r->session()->get('auth_version'), $service ? 'services.update' : 'services.create');
                 $current = $service ? Service::whereKey($service->id)->lockForUpdate()->firstOrFail() : new Service;
@@ -55,9 +61,8 @@ class ServiceController extends Controller
                     }
                     $current->service_slug = substr($slug, 0, 180).'-'.Str::lower(Str::random(12));
                     $current->file_path = '';
-                    $current->service_icon = '';
                 }
-                $current->fill(Arr::only($data, ['service_title', 'service_desc', 'service_content']) + $prepared)->save();
+                $current->fill(Arr::only($data, ['service_title', 'service_desc', 'service_content', 'service_icon']) + $prepared)->save();
                 Rbac::audit($service ? 'service.updated' : 'service.created', 'service:'.$current->id, [], $actor->id);
             });
         } catch (\Throwable $e) {

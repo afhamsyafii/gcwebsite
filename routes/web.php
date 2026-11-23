@@ -120,6 +120,7 @@ Route::middleware(['auth', 'can:admin', CmsPermission::class])->group(function (
     Route::resource('admin/services', Admin\ServiceController::class)->names(['show' => 'admin.services.show']);
     Route::resource('admin/products', Admin\ProductController::class);
     Route::resource('admin/partners', Admin\PartnerController::class);
+    Route::resource('admin/accomplishments', Admin\AccomplishmentController::class);
     // Route::resource('admin/categories', Admin\NewsCategoryController::class);
     // Route::resource('admin/news', Admin\NewsController::class);
     Route::resource('admin/categories', Admin\InsightCategoryController::class);

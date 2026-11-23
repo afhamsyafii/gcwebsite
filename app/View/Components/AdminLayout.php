@@ -30,6 +30,7 @@ class AdminLayout extends Component
                 ['Services', 'grid', 'services.index', ['services.view'], ['services.*', 'admin.services.show']],
                 ['Software Products', 'box-seam', 'products.index', ['products.view'], ['products.*', 'pricing.*']],
                 ['Partners', 'diagram-3', 'partners.index', ['partners.view'], ['partners.*']],
+                ['Accomplishments', 'award', 'accomplishments.index', ['accomplishments.view'], ['accomplishments.*']],
                 ['Clients', 'buildings', 'clients.index', ['clients.view'], ['clients.*']],
                 ['Institutions', 'bank', 'institutions.index', ['institutions.view'], ['institutions.*']],
                 ['Employees', 'person-badge', 'employees.index', ['employees.view'], ['employees.*']],

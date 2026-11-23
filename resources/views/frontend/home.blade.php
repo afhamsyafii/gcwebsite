@@ -2,6 +2,8 @@
 @php
           $partners = \App\Models\Partner::select('partner_name', 'file_path')
                       ->get();
+          $awards = \App\Models\Accomplishment::select('accomplishment_name', 'file_path')
+                      ->get();
         @endphp
   <section class="hero2">
     <div class="overlay"></div>
@@ -14,15 +16,16 @@
             <h1>Your Ideas Deserve a Better Reality.</h1>
            
           </div>
-        </div>
-        <div class="content-right">
           <p class="hero-desc">
-            Design and deliver intelligent digital systems that simplify operations, enhance compliance, and empower organisations to grow with confidence.
+            We design and deliver intelligent digital systems that simplify operations, enhace compliance, and empower organizations to grow with confidence.
           </p>
           <div class="hero-button">
-            <a href="" class="btn btn-primary">Get Started <i class="bi bi-arrow-right"></i></a>
+            <a href="/contact-us" class="btn btn-primary">Start a conversation <i class="bi bi-arrow-right"></i></a>
             <a href="#our-approach" class="hero-discover">Discover our approach <i class="bi bi-arrow-right" ></i></a>
           </div>
+        </div>
+        <div class="content-right">
+         
         </div>
 
         
@@ -48,7 +51,7 @@
               </div>
             </div>
           @endif
-          @if ($partners->isNotEmpty())
+          @if ($awards->isNotEmpty())
             <div class="hero-recognition" aria-label="Company recognition">
               <p class="trusted-label">
                 Recognised for Excellence and Innovation
@@ -56,10 +59,10 @@
               </p>
               <div class="award-logos swiper award-swiper">
                 <div class="swiper-wrapper">
-                  @foreach ($partners as $partner)
+                  @foreach ($awards as $award)
                     <div class="swiper-slide">
                       <img
-                        src="{{ asset('storage/' . $partner->file_path) }}" class="trusted-logo" alt="{{ $partner->partner_name }}"
+                        src="{{ asset('storage/' . $award->file_path) }}" class="trusted-logo" alt="{{ $award->accomplishment_name }}"
                         loading="lazy">
                     </div>
                   @endforeach

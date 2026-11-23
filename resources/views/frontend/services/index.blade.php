@@ -47,7 +47,7 @@
                         <div class="overlay"></div>
                         <div class="service-content">
                             <div class="icon">
-                                <img src="{{ \App\Support\PublicImages::url($serviceItem->service_icon) }}" alt="">
+                                <i class="{{ $serviceItem->service_icon }}"></i>
                             </div>
                             <h3>{{ $serviceItem->service_title }}</h3>
                             <p>{{ Str::limit($serviceItem->service_desc, 100, '...') }}</p>

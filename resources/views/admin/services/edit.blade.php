@@ -59,11 +59,8 @@
             <div class="row mb-3">
               <label for="service_icon" class="col-sm-2 col-form-label">Service Icon</label>
               <div class="col-sm-10">
-                <input class="form-control" id="service_icon" name="service_icon" type="file" onchange="previewImage(event)" accept="image/*">
-                <img id="imagePreview" 
-                                src="{{ asset('storage/' . $services->service_icon) }}" 
-                                class="mt-2" width="300" alt="Service Icon" 
-                                style="{{ $services->service_icon ? '' : 'display: none;' }}">
+                <input class="form-control" id="service_icon" name="service_icon" type="text" value="{{ $services->service_icon }}" required placeholder="bi bi-code">
+
                 @error('service_icon')
                   <small class="text-danger">{{ $message }}</small>
                 @enderror
