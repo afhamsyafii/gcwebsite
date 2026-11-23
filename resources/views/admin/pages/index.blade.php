@@ -1,15 +1,16 @@
 <x-admin-layout>
-<main id="main" class="main">
-    <div class="pagetitle"><h1>Pages - {{ $group?->group_name ?? 'All pages' }}</h1></div>
+<x-admin.page-heading description="Manage standalone and grouped pages, including HTML and ZIP content.">
+    <x-slot:title>Pages - {{ $group?->group_name ?? 'All pages' }}</x-slot:title>
+</x-admin.page-heading>
     <section class="section">
         @if(session('success'))<div class="alert alert-success" role="status">{{ session('success') }}</div>@endif
         <div class="mb-3 d-flex gap-3">
             @can('pages.create')<a class="btn btn-primary" href="{{ $group ? route('custom.pages.create', $group) : route('pages.create') }}">Create New Pages</a>@endcan
             <a class="btn btn-secondary" href="{{ route('page-groups.index') }}">Page Group</a>
         </div>
-        <div class="card"><div class="card-body pt-4"><div class="table-responsive">
-            <table class="table datatable">
-                <thead><tr><th>#</th><th>Page Name</th><th>Group</th><th>Type</th><th>Url</th><th>Status</th><th>Actions</th></tr></thead>
+        <div class="card"><div class="card-body pt-4"><x-admin.table-region label="Records">
+<table class="table datatable">
+                <thead><tr><th scope="col">#</th><th scope="col">Page Name</th><th scope="col">Group</th><th scope="col">Type</th><th scope="col">Url</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
                 <tbody>
                 @forelse($pages as $page)
                     <tr>
@@ -31,7 +32,7 @@
                 @endforelse
                 </tbody>
             </table>
-        </div></div></div>
+</x-admin.table-region></div></div>
     </section>
-</main>
+
 </x-admin-layout>

@@ -1,10 +1,7 @@
 <x-admin-layout>
-<main id="main" class="main">
-    <div class="pagetitle">
-        <h1>Edit Product</h1>
-        
-    </div><!-- End Page Title -->
-
+<x-admin.page-heading>
+    <x-slot:title>Edit Product</x-slot:title>
+</x-admin.page-heading>
     <section class="section">
         <div class="row">
             <div class="col-12">
@@ -145,7 +142,7 @@
             </div>
         </div>
     </section>
-</main><!-- End #main -->
+
 
 <script>
     let index = {{ count(old('features', $product->features->toArray())) }};

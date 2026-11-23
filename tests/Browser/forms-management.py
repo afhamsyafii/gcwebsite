@@ -20,7 +20,7 @@ try:
    q=c.new_page();q.goto(base+'/login');q.locator('[name=email]').fill(email);q.locator('[name=password]').fill('synthetic-phase2b-browser-password');q.get_by_role('button',name='Log in',exact=True).click();q.wait_for_url('**/dashboard');return q
   c=context();page=login(c,'root@phase2b.test');visitor=context().new_page()
   stage='visual builder and draft preview'
-  page.get_by_role('link',name='Custom Forms',exact=True).click();page.get_by_role('link',name='Create form',exact=True).click()
+  page.locator('summary').filter(has_text='Engagement & Recruitment').click();page.get_by_role('link',name='Custom Forms',exact=True).click();page.get_by_role('link',name='Create form',exact=True).click()
   page.get_by_label('Form title',exact=True).fill('Browser Enquiry');page.get_by_label('URL slug',exact=True).fill('browser-enquiry');page.get_by_label('Public description',exact=True).fill('Ask Gold-Cheers about a synthetic service.');page.get_by_label('Require reCAPTCHA',exact=True).uncheck()
   page.locator('.field-card').first.get_by_label('Stable field key',exact=True).fill('name');page.locator('.field-card').first.get_by_label('Field label',exact=True).fill('Your name')
   page.get_by_role('button',name='Add field',exact=True).click();card=page.locator('.field-card').nth(1);card.get_by_label('Field type',exact=True).select_option('email');card=page.locator('.field-card').nth(1);card.get_by_label('Stable field key',exact=True).fill('email');card.get_by_label('Field label',exact=True).fill('Email');card.get_by_label('Required',exact=True).check()

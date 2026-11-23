@@ -1,398 +1,227 @@
 <x-admin-layout>
+    <x-admin.page-heading>
+        <x-slot:title>Dashboard</x-slot:title>
+    </x-admin.page-heading>
 
-  <main id="main" class="main">
-
-    <div class="pagetitle">
-      <h1>Dashboard</h1>
-      <nav>
-        <ol class="breadcrumb">
-          <li class="breadcrumb-item"><a href="index.html">Home</a></li>
-          <li class="breadcrumb-item active">Dashboard</li>
-        </ol>
-      </nav>
-    </div><!-- End Page Title -->
-
-    <section class="section dashboard">
-      <div class="row">
-
-        <!-- Left side columns -->
-        <div class="col-lg-8">
-          <div class="row">
-
-            <!-- Visitors Card -->
-            <div class="col-xxl-4 col-md-6">
-              <div class="card info-card sales-card">
-
-                <div class="filter">
-                  <a class="icon" href="#" data-bs-toggle="dropdown"><i class="bi bi-three-dots"></i></a>
-                  <ul class="dropdown-menu dropdown-menu-end dropdown-menu-arrow">
-                    <li class="dropdown-header text-start">
-                      <h6>Filter</h6>
-                    </li>
-                    <li><a class="dropdown-item visitor-filter" href="#" data-filter="today">Today</a></li>
-                    <li><a class="dropdown-item visitor-filter" href="#" data-filter="month">This Month</a></li>
-                    <li><a class="dropdown-item visitor-filter" href="#" data-filter="total">All Time</a></li>
-                  </ul>
+    <div class="admin-dashboard">
+        <section class="card">
+            <div class="card-body admin-welcome">
+                <span class="admin-stat-icon" aria-hidden="true"><i class="bi bi-speedometer2"></i></span>
+                <div>
+                    <h2 class="mb-1">{{ $greeting }}, {{ $staff->name }}</h2>
+                    <time datetime="{{ $today->toDateString() }}">{{ $today->format('l, j F Y') }}</time>
+                    <p class="mb-0 mt-1">Here’s what’s happening across the website areas you can access.</p>
                 </div>
-
-                <div class="card-body">
-                  <h5 class="card-title">Visitors <span id="visitor-filter-label">| Today</span></h5>
-
-                  <div class="d-flex align-items-center">
-                    <div class="card-icon rounded-circle d-flex align-items-center justify-content-center">
-                      <i class="bi bi-people"></i>
-                    </div>
-                    <div class="ps-3">
-                      <h6 id="visitor-count">{{ $todayCount }}</h6>
-                      <span class="text-muted small pt-2 ps-1" id="visitor-count-label">Today</span>
-                    </div>
-                  </div>
-                </div>
-
-              </div>
-            </div><!-- End Visitors Card -->
-
-            <script>
-            document.addEventListener("DOMContentLoaded", function () {
-              const todayCount = {{ $todayCount }};
-              const monthCount = {{ $monthCount }};
-              const totalCount = {{ $totalCount }};
-
-              const countElement = document.getElementById("visitor-count");
-              const labelElement = document.getElementById("visitor-count-label");
-              const filterLabel = document.getElementById("visitor-filter-label");
-
-              document.querySelectorAll(".visitor-filter").forEach(item => {
-                item.addEventListener("click", (e) => {
-                  e.preventDefault();
-                  const filter = e.target.getAttribute("data-filter");
-
-                  if (filter === "today") {
-                    countElement.textContent = todayCount;
-                    labelElement.textContent = "Today";
-                    filterLabel.textContent = "| Today";
-                  } else if (filter === "month") {
-                    countElement.textContent = monthCount;
-                    labelElement.textContent = "This Month";
-                    filterLabel.textContent = "| This Month";
-                  } else if (filter === "total") {
-                    countElement.textContent = totalCount;
-                    labelElement.textContent = "All Time";
-                    filterLabel.textContent = "| All Time";
-                  }
-                });
-              });
-            });
-            </script>
-
-
-
-            <!-- News Counter Card -->
-            <div class="col-xxl-4 col-md-6">
-              <div class="card info-card revenue-card">
-
-                <div class="filter">
-                  <a class="icon" href="#" data-bs-toggle="dropdown"><i class="bi bi-three-dots"></i></a>
-                  <ul class="dropdown-menu dropdown-menu-end dropdown-menu-arrow">
-                    <li class="dropdown-header text-start">
-                      <h6>Filter</h6>
-                    </li>
-                    <li><a class="dropdown-item filter-option" data-count="{{ $totalInsight }}" href="#">Total Insight</a></li> 
-                    <li><a class="dropdown-item filter-option" data-count="{{ $blogCount }}" href="#">Blog Posted</a></li> 
-                    <li><a class="dropdown-item filter-option" data-count="{{ $eventCount }}" href="#">Event Posted</a></li> 
-                  </ul>
-                </div>
-
-                <div class="card-body">
-                  <h5 class="card-title"> Insight <span>| Posted</span></h5>
-
-                  <div class="d-flex align-items-center">
-                    <div class="card-icon rounded-circle d-flex align-items-center justify-content-center">
-                      <i class="bi bi-newspaper"></i>
-                    </div>
-                    <div class="ps-3">
-                      <h6 id="info-count">{{ $totalInsight }}</h6>
-                      <span class="text-muted small pt-2 ps-1" id="selected-category"> Total Insight</span>
-
-                    </div>
-                  </div>
-                </div>
-
-              </div>
-            </div><!-- End News Counter Card -->
-
-            <script>
-              document.addEventListener("DOMContentLoaded", function () {
-                  const filterOptions = document.querySelectorAll(".filter-option");
-                  const infoCount = document.getElementById("info-count");
-                  const selectedCategory = document.getElementById("selected-category");
-
-                  filterOptions.forEach(option => {
-                      option.addEventListener("click", function (event) {
-                          event.preventDefault(); 
-                          let count = this.getAttribute("data-count"); 
-                          let categoryText = this.textContent; 
-
-                          infoCount.textContent = count; 
-                          selectedCategory.textContent = categoryText; 
-                      });
-                  });
-              });
-            </script>
-
-            @can('applications.view')
-<!-- Customers Card -->
-            <div class="col-xxl-4 col-xl-12">
-
-              <div class="card info-card customers-card">
-
-                <div class="filter">
-                  <a class="icon" href="#" data-bs-toggle="dropdown"><i class="bi bi-three-dots"></i></a>
-                  <ul class="dropdown-menu dropdown-menu-end dropdown-menu-arrow">
-                    <li class="dropdown-header text-start"><h6>Filter</h6></li>
-                    <li><a class="dropdown-item" href="{{ route('admin.dashboard', ['filter' => 'today']) }}">Today</a></li>
-                    <li><a class="dropdown-item" href="{{ route('admin.dashboard', ['filter' => 'month']) }}">This Month</a></li>
-                    <li><a class="dropdown-item" href="{{ route('admin.dashboard', ['filter' => 'year']) }}">This Year</a></li>
-                    <li><a class="dropdown-item" href="{{ route('admin.dashboard', ['filter' => 'all']) }}">All Time</a></li>
-                  </ul>
-                </div>
-
-                <div class="card-body">
-                  <h5 class="card-title">Applicants <span>| {{ $filterLabel }}</span></h5>
-
-                  <div class="d-flex align-items-center">
-                    <div class="card-icon rounded-circle d-flex align-items-center justify-content-center">
-                      <i class="bi bi-people"></i>
-                    </div>
-                    <div class="ps-3">
-                      <h6>{{ $applicationsCount }}</h6>
-
-                      @if ($applicationsChange > 0)
-                        <span class="text-success small pt-1 fw-bold">+{{ number_format($applicationsChange, 1) }}%</span>
-                        <span class="text-muted small pt-2 ps-1">increase</span>
-                      @elseif ($applicationsChange < 0)
-                        <span class="text-danger small pt-1 fw-bold">{{ number_format($applicationsChange, 1) }}%</span>
-                        <span class="text-muted small pt-2 ps-1">decrease</span>
-                      @else
-                        <span class="text-muted small pt-1 fw-bold">0%</span>
-                        <span class="text-muted small pt-2 ps-1">no change</span>
-                      @endif
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-
-            </div><!-- End Customers Card -->
-@endcan
-
-
-            <!-- Visitor Reports -->
-            <div class="col-12">
-              <div class="card">
-
-                <div class="card-body">
-                  <h5 class="card-title">Visitors</h5>
-
-                  <!-- Line Chart -->
-                  <div id="visitorChart"></div>
-
-                  <script>
-                    document.addEventListener("DOMContentLoaded", () => {
-                      // Blade data
-                      const yearCount = {{ $yearCount ?? 0 }};
-                      const last7Days = @json($last7Days); // e.g. ["2025-10-24","2025-10-25",...]
-                      const last7Counts = @json($last7Counts); // e.g. [10,15,7,20,5,11,18]
-
-                      // Initialize chart
-                      const chart = new ApexCharts(document.querySelector("#visitorChart"), {
-                        series: [{
-                          name: 'Visitors',
-                          data: last7Counts
-                        }],
-                        chart: {
-                          height: 350,
-                          type: 'area',
-                          toolbar: { show: false }
-                        },
-                        markers: { size: 4 },
-                        colors: ['#4154f1'],
-                        fill: {
-                          type: "gradient",
-                          gradient: {
-                            shadeIntensity: 1,
-                            opacityFrom: 0.3,
-                            opacityTo: 0.4,
-                            stops: [0, 90, 100]
-                          }
-                        },
-                        dataLabels: { enabled: false },
-                        stroke: { curve: 'smooth', width: 2 },
-                        xaxis: {
-                          type: 'datetime',
-                          categories: last7Days
-                        },
-                        tooltip: {
-                          x: { format: 'dd/MM/yy' }
-                        }
-                      });
-                      chart.render();
-                    });
-                  </script>
-                  <!-- End Line Chart -->
-                </div>
-
-              </div>
-            </div><!-- End Visitor Reports -->
-
-
-            @can('applications.view')
-<!-- Recent Sales -->
-            <div class="col-12">
-              <div class="card recent-sales overflow-auto">
-
-                <div class="card-body">
-                  <h5 class="card-title">Recent Applicant </h5>
-
-                  <table class="table table-borderless">
-                    <thead>
-                      <tr>
-                        <th scope="col">No.</th>
-                        <th scope="col">Name</th>
-                        <th scope="col">Job Applied</th>
-                        <th scope="col">Application Date</th>
-                        <th scope="col">Status</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      @foreach ($careerApplication as $career_applications)
-                      <tr>
-                        <th scope="row">{{ $loop->iteration }}</th>
-                        <td>{{ $career_applications->full_name }}</td>
-                        <td>{{ $career_applications->career->title }}</td>
-                        <td>{{ \Carbon\Carbon::parse($career_applications->created_at)->format('F j, Y') }}</td>
-                        <td><span class="badge bg-secondary">{{ $career_applications->status }}</span></td>
-                      </tr>
-                       @endforeach
-                    </tbody>
-                  </table>
-
-                </div>
-
-              </div>
-            </div><!-- End Recent Sales -->
-@endcan
-
-
-            @can('analytics.view')
-<!-- Top Selling -->
-            <div class="col-12">
-              <div class="card top-selling overflow-auto">
-
-                <div class="card-body pb-0">
-                  <h5 class="card-title">Visitor</h5>
-
-                  <table class="table table-borderless">
-                    <thead>
-                      <tr>
-                        <th scope="col">IP Address</th>
-                        <th scope="col">Country</th>
-                        <th scope="col">Visited At</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      @foreach ($visitors as $visitor)
-                      <tr>
-                          <td>{{ $visitor->ip_address }}</td>
-                          <td>{{ $visitor->country }}</td>
-                          <td>{{ $visitor->visited_at }}</td>
-                      </tr>
-                      @endforeach
-
-                    </tbody>
-                  </table>
-
-                </div>
-
-              </div>
-            </div><!-- End Top Selling -->
-@endcan
-
-
-          </div>
-        </div><!-- End Left side columns -->
-
-        <!-- Right side columns -->
-        <div class="col-lg-4">
-
-          @can('contacts.view')
-<!-- Recent Activity -->
-          <div class="card">
-
-            <div class="card-body">
-              <h5 class="card-title">Recent Message</h5>
-
-              <div class="activity">
-                @foreach ( $mailReceived as $contact )
-                  <div class="activity-item d-flex">
-                    <div class="activite-label">{{ \Carbon\Carbon::parse($contact->created_at)->diffForHumans(now(), \Carbon\CarbonInterface::DIFF_ABSOLUTE) }}</div>
-                    <i class='bi bi-circle-fill activity-badge text-info align-self-start'></i>
-                    <div class="activity-content">
-                      <a href="/admin/contacts/{{ $contact->id }}" class="text-dark">New Message From <span class="fw-bold text-dark">{{ $contact->full_name }}</span></a>
-                    </div>
-                  </div><!-- End activity item-->
-                @endforeach
-              </div>
-
             </div>
-          </div><!-- End Recent Activity -->
+        </section>
 
+        @if($analytics || $insights || $recruitment)
+            <section class="admin-kpis" aria-label="Key metrics">
+                @if($analytics)
+                    <x-admin.stat-card label="Visits today" :value="$analytics['today']" icon="people" href="#visitor-trends">
+                        Recorded website visits
+                    </x-admin.stat-card>
+                    <x-admin.stat-card label="Visits this month" :value="$analytics['month']" icon="bar-chart" href="#visitor-trends">
+                        {{ number_format($analytics['year']) }} this year · {{ number_format($analytics['total']) }} all time
+                    </x-admin.stat-card>
+                @endif
+                @if($insights)
+                    <x-admin.stat-card :label="$insights['label']" :value="$insights['total']" icon="newspaper" :href="route('insights.index')">
+                        {{ number_format($insights['blog']) }} blog · {{ number_format($insights['event']) }} event
+                    </x-admin.stat-card>
+                @endif
+                @if($recruitment)
+                    <x-admin.stat-card label="Job applications" :value="$recruitment['count']" icon="clipboard2" :href="route('admin.applications.index')">
+                        {{ $applicationPeriods[$applicationPeriod] }}
+                        · <a href="#application-reporting-period">Change period</a>
+                        @if($recruitment['change'] !== null)
+                            <div>{{ sprintf('%+.1f%%', $recruitment['change']) }} vs. the equivalent previous period</div>
+                        @endif
+                    </x-admin.stat-card>
+                @endif
+            </section>
+        @endif
 
-@endcan
-<!-- News & Updates Traffic -->
-          <div class="card">
-
-
-            <div class="card-body pb-0">
-              <h5 class="card-title">Insights &amp; Updates</h5>
-
-              <div class="news">
-                @php
-                    $str = Illuminate\Support\Str::class;
-
-                    // Get latest published insights
-                    $latestInsights = \App\Models\Insight::with('category')
-                                        ->where('status', 'published')
-                                        ->select('created_at', 'slug', 'uuid', 'author', 'title', 'id', 'content', 'featured_image', 'category_id')
-                                        ->latest('created_at')
-                                        ->take(5)
-                                        ->get();
-
-                    $insightCategories = \App\Models\InsightCategory::with('insights')->get();
-
-                @endphp
-
-                @foreach ($latestInsights as $insight)
-                <div class="post-item clearfix">
-                  <img src="{{ asset('storage/' . $insight->featured_image) }}" alt="Insight Image">
-                  @can('insights.view')
-                  <h4><a href="{{ auth()->user()->can('insights.update') ? url('/admin/insights/'.$insight->id.'/edit') : route('admin.insights.read',$insight->id) }}">{{ \Illuminate\Support\Str::words(strip_tags($insight->title), 6, '...') }}</a></h4>
-                  @else
-                  <h4>{{ \Illuminate\Support\Str::words(strip_tags($insight->title), 6, '...') }}</h4>
-                  @endcan
-                  <p>{{ \Illuminate\Support\Str::words(strip_tags($insight->content), 10, '...') }}</p>
-                </div>
-                @endforeach
-              </div><!-- End sidebar recent posts-->
-
+        @if($analytics || $quickActions)
+            <div class="admin-chart-row {{ $analytics && $quickActions ? 'has-quick-actions' : '' }}">
+                @if($analytics)
+                        <section class="card" id="visitor-trends" aria-labelledby="visitor-heading" tabindex="-1">
+                            <div class="card-body">
+                                <div class="admin-section-heading">
+                                    <h2 id="visitor-heading">Visitor trends</h2>
+                                    <form class="admin-chart-filter" method="get">
+                                        @if($recruitment && $applicationPeriod !== 'all')<input type="hidden" name="filter" value="{{ $applicationPeriod }}">@endif
+                                        <label class="visually-hidden" for="visitor-period">Visitor date range</label>
+                                        <select class="form-select form-select-sm" id="visitor-period" name="period">
+                                            @foreach($periods as $key => $label)<option value="{{ $key }}" @selected($period === $key)>{{ $label }}</option>@endforeach
+                                        </select>
+                                        <button class="btn btn-sm btn-outline-secondary">Apply</button>
+                                    </form>
+                                </div>
+                                @if(array_sum($analytics['values']) > 0)
+                                    <div class="admin-chart" data-visitor-chart aria-hidden="true" hidden></div>
+                                    <script type="application/json" id="visitor-chart-data">{!! json_encode(['labels' => $analytics['labels'], 'values' => $analytics['values']], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
+                                    <details class="admin-chart-data mt-2" open>
+                                        <summary>View visitor counts by {{ $period === 'year' ? 'month' : 'day' }}</summary>
+                                        <x-admin.table-region label="Visitor counts">
+                                            <table class="table table-sm">
+                                                <thead><tr><th scope="col">Period</th><th scope="col">Visits</th></tr></thead>
+                                                <tbody>
+                                                @foreach($analytics['labels'] as $index => $label)
+                                                    <tr><th scope="row">{{ $label }}</th><td>{{ number_format($analytics['values'][$index]) }}</td></tr>
+                                                @endforeach
+                                                </tbody>
+                                            </table>
+                                        </x-admin.table-region>
+                                    </details>
+                                @else
+                                    <x-admin.empty-state icon="graph-up">No visits recorded for this date range.</x-admin.empty-state>
+                                @endif
+                            </div>
+                        </section>
+                @endif
+                @if($quickActions)
+                            <section class="card">
+                                <div class="card-body">
+                                    <div class="admin-section-heading"><h2>Quick actions</h2></div>
+                                    <ul class="admin-quick-list">
+                                        @foreach(array_slice($quickActions, 0, 5) as [$label, $icon, $route])
+                                            <li><a href="{{ route($route) }}"><i class="bi bi-{{ $icon }}" aria-hidden="true"></i>{{ $label }}<i class="bi bi-arrow-right" aria-hidden="true"></i></a></li>
+                                        @endforeach
+                                    </ul>
+                                    @if(count($quickActions) > 5)
+                                        <details class="admin-more-actions">
+                                            <summary>More actions</summary>
+                                            <ul class="admin-quick-list">
+                                                @foreach(array_slice($quickActions, 5) as [$label, $icon, $route])
+                                                    <li><a href="{{ route($route) }}"><i class="bi bi-{{ $icon }}" aria-hidden="true"></i>{{ $label }}<i class="bi bi-arrow-right" aria-hidden="true"></i></a></li>
+                                                @endforeach
+                                            </ul>
+                                        </details>
+                                    @endif
+                                </div>
+                            </section>
+                @endif
             </div>
-          </div><!-- End News & Updates -->
+        @endif
 
-        </div><!-- End Right side columns -->
+        @if($messages !== null || $insights || $recruitment)
+            <div class="admin-activity">
+                @if($messages !== null)
+                    <x-admin.activity-panel title="Recent contact messages" :href="route('admin.contacts.index')">
+                        @if($messages->isEmpty())
+                            <x-admin.empty-state icon="envelope">No contact messages yet.</x-admin.empty-state>
+                        @else
+                            <x-admin.table-region label="Recent contact messages">
+                                <table class="table table-sm">
+                                    <thead><tr><th scope="col">Message</th><th scope="col">Received</th></tr></thead>
+                                    <tbody>
+                                    @foreach($messages as $message)
+                                        <tr>
+                                            <td><a href="{{ route('admin.contacts.show', $message) }}">{{ $message->subject ?: 'Contact message' }}</a><div class="text-body-secondary small">{{ $message->full_name }}</div></td>
+                                            <td class="text-nowrap"><time datetime="{{ $message->created_at?->toAtomString() }}">{{ $message->created_at?->format('j M H:i') ?? 'Unknown' }}</time></td>
+                                        </tr>
+                                    @endforeach
+                                    </tbody>
+                                </table>
+                            </x-admin.table-region>
+                        @endif
+                    </x-admin.activity-panel>
+                @endif
 
-      </div>
-    </section>
+                @if($recruitment)
+                    <x-admin.activity-panel title="Recent applications" :href="route('admin.applications.index')">
+                        <div class="mb-3" id="application-reporting-period">
+                            <form class="admin-chart-filter" method="get">
+                                @if($analytics)<input type="hidden" name="period" value="{{ $period }}">@endif
+                                <label class="visually-hidden" for="application-period">Application date range</label>
+                                <select class="form-select form-select-sm" id="application-period" name="filter">
+                                    @foreach($applicationPeriods as $key => $label)<option value="{{ $key }}" @selected($applicationPeriod === $key)>{{ $label }}</option>@endforeach
+                                </select>
+                                <button class="btn btn-sm btn-outline-secondary">Apply</button>
+                            </form>
+                        </div>
+                        @if($recruitment['recent']->isEmpty())
+                            <x-admin.empty-state icon="clipboard2">No applications received yet.</x-admin.empty-state>
+                        @else
+                            <x-admin.table-region label="Recent applications">
+                                <table class="table table-sm">
+                                    <thead><tr><th scope="col">Applicant</th><th scope="col">Status</th></tr></thead>
+                                    <tbody>
+                                    @foreach($recruitment['recent'] as $application)
+                                        <tr>
+                                            <td><a href="{{ route('applications.show', $application) }}">{{ $application->full_name }}</a><div class="text-body-secondary small">{{ $application->career?->career_title ?? 'Vacancy unavailable' }}</div></td>
+                                            <td><x-admin.status :value="$application->status ?? 'Unknown'"/><div class="small text-body-secondary"><time datetime="{{ $application->created_at?->toAtomString() }}">{{ $application->created_at?->format('j M H:i') ?? 'Unknown' }}</time></div></td>
+                                        </tr>
+                                    @endforeach
+                                    </tbody>
+                                </table>
+                            </x-admin.table-region>
+                        @endif
+                    </x-admin.activity-panel>
+                @endif
 
-  </main><!-- End #main -->
+                @if($insights)
+                    <x-admin.activity-panel title="Recently updated Insights" :href="route('insights.index')">
+                        @if($insights['recent']->isEmpty())
+                            <x-admin.empty-state icon="newspaper">No Insights to show.</x-admin.empty-state>
+                        @else
+                            <x-admin.table-region label="Recently updated Insights">
+                                <table class="table table-sm">
+                                    <thead><tr><th scope="col">Title</th><th scope="col">Updated</th></tr></thead>
+                                    <tbody>
+                                    @foreach($insights['recent'] as $insight)
+                                        @php($canEditInsight = $insights['canEdit'] && ($insight->status !== 'published' || $insights['canPublish']))
+                                        <tr>
+                                            <td><a href="{{ route($canEditInsight ? 'insights.edit' : 'admin.insights.read', $insight) }}">{{ $insight->title }}</a><div class="mt-1"><x-admin.status :value="$insight->status ?? 'Unknown'"/></div></td>
+                                            <td class="text-nowrap"><time datetime="{{ $insight->updated_at?->toAtomString() }}">{{ $insight->updated_at?->format('j M H:i') ?? 'Unknown' }}</time></td>
+                                        </tr>
+                                    @endforeach
+                                    </tbody>
+                                </table>
+                            </x-admin.table-region>
+                        @endif
+                    </x-admin.activity-panel>
+                @endif
+            </div>
+        @endif
 
+        @if($auditActivity !== null || ($recruitment['pending'] ?? 0) || $unread)
+            <div class="admin-activity">
+                @if(($recruitment['pending'] ?? 0) || $unread)
+                    <section class="card">
+                        <div class="card-body">
+                            <div class="admin-section-heading"><h2>Needs attention</h2></div>
+                            <ul class="admin-quick-list">
+                                @if($recruitment['pending'] ?? 0)
+                                    <li><a href="{{ route('admin.applications.index', ['status' => 'pending']) }}"><x-admin.status :value="number_format($recruitment['pending'])" tone="pending"/> Pending applications</a></li>
+                                @endif
+                                @if($unread)
+                                    <li><a href="{{ route('admin.notifications') }}"><x-admin.status :value="number_format($unread)" tone="info"/> Unread notifications</a></li>
+                                @endif
+                            </ul>
+                        </div>
+                    </section>
+                @endif
+                @if($auditActivity !== null)
+                    <x-admin.activity-panel title="Recent security activity" :href="route('access.audit')">
+                        @if($auditActivity->isEmpty())
+                            <x-admin.empty-state icon="journal-check">No audit events recorded.</x-admin.empty-state>
+                        @else
+                            <x-admin.table-region label="Recent security activity">
+                                <table class="table table-sm">
+                                    <thead><tr><th scope="col">Event</th><th scope="col">Recorded ({{ config('app.timezone') }})</th></tr></thead>
+                                    <tbody>
+                                    @foreach($auditActivity as $event)
+                                        <tr><td><code>{{ $event->action }}</code></td><td class="text-nowrap">{{ $event->created_at }}</td></tr>
+                                    @endforeach
+                                    </tbody>
+                                </table>
+                            </x-admin.table-region>
+                        @endif
+                    </x-admin.activity-panel>
+                @endif
+            </div>
+        @endif
+    </div>
 </x-admin-layout>

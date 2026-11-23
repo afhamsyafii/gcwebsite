@@ -1,17 +1,8 @@
 <x-admin-layout>
-<main id="main" class="main">
-
-<div class="pagetitle">
-  <h1>{{ __('Profile') }}</h1>
-  <nav>
-    <ol class="breadcrumb">
-      <li class="breadcrumb-item"><a href="index.html">Home</a></li>
-      <li class="breadcrumb-item">Users</li>
-      <li class="breadcrumb-item active">Profile</li>
-    </ol>
-  </nav>
-</div><!-- End Page Title -->
-
+@php($passwordTab = $errors->updatePassword->any() || session('status') === 'password-updated')
+<x-admin.page-heading description="Update your personal details, profile photo and password.">
+    <x-slot:title>{{ __('Profile') }}</x-slot:title>
+</x-admin.page-heading>
 <p><a href="{{ route('account.security') }}">Account security and activity</a></p>
 @if($user->pending_email)<div class="alert alert-info">Awaiting verification of {{ $user->pending_email }}. Your current address remains unchanged.</div>@endif
 @include('admin.users.partials.feedback')
@@ -35,20 +26,20 @@
       <div class="card">
         <div class="card-body pt-3">
           <!-- Bordered Tabs -->
-          <ul class="nav nav-tabs nav-tabs-bordered">
+          <ul class="nav nav-tabs" role="tablist" aria-label="Profile settings">
 
-            <li class="nav-item">
-              <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#profile-edit">Edit Profile</button>
+            <li class="nav-item" role="presentation">
+              <button type="button" @class(['nav-link', 'active' => !$passwordTab]) data-bs-toggle="tab" data-bs-target="#profile-edit" id="profile-edit-tab" role="tab" aria-controls="profile-edit" aria-selected="{{ $passwordTab ? 'false' : 'true' }}">Edit Profile</button>
             </li>
 
-            <li class="nav-item">
-              <button class="nav-link" data-bs-toggle="tab" data-bs-target="#profile-change-password">Change Password</button>
+            <li class="nav-item" role="presentation">
+              <button type="button" @class(['nav-link', 'active' => $passwordTab]) data-bs-toggle="tab" data-bs-target="#profile-change-password" id="profile-password-tab" role="tab" aria-controls="profile-change-password" aria-selected="{{ $passwordTab ? 'true' : 'false' }}">Change Password</button>
             </li>
 
           </ul>
           <div class="tab-content pt-2">
 
-            <div class="tab-pane fade show active profile-edit pt-3" id="profile-edit">
+            <div @class(['tab-pane fade profile-edit pt-3', 'show active' => !$passwordTab]) id="profile-edit" role="tabpanel" aria-labelledby="profile-edit-tab">
 
                 <form id="send-verification" method="post" action="{{ route('verification.send') }}">
                     @csrf
@@ -64,7 +55,7 @@
                     <div class="col-md-8 col-lg-9">
                         <x-staff-avatar :user="$user" :size="80"/>
                         <div class="pt-2">
-                            <input type="file" name="profile_image" class="form-control mt-2" accept="image/jpeg,image/png,image/gif,image/webp">
+                            <input type="file" id="profileImage" name="profile_image" class="form-control mt-2" accept="image/jpeg,image/png,image/gif,image/webp">
                         </div>
                     </div>
                 </div>
@@ -98,7 +89,7 @@
 
             </div>
 
-            <div class="tab-pane fade pt-3" id="profile-change-password">
+            <div @class(['tab-pane fade pt-3', 'show active' => $passwordTab]) id="profile-change-password" role="tabpanel" aria-labelledby="profile-password-tab">
               <!-- Change Password Form -->
               <form method="post" action="{{ route('password.update') }}">
                 @csrf
@@ -156,5 +147,5 @@
   </div>
 </section>
 
-</main><!-- End #main -->
+
 </x-admin-layout>

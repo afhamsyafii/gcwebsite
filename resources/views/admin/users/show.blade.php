@@ -1,4 +1,7 @@
-<x-admin-layout><main id="main" class="main"><div class="pagetitle"><h1>Staff Profile</h1></div>
+<x-admin-layout>
+<x-admin.page-heading>
+    <x-slot:title>Staff Profile</x-slot:title>
+</x-admin.page-heading>
 @include('admin.users.partials.navigation') @include('admin.users.partials.feedback')
 <div class="row"><div class="col-lg-5"><div class="card"><div class="card-body pt-4"><div class="d-flex gap-3 align-items-center mb-3"><x-staff-avatar :user="$member"/><div><h2 class="h4 mb-1">{{ $member->name }}</h2><span class="badge {{ $member->is_active ? 'bg-success' : 'bg-secondary' }}">{{ $member->account_status }}</span></div></div>
 <dl><dt>Email</dt><dd class="text-break">{{ $member->email }}</dd>@if($member->pending_email)<dt>Pending email verification</dt><dd class="text-break">{{ $member->pending_email }}</dd>@endif<dt>Phone</dt><dd>{{ $member->phone ?? 'Not provided' }}</dd><dt>Roles</dt><dd>@forelse($member->roles as $role)<span class="badge bg-light text-dark border">{{ $role->name }}</span> @empty No assigned roles @endforelse</dd><dt>CMS access</dt><dd>{{ $member->is_admin ? 'Requires active account and permitted roles' : 'Not enabled' }}</dd><dt>Email ownership</dt><dd>{{ $member->email_verified_at ? 'Verified' : 'Unverified' }}</dd><dt>Invitation status</dt><dd>{{ $invitation?->status ?? 'Created without invitation' }}</dd><dt>Last successful login</dt><dd>{{ $member->last_login_at?->format('d M Y H:i') ?? 'None recorded' }}</dd><dt>Created</dt><dd>{{ $member->created_at?->format('d M Y H:i') }}</dd><dt>Updated</dt><dd>{{ $member->updated_at?->format('d M Y H:i') }}</dd></dl>
@@ -11,4 +14,4 @@
 @endif @endcan
 <div class="card"><div class="card-body pt-4"><h2 class="h5">Security controls</h2><p>Passwords, email changes, role changes and account restrictions invalidate superseded sessions. Role and permission management stays in the existing RBAC module.</p>@if(auth()->user()->can('roles.manage') && auth()->user()->can('update',$member) && auth()->id() !== $member->id && !$member->roles->contains('name','Super Admin'))<a class="btn btn-outline-primary" href="{{ route('access.assignment',$member) }}">Review role assignment</a>@endif</div></div>
 @can('delete',$member)<div class="card border-danger"><div class="card-body pt-4"><h2 class="h5">Delete account</h2><p>Prefer suspension when you need to retain the account. Deletion retains the security audit snapshot.</p><form method="post" action="{{ route('users.destroy',$member) }}" onsubmit="return confirm('Permanently delete this staff account? This action cannot be undone.');">@csrf @method('DELETE')<button class="btn btn-outline-danger" type="submit">Delete account</button></form></div></div>@endcan
-</div></div></main></x-admin-layout>
+</div></div></x-admin-layout>

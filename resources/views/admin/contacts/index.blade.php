@@ -1,12 +1,7 @@
 <x-admin-layout>
-
-<main id="main" class="main">
-
-<div class="pagetitle">
-  <h1>Messages</h1>
-
-</div><!-- End Page Title -->
-
+<x-admin.page-heading description="Review messages and service enquiries received through the website.">
+    <x-slot:title>Contact Messages</x-slot:title>
+</x-admin.page-heading>
 <section class="section">
   <div class="row">
     <div class="col-lg-12">
@@ -18,15 +13,16 @@
 
           <!-- Table with stripped rows -->
           @if(session('success'))<div class="alert alert-success" role="status">{{ session('success') }}</div>@endif
-          <div class="table-responsive"><table class="table datatable">
+          <x-admin.table-region label="Contact Messages">
+<table class="table datatable" data-current-page-only>
             <thead>
                 <tr>
-                <th>#</th>
-                <th>Name</th>
-                <th>Email</th>
-                <th>Subject</th>
-                <th>Date</th>
-                <th>Action</th>
+                <th scope="col">#</th>
+                <th scope="col">Name</th>
+                <th scope="col">Email</th>
+                <th scope="col">Subject</th>
+                <th scope="col">Date</th>
+                <th scope="col">Action</th>
                 </tr>
             </thead>
             <tbody>
@@ -54,8 +50,9 @@
                 </tr>
                 @endforeach
             </tbody>
-          </table></div>
-          {{ $contacts->links() }}
+          </table>
+</x-admin.table-region>
+          {{ $contacts->links('pagination::bootstrap-5') }}
           <!-- End Table with stripped rows -->
 
         </div>
@@ -65,6 +62,6 @@
   </div>
 </section>
 
-</main><!-- End #main -->
+
 
 </x-admin-layout>

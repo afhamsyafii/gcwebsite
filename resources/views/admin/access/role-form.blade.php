@@ -1,6 +1,7 @@
 <x-admin-layout>
-<main id="main" class="main">
-<h1>{{ $role->exists ? 'Edit Role' : 'Create Role' }}</h1>
+<x-admin.page-heading>
+    <x-slot:title>{{ $role->exists ? 'Edit Role' : 'Create Role' }}</x-slot:title>
+</x-admin.page-heading>
 @if(session('success'))<div class="alert alert-success" role="status">{{ session('success') }}</div>@endif
 @if($errors->any())<div class="alert alert-danger" role="alert"><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
 <form method="POST" action="{{ $role->exists ? route('access.roles.update',$role) : route('access.roles.store') }}">
@@ -20,5 +21,5 @@
 @endforeach</div>
 <button class="btn btn-primary" type="submit">Save Role</button><a class="btn btn-secondary ms-2" href="{{ route('access.roles') }}">Cancel</a>
 </form>
-</main>
+
 </x-admin-layout>

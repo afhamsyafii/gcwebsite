@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
 use App\Models\InsightTag;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class TagController extends Controller
@@ -17,7 +17,7 @@ class TagController extends Controller
         $tags = InsightTag::latest()->get();
 
         return view('admin.tags.index', [
-            'tags' => $tags
+            'tags' => $tags,
         ]);
     }
 
@@ -42,17 +42,18 @@ class TagController extends Controller
 
         try {
             InsightTag::create([
-                'name' => $request->name
+                'name' => $request->name,
             ]);
 
             DB::commit();
 
             return redirect()
-                ->route('admin.tags.index')
+                ->route('tags.index')
                 ->with('success', 'Tag created successfully.');
 
         } catch (\Exception $e) {
             DB::rollBack();
+
             return back()->with('error', $e->getMessage());
         }
     }
@@ -81,24 +82,25 @@ class TagController extends Controller
         $tag = InsightTag::findOrFail($id);
 
         $request->validate([
-            'name' => 'required|string|max:255|unique:insight_tags,name,' . $tag->id,
+            'name' => 'required|string|max:255|unique:insight_tags,name,'.$tag->id,
         ]);
 
         DB::beginTransaction();
 
         try {
             $tag->update([
-                'name' => $request->name
+                'name' => $request->name,
             ]);
 
             DB::commit();
 
             return redirect()
-                ->route('admin.tags.index')
+                ->route('tags.index')
                 ->with('success', 'Tag updated successfully.');
 
         } catch (\Exception $e) {
             DB::rollBack();
+
             return back()->with('error', $e->getMessage());
         }
     }
@@ -118,7 +120,7 @@ class TagController extends Controller
         $tag->delete();
 
         return redirect()
-            ->route('admin.tags.index')
+            ->route('tags.index')
             ->with('success', 'Tag deleted successfully.');
     }
 }

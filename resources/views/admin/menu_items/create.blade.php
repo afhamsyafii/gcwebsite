@@ -1,14 +1,10 @@
 <x-admin-layout>
-
-    <main id="main" class="main">
-
-        <div class="pagetitle d-flex justify-content-between align-items-center">
-            <h1>Add Menu Item</h1>
-            <a href="{{ route('menu.items.index', $menu->id) }}" class="btn btn-secondary">
+<x-admin.page-heading>
+    <x-slot:title>Add Menu Item</x-slot:title>
+    <a href="{{ route('menu.items.index', $menu->id) }}" class="btn btn-secondary">
                 <i class="bi bi-arrow-left"></i> Back
             </a>
-        </div>
-
+</x-admin.page-heading>
         <section class="section">
             <div class="row">
                 <div class="col-lg-8">
@@ -106,7 +102,7 @@
             </div>
         </section>
 
-    </main>
+
 
     <!-- Auto Disable URL if Page Selected -->
     <script>

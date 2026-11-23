@@ -1,10 +1,7 @@
 <x-admin-layout>
-    <main id="main" class="main">
-
-        <div class="pagetitle">
-            <h1>Contact Message</h1>
-        </div>
-
+<x-admin.page-heading>
+    <x-slot:title>Contact Message</x-slot:title>
+</x-admin.page-heading>
         <section class="section">
             <div class="card shadow-sm">
                 
@@ -71,5 +68,5 @@
             </div>
         </section>
 
-    </main>
+
 </x-admin-layout>

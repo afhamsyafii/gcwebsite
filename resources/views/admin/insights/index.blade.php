@@ -1,10 +1,13 @@
 <x-admin-layout>
-<main id="main" class="main">
-
-<div class="pagetitle">
-    <h1>Insights</h1>
-</div><!-- End Page Title -->
-
+<x-admin.page-heading description="Manage company news, blog posts and events.">
+    <x-slot:title>Insights & Company News</x-slot:title>
+    @can('insights.create')
+<a href="{{ route('insights.create') }}" class="btn btn-primary">
+                            + Create Insight
+                        </a>
+@endcan
+</x-admin.page-heading>
+<x-admin.feedback/>
 <section class="section">
     <div class="row">
         <div class="col-12">
@@ -12,44 +15,52 @@
             <div class="card shadow-sm">
                 <div class="card-body">
 
-                    <div class="d-flex justify-content-between align-items-center mb-3">
-                        <h5 class="card-title mb-0">All Insights</h5>
-                        @can('insights.create')
-<a href="{{ route('insights.create') }}" class="btn btn-primary">
-                            + Create Insight
-                        </a>
-@endcan
-                    </div>
-
-                    <!-- Alerts for success/error -->
-                    @if(session('success'))
-                        <div class="alert alert-success">{{ session('success') }}</div>
-                    @endif
-                    @if(session('error'))
-                        <div class="alert alert-danger">{{ session('error') }}</div>
-                    @endif
+                    <form method="GET" class="row g-2 admin-filter-toolbar" aria-label="Filter Insights">
+                        <div class="col-sm-5">
+                            <label for="insight-category" class="form-label">Category</label>
+                            <select id="insight-category" name="category" class="form-select">
+                                <option value="">All categories</option>
+                                @foreach($categories as $category)
+                                    <option value="{{ $category->id }}" @selected((string) request('category') === (string) $category->id)>{{ $category->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-sm-4">
+                            <label for="insight-status" class="form-label">Status</label>
+                            <select id="insight-status" name="status" class="form-select">
+                                <option value="">All statuses</option>
+                                @foreach(['published', 'draft', 'archived'] as $status)
+                                    <option value="{{ $status }}" @selected(request('status') === $status)>{{ ucfirst($status) }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-sm-3 align-self-end d-flex gap-2">
+                            <button class="btn btn-primary">Apply</button>
+                            <a class="btn btn-outline-secondary" href="{{ route('insights.index') }}">Reset</a>
+                        </div>
+                    </form>
 
                     <!-- Responsive table -->
-                    <div class="table-responsive">
-                        <table class="table table-striped align-middle">
-                            <thead class="table-dark">
+                    <x-admin.table-region label="Insights & Company News">
+<table class="table table-striped align-middle">
+                            <thead>
                                 <tr>
-                                    <th>#</th>
-                                    <th>Title</th>
-                                    <th>Category</th>
-                                    <th>Author</th>
-                                    <th>Tags</th>
-                                    <th>Image</th>
-                                    <th>Status</th>
-                                    <th>Views</th>
-                                    <th>Action</th>
+                                    <th scope="col">#</th>
+                                    <th scope="col">Title</th>
+                                    <th scope="col">Category</th>
+                                    <th scope="col">Author</th>
+                                    <th scope="col">Tags</th>
+                                    <th scope="col">Image</th>
+                                    <th scope="col">Status</th>
+                                    <th scope="col">Views</th>
+                                    <th scope="col">Action</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 @forelse ($insights as $insight)
                                     <tr>
                                         <td>{{ $loop->iteration }}</td>
-                                        <td>{{ $insight->title }}</td>
+                                        <td><a href="{{ route('admin.insights.read', $insight) }}">{{ $insight->title }}</a></td>
                                         <td>{{ $insight->category->name ?? '-' }}</td>
                                         <td>{{ $insight->author ?? '-' }}</td>
                                         <td>
@@ -75,7 +86,7 @@
                                         <td>
                                             <div class="d-flex gap-1">
                                                 @if(auth()->user()->can('insights.update') && ($insight->status !== 'published' || auth()->user()->can('insights.publish')))
-                                                <a href="{{ route('insights.edit', $insight->id) }}" class="btn btn-sm btn-info">
+                                                <a href="{{ route('insights.edit', $insight->id) }}" class="btn btn-sm btn-outline-primary" aria-label="Edit insight">
                                                     <i class="bi bi-pencil-square"></i>
                                                 </a>
                                                 @endif
@@ -85,7 +96,7 @@
                                                       onsubmit="return confirm('Are you sure you want to delete this insight?');">
                                                     @csrf
                                                     @method('DELETE')
-                                                    <button type="submit" class="btn btn-sm btn-danger">
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Delete insight">
                                                         <i class="bi bi-trash3"></i>
                                                     </button>
                                                 </form>
@@ -100,11 +111,11 @@
                                 @endforelse
                             </tbody>
                         </table>
-                    </div>
+</x-admin.table-region>
 
                     <!-- Pagination -->
                     <div class="d-flex justify-content-end">
-                        {{ $insights->links() }}
+                        {{ $insights->appends(request()->only('category', 'status'))->links('pagination::bootstrap-5') }}
                     </div>
 
                 </div>
@@ -114,5 +125,5 @@
     </div>
 </section>
 
-</main>
+
 </x-admin-layout>

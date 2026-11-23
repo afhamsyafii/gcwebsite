@@ -1,11 +1,7 @@
 <x-admin-layout>
-
-<main id="main" class="main">
-
-<div class="pagetitle">
-  <h1>Create Menu</h1> 
-</div><!-- End Page Title -->
-
+<x-admin.page-heading>
+    <x-slot:title>Create Menu</x-slot:title>
+</x-admin.page-heading>
 <section class="section">
   <div class="row">
     <div class="col-lg-8">
@@ -77,6 +73,6 @@
   </div>
 </section>
 
-</main><!-- End #main -->
+
 
 </x-admin-layout>

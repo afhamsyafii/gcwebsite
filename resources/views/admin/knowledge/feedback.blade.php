@@ -1,10 +1,9 @@
 <x-admin-layout>
-<main id="main" class="main">
-<div class="pagetitle">
-<h1>Feedback Management</h1>
-</div>
+<x-admin.page-heading description="Review feedback submitted on articles and FAQs.">
+    <x-slot:title>Feedback Management</x-slot:title>
+</x-admin.page-heading>
 @include('admin.knowledge.navigation')
-<p>Filtered feedback: {{ $summary['helpful'] }} helpful; {{ $summary['not_helpful'] }} not helpful.</p><form method="get" class="row g-2 mb-3">
+<p>Filtered feedback: {{ $summary['helpful'] }} helpful; {{ $summary['not_helpful'] }} not helpful.</p><form method="get" class="row g-2 mb-3 admin-filter-toolbar">
 <div class="col-sm-3">
 <label class="form-label" for="type">Content type</label>
 <select class="form-select" id="type" name="type">
@@ -30,15 +29,15 @@
 </form>
 <div class="card">
 <div class="card-body pt-4">
-<div class="table-responsive">
+<x-admin.table-region label="Feedback Management">
 <table class="table">
 <thead>
 <tr>
-<th>Content</th>
-<th>Helpful</th>
-<th>Private reason</th>
-<th>Time</th>
-<th>Action</th>
+<th scope="col">Content</th>
+<th scope="col">Helpful</th>
+<th scope="col">Private reason</th>
+<th scope="col">Time</th>
+<th scope="col">Action</th>
 </tr>
 </thead>
 <tbody>
@@ -58,7 +57,7 @@
 </tr>
 @endforelse</tbody>
 </table>
-</div>{{ $feedback->links('pagination::bootstrap-5') }}</div>
+</x-admin.table-region>{{ $feedback->links('pagination::bootstrap-5') }}</div>
 </div>
-</main>
+
 </x-admin-layout>

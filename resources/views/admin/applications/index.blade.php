@@ -1,10 +1,9 @@
 <x-admin-layout>
-<main id="main" class="main">
-<div class="pagetitle">
-<h1>Job Applications</h1>
-</div>
+<x-admin.page-heading description="Review applications, update statuses and open individual applicant records.">
+    <x-slot:title>Job Applications</x-slot:title>
+</x-admin.page-heading>
 @include('admin.seo.feedback')
-<form method="get" class="row g-2 mb-3">
+<form method="get" class="row g-2 mb-3 admin-filter-toolbar">
 <div class="col-md-4">
 <label for="q">Search applicant name, email or phone</label>
 <input class="form-control" id="q" name="q" maxlength="120" value="{{ request('q') }}">
@@ -29,15 +28,15 @@
 </form>
 <div class="card">
 <div class="card-body pt-4">
-<div class="table-responsive">
+<x-admin.table-region label="Job Applications">
 <table class="table">
 <thead>
 <tr>
-<th>Applicant</th>
-<th>Applied job</th>
-<th>Submitted</th>
-<th>Status</th>
-<th>Actions</th>
+<th scope="col">Applicant</th>
+<th scope="col">Applied job</th>
+<th scope="col">Submitted</th>
+<th scope="col">Status</th>
+<th scope="col">Actions</th>
 </tr>
 </thead>
 <tbody>
@@ -71,7 +70,7 @@
 </tr>
 @endforelse</tbody>
 </table>
-</div>{{ $applications->links('pagination::bootstrap-5') }}</div>
+</x-admin.table-region>{{ $applications->links('pagination::bootstrap-5') }}</div>
 </div>
-</main>
+
 </x-admin-layout>

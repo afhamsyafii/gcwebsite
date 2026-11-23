@@ -1,10 +1,8 @@
 <x-admin-layout>
 <x-form-content>
-<main id="main" class="main">
-<div class="pagetitle">
-      <h1>Create</h1>
-</div><!-- End Page Title -->
-
+<x-admin.page-heading>
+    <x-slot:title>Edit Service</x-slot:title>
+</x-admin.page-heading>
 <section class="section">
   <div class="row">
     <div class="">
@@ -89,7 +87,7 @@
 
             <div class="col-12">
               <label for="service_content">Content:</label>
-              <textarea id="content" name="service_content" class="form-control" required>{{ $services->service_content }}</textarea>
+              <textarea data-admin-rich-text="fallback" id="content" name="service_content" class="form-control" required>{{ $services->service_content }}</textarea>
               @error('service_content')
                 <small class="text-danger">{{ $message }}</small>
               @enderror
@@ -109,7 +107,7 @@
     </div>
   </div>
 </section>
-</main><!-- End #main -->
+
 <x-image-preview></x-image-preview>
 </x-form-content>
 </x-admin-layout>

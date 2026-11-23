@@ -1,8 +1,7 @@
 <x-admin-layout>
-<main id="main" class="main">
-<div class="pagetitle">
-<h1>Application Details</h1>
-</div>
+<x-admin.page-heading>
+    <x-slot:title>Application Details</x-slot:title>
+</x-admin.page-heading>
 @include('admin.seo.feedback')<div class="mb-3">
 <a class="btn btn-secondary" href="{{ route('admin.applications.index') }}">Back to applications</a>
 @can('applications.update') <a class="btn btn-primary" href="{{ route('applications.edit',$application->id) }}">Edit application</a>
@@ -34,5 +33,5 @@
 </div>
 </div>
 </div>
-</main>
+
 </x-admin-layout>

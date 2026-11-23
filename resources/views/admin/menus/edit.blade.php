@@ -1,18 +1,7 @@
 <x-admin-layout>
-
-<main id="main" class="main">
-
-<div class="pagetitle">
-  <h1>Edit Menu</h1>
-  <nav>
-    <ol class="breadcrumb">
-      <li class="breadcrumb-item"><a href="{{ route('dashboard') }}">Home</a></li>
-      <li class="breadcrumb-item"><a href="{{ route('menus.index') }}">Menus</a></li>
-      <li class="breadcrumb-item active">Edit</li>
-    </ol>
-  </nav>
-</div><!-- End Page Title -->
-
+<x-admin.page-heading>
+    <x-slot:title>Edit Menu</x-slot:title>
+</x-admin.page-heading>
 <section class="section">
   <div class="row">
     <div class="col-lg-12">
@@ -89,6 +78,6 @@
   </div>
 </section>
 
-</main><!-- End #main -->
+
 
 </x-admin-layout>

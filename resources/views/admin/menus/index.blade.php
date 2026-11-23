@@ -1,11 +1,11 @@
 <x-admin-layout>
-
-<main id="main" class="main">
-
-<div class="pagetitle">
-  <h1>Manage Menu</h1> 
-</div><!-- End Page Title -->
-
+<x-admin.page-heading description="Manage website navigation menus and their items.">
+    <x-slot:title>Menu Management</x-slot:title>
+    @can('menus.create')<a href="{{ route('menus.create') }}" class="btn btn-primary">
+            <i class="bi bi-plus me-1"></i> Create new Menu
+          </a>@endcan
+</x-admin.page-heading>
+<x-admin.feedback/>
 <section class="section">
   <div class="row">
     <div class="col-lg-12">
@@ -13,20 +13,19 @@
       <div class="card">
         <div class="card-body">
           <h5 class="card-title">Menus</h5>
-          <a href="{{ route('menus.create') }}" class="btn btn-primary mb-3">
-            <i class="bi bi-plus me-1"></i> Create new Menu
-          </a>
+
 
           <!-- Table with stripped rows -->
-          <table class="table datatable">
+          <x-admin.table-region label="Menu Management">
+<table class="table datatable">
             <thead>
               <tr>
-                <th>#</th>
-                <th>Menu Name</th>
-                <th>Location</th>
-                <th>Visible</th>
-                <th>Sort Order</th>
-                <th>Action</th>
+                <th scope="col">#</th>
+                <th scope="col">Menu Name</th>
+                <th scope="col">Location</th>
+                <th scope="col">Visible</th>
+                <th scope="col">Sort Order</th>
+                <th scope="col">Action</th>
               </tr>
             </thead>
 
@@ -57,26 +56,30 @@
 
                         <!-- Manage Menu Items -->
                         <a href="{{ route('menu.items.index', $menu->id) }}" 
-                        class="btn btn-warning btn-sm">
+                        class="btn btn-outline-secondary btn-sm">
                         <i class="bi bi-list-ul"></i>
                         </a>
 
                         <!-- Edit -->
+                        @can('menus.update')
                         <a href="{{ route('menus.edit', $menu->id) }}" 
-                        class="btn btn-info btn-sm">
+                        class="btn btn-outline-primary btn-sm" aria-label="Edit menu">
                         <i class="bi bi-pencil-square"></i>
                         </a>
 
                         <!-- Delete -->
+                        @endcan
+                        @can('menus.delete')
                         <form action="{{ route('menus.destroy', $menu->id) }}" 
                             method="POST" 
                             onsubmit="return confirm('Delete this menu?');">
                         @csrf
                         @method('DELETE')
-                        <button type="submit" class="btn btn-danger btn-sm">
+                        <button type="submit" class="btn btn-outline-danger btn-sm" aria-label="Delete menu">
                             <i class="bi bi-trash3"></i>
                         </button>
                         </form>
+                        @endcan
 
                     </div>
                     </td>
@@ -86,6 +89,7 @@
             </tbody>
 
           </table>
+</x-admin.table-region>
           <!-- End Table with stripped rows -->
 
         </div>
@@ -95,6 +99,6 @@
   </div>
 </section>
 
-</main><!-- End #main -->
+
 
 </x-admin-layout>
