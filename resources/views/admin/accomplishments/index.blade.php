@@ -1,0 +1,2 @@
+<x-admin.business-directory title="Accomplishments" description="Manage the accomplishments listed."
+    module="accomplishments" singular="accomplishment" name-field="accomplishment_name" :records="$accomplishments"/>
