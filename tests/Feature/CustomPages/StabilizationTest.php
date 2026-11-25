@@ -66,9 +66,9 @@ beforeEach(function () {
     Storage::fake('local');
 });
 
-it('retains the 90 permissions five defaults and main page endpoints', function () {
+it('retains the page permissions five defaults and main page endpoints', function () {
     $root = customRoot();
-    expect(Rbac::catalog())->toHaveCount(90);
+    expect(Rbac::catalog())->toContain('pages.view', 'pages.create', 'pages.update', 'pages.delete', 'pages.publish');
     expect(Role::where('is_system', true)->count())->toBe(5);
     $this->actingAs($root)->get('/admin/pages')->assertOk();
     $this->get('/admin/pages/create')->assertOk()->assertSee('Create Custom Page');

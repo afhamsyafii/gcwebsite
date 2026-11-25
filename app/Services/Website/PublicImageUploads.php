@@ -2,6 +2,7 @@
 
 namespace App\Services\Website;
 
+use App\Models\Accomplishment;
 use App\Models\Product;
 use App\Models\Service;
 use App\Support\PublicImages;
@@ -11,7 +12,7 @@ use Illuminate\Validation\ValidationException;
 
 final class PublicImageUploads
 {
-    public function prepare(array $files, array $folders): array
+    public function prepare(array $files, array $folders, int $maxKilobytes = 2048): array
     {
         $prepared = [];
         try {
@@ -19,11 +20,11 @@ final class PublicImageUploads
                 $ext = strtolower($f->getClientOriginalExtension());
                 $types = ['png' => 'image/png', 'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'gif' => 'image/gif'];
                 $size = @getimagesize($f->getRealPath());
-                if (! $f->isValid() || ! isset($types[$ext]) || (new \finfo(FILEINFO_MIME_TYPE))->file($f->getRealPath()) !== $types[$ext] || ! $size || $size[0] > 6000 || $size[1] > 6000 || $size[0] * $size[1] > 20000000 || $f->getSize() > 2048 * 1024) {
-                    throw ValidationException::withMessages([$field => 'Use a valid JPEG, PNG or GIF within 2 MB and the permitted dimensions.']);
+                if (! $f->isValid() || ! isset($types[$ext]) || (new \finfo(FILEINFO_MIME_TYPE))->file($f->getRealPath()) !== $types[$ext] || ! $size || $size[0] > 6000 || $size[1] > 6000 || $size[0] * $size[1] > 20000000 || $f->getSize() > $maxKilobytes * 1024) {
+                    throw ValidationException::withMessages([$field => 'Use a valid image within '.($maxKilobytes / 1024).' MB and the permitted dimensions.']);
                 }
                 $folder = $folders[$field];
-                if (! in_array($folder, ['service_images', 'service_icons', 'product_logo'], true)) {
+                if (! in_array($folder, ['service_images', 'service_icons', 'product_logo', 'accomplishments_files'], true)) {
                     throw new \RuntimeException;
                 }
                 $d = Storage::disk('public');
@@ -55,7 +56,9 @@ final class PublicImageUploads
     {
         foreach ($prepared as $path) {
             try {
-                if (Service::where('file_path', $path)->orWhere('service_icon', $path)->exists() || Product::where('file_path', $path)->exists()) {
+                if (Service::where('file_path', $path)->orWhere('service_icon', $path)->exists()
+                    || Product::where('file_path', $path)->exists()
+                    || Accomplishment::where('file_path', $path)->exists()) {
                     continue;
                 }
                 if (PublicImages::path($path)) {

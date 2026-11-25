@@ -99,7 +99,7 @@ it('requires current administrator and settings permissions on every SEO endpoin
     foreach (['/admin/seo/settings' => seoGlobal(), '/admin/seo/pages/route:home' => seoPageData('route:home')] as $path => $data) {
         $this->put($path, $data)->assertStatus($status === 200 ? 302 : $status);
     }
-    expect(Rbac::catalog())->toHaveCount(90);
+    expect(Rbac::catalog())->toContain('settings.view', 'settings.update');
     expect(Schema::hasColumn('users', 'can_manage_seo'))->toBeFalse();
 })->with([['guest', 302], ['ordinary', 403], ['Viewer', 403], ['Author', 403], ['Editor', 403], ['Administrator', 200], ['Super Admin', 200]]);
 

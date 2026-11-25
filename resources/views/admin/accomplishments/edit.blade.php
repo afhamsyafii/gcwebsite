@@ -48,8 +48,10 @@
                                 <div class="row mb-3">
                                     <label for="file_path" class="col-sm-2 col-form-label">Accomplishment Image</label>
                                     <div class="col-sm-10">
-                                        <input type="file" id="file_path" name="file_path" class="form-control" accept="image/*">
-                                        <img id="imagePreview" src="{{ Storage::url($accomplishment->file_path) }}" alt="Current Image" style="max-width: 200px; max-height: 200px;">
+                                        <input type="file" id="file_path" name="file_path" class="form-control" accept="image/jpeg,image/png">
+                                        @if ($imageUrl = \App\Support\PublicImages::availableUrl($accomplishment->file_path))
+                                            <img id="imagePreview" src="{{ $imageUrl }}" alt="Current Image" style="max-width: 200px; max-height: 200px;">
+                                        @endif
                                         @error('file_path')
                                             <small class="text-danger">{{ $message }}</small>
                                         @enderror
@@ -86,8 +88,8 @@
                                     <label for="is_active" class="col-sm-2 col-form-label">Is Active</label>
                                     <div class="col-sm-10">
                                         <select id="is_active" name="is_active" class="form-select" required>
-                                            <option value="1" {{ old('is_active') == '1' ? 'selected' : '' }}>Yes</option>
-                                            <option value="0" {{ old('is_active') == '0' ? 'selected' : '' }}>No</option>
+                                            <option value="1" @selected((int) old('is_active', $accomplishment->is_active) === 1)>Yes</option>
+                                            <option value="0" @selected((int) old('is_active', $accomplishment->is_active) === 0)>No</option>
                                         </select>
                                         @error('is_active')
                                             <small class="text-danger">{{ $message }}</small>

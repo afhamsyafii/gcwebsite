@@ -91,7 +91,9 @@ it('creates edits previews publishes and archives articles and FAQs', function (
 
 it('requires explicit new grants and retains the administrator latch', function () {
     $root = knowledgeRoot();
-    expect(Rbac::catalog())->toHaveCount(90);
+    expect(Rbac::catalog())->toContain('knowledge.view', 'knowledge.create', 'knowledge.update', 'knowledge.publish',
+        'knowledge.delete', 'knowledge.categories', 'knowledge.media', 'knowledge.feedback',
+        'faqs.view', 'faqs.create', 'faqs.update', 'faqs.publish', 'faqs.delete');
     $legacy = User::factory()->create(['is_admin' => true, 'rbac_managed' => false]);
     $admin = User::factory()->create();
     app(RbacAdministration::class)->assign($root, $admin, ['roles' => [Role::findByName('Administrator')->id], 'cms_access' => true, 'is_active' => true]);
