@@ -116,6 +116,7 @@ it('renders a static poster in image mode and leaves empty CMS sections usable',
     config(['homepage.hero.mode' => 'video']);
     $this->get('/')->assertOk()->assertSee('id="homepage-hero-video"', false)
         ->assertSee('preload="none"', false)->assertSee('data-src=', false)
+        ->assertSee('data-webm-src=', false)
         ->assertSee('aria-controls="homepage-hero-video"', false)
         ->assertSee('aria-label="Play background video"', false);
 });

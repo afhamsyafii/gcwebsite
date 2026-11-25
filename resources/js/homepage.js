@@ -12,6 +12,12 @@ function initHero(hero, motion) {
     const control = hero.querySelector('[data-hero-video-toggle]');
     if (!video || !control) return;
 
+    const sources = [
+        [video.dataset.webmSrc, 'video/webm; codecs="vp9"'],
+        [video.dataset.src, 'video/mp4; codecs="avc1.640028"'],
+    ].filter(([url, type]) => url && video.canPlayType(type)).map(([url]) => url);
+    if (!sources.length) return;
+
     const poster = hero.querySelector('.hero-background-image');
     let wantsPlayback = !navigator.connection?.saveData;
     let inView = false;
@@ -19,14 +25,14 @@ function initHero(hero, motion) {
     const updateButton = () => updateControl(control, !video.paused, 'background video');
 
     function syncPlayback() {
-        if (motion.matches || !wantsPlayback || !inView || document.hidden || !posterReady) {
+        if (!sources.length || motion.matches || !wantsPlayback || !inView || document.hidden || !posterReady) {
             if (!video.paused) video.pause();
             return;
         }
-        if (!video.getAttribute('src')) video.src = video.dataset.src;
+        if (video.getAttribute('src') !== sources[0]) video.src = sources[0];
 
         video.play().catch((error) => {
-            if (error.name !== 'AbortError') {
+            if (error.name !== 'AbortError' && error.name !== 'NotSupportedError') {
                 wantsPlayback = false;
                 updateButton();
             }
@@ -50,9 +56,13 @@ function initHero(hero, motion) {
     });
     video.addEventListener('pause', updateButton);
     video.addEventListener('error', () => {
-        wantsPlayback = false;
         hero.classList.remove('hero-video-ready');
-        control.hidden = true;
+        sources.shift();
+        if (!sources.length) {
+            control.hidden = true;
+        } else {
+            syncPlayback();
+        }
     });
     control.addEventListener('click', () => {
         wantsPlayback = video.paused;
@@ -60,7 +70,7 @@ function initHero(hero, motion) {
     });
     document.addEventListener('visibilitychange', syncPlayback);
     motion.addEventListener('change', () => {
-        control.hidden = motion.matches || Boolean(video.error);
+        control.hidden = motion.matches || !sources.length;
         syncPlayback();
     });
     control.hidden = motion.matches;

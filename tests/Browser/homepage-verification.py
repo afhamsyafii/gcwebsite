@@ -212,9 +212,16 @@ with sync_playwright() as playwright:
     media = media_ctx.new_page()
     show_home(media, site)
     video = media.locator("#homepage-hero-video")
-    media.wait_for_function("!document.querySelector('#homepage-hero-video').paused")
     pause = media.get_by_role("button", name="Pause background video")
-    expect(pause).to_be_visible()
+    try:
+        expect(pause).to_be_visible(timeout=15000)
+        media.wait_for_function("document.querySelector('#homepage-hero-video').currentTime > 0")
+    except Exception:
+        print(video.evaluate("""video => ({
+            source: video.currentSrc, time: video.currentTime, readyState: video.readyState,
+            networkState: video.networkState, error: video.error?.message,
+        })"""))
+        raise
     media.screenshot(path=ARTIFACTS / "homepage-video-1440.png", animations="disabled")
     pause.focus()
     media.keyboard.press("Shift+Tab")
@@ -248,10 +255,21 @@ with sync_playwright() as playwright:
 
     failure_ctx = context(browser, site, motion="no-preference")
     failure = failure_ctx.new_page()
-    failure.route("**/videos/hero-background1.mp4", lambda route: route.fulfill(status=404, body="missing synthetic media"))
+    fallback_sources = []
+    def fail_media(route):
+        fallback_sources.append(route.request.url.rsplit(".", 1)[-1])
+        route.fulfill(status=404, body="missing synthetic media")
+
+    failure.route("**/videos/hero-background1.*", fail_media)
     show_home(failure, site)
+    failure.wait_for_function("document.querySelector('#homepage-hero-video').error")
     expect(failure.locator("[data-hero-video-toggle]")).to_be_hidden()
     expect(failure.locator(".hero-background-image")).to_have_js_property("naturalWidth", 1920)
+    expected_formats = failure.locator("video").evaluate("""video => [
+        ['webm', 'video/webm; codecs="vp9"'],
+        ['mp4', 'video/mp4; codecs="avc1.640028"'],
+    ].filter(([, type]) => video.canPlayType(type)).map(([extension]) => extension)""")
+    assert fallback_sources == expected_formats, fallback_sources
     failure_ctx.close()
     print("PASS: autoplay, keyboard pause/resume, explicit image mode, video failure fallback and carousel autoplay controls.")
 

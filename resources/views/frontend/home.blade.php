@@ -6,7 +6,8 @@
 
     @if($hero['mode'] === 'video')
         <video id="homepage-hero-video" class="hero-background-video"
-               data-src="{{ asset($hero['video']) }}" muted loop playsinline preload="none"
+               data-webm-src="{{ asset($hero['video_webm']) }}" data-src="{{ asset($hero['video']) }}"
+               muted loop playsinline preload="none"
                aria-hidden="true" disablepictureinpicture></video>
     @endif
 
