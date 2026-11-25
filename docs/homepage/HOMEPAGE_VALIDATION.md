@@ -38,9 +38,9 @@
 | Runner controls and queue-admission gates | Phase 1 historical results below | 33 runner controls passed locally | 33 fail-closed runner controls passed. The real post-commit staff and contact queue-admission gates passed in the PHP matrix. |
 | Dependency audits and production compilation | Recorded in the Phase 1 audit below | Candidate Composer, npm and maintained vendor audits passed. Production assets and Blade compiled. | Composer, npm and the maintained TinyMCE audit reported zero advisories. A clean Vite build, Blade precompilation and route caching passed. |
 
-The 13 catalog cases and four service cases now pass with their permission, rollback, stale-edit, cleanup and in-flight authorization assertions intact. The complete release job logs are available on GitHub. [Phase 2 application validation](https://github.com/afhamsyafii/gcwebsite/actions/runs/45578841586) · [Previous draft validation](https://github.com/afhamsyafii/gcwebsite/actions/runs/45576016665)
+The 13 catalog cases and four service cases now pass with their permission, rollback, stale-edit, cleanup and in-flight authorization assertions intact. All 14 GitHub Actions jobs passed on the Phase 2 application revision. [Phase 2 application validation](https://github.com/afhamsyafii/gcwebsite/actions/runs/45578841586) · [Previous draft validation](https://github.com/afhamsyafii/gcwebsite/actions/runs/45576016665)
 
-On the same synthetic data, guest homepage SQL remained at **17 queries**, compared with 27 on the untouched redesign. 
+On the same synthetic data, guest homepage SQL remained at **17 queries**, compared with 27 on the untouched redesign.
 
 The poster was the LCP element in all Phase 2 samples. The 390 px median was higher than the previous draft in this small desktop-browser comparison. At 1440 px it was slightly lower. The media payload shrank and CLS matched the previous draft at both widths.
 
