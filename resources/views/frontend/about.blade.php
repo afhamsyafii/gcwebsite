@@ -63,7 +63,7 @@
                         <p><i class="bi bi-diamond-fill"></i> Our Benefit</p>
                     </div>
 
-                    <div class="sh-title">
+                    <div class="sh-title justify-items-center">
                         <h2>Deliver digital solutions <br> tailored to your business goals.</h2>
                     </div>
 

@@ -331,31 +331,66 @@
     },
 });
 
-  new Swiper('.trusted-swiper-2', {
-    loop: true,
-    speed: 3500,
-    autoplay: {
-      delay: 0,
-      disableOnInteraction: false,
-    },
-    slidesPerView: 'auto',
-    spaceBetween: 20,
-    grabCursor: true,
-    breakpoints: {
-      320: {
-        slidesPerView: 1,
-        spaceBetween: 40,
-      },
-      768: {
-        slidesPerView: 2,
-        spaceBetween: 60,
-      },
-      992: {
-        slidesPerView: 2,
+document.querySelectorAll('.ts-partner-group').forEach(group => {
+
+    const swiperElement = group.querySelector('.ts-partner-swiper');
+
+    if (!swiperElement || swiperElement.swiper) return;
+
+    const slidesCount = swiperElement.querySelectorAll(
+        '.swiper-slide'
+    ).length;
+
+    const reducedMotion = window.matchMedia(
+        '(prefers-reduced-motion: reduce)'
+    ).matches;
+
+    new Swiper(swiperElement, {
+
+        slidesPerView: 3,
+        slidesPerGroup: 1,
+
         spaceBetween: 20,
-      }
-    }
-  });
+        speed: reducedMotion ? 0 : 800,
+
+        loop: slidesCount > 3,
+        rewind: slidesCount <= 3,
+        watchOverflow: true,
+        grabCursor: true,
+
+        autoplay: reducedMotion || slidesCount <= 3 ? false : {
+            delay: 3000,
+            disableOnInteraction: false,
+            pauseOnMouseEnter: true,
+        },
+
+        navigation: {
+            nextEl: group.querySelector('.ts-swiper-next'),
+            prevEl: group.querySelector('.ts-swiper-prev'),
+        },
+
+        breakpoints: {
+
+            0: {
+                slidesPerView: 3,
+                spaceBetween: 10,
+            },
+
+            768: {
+                slidesPerView: 3,
+                spaceBetween: 15,
+            },
+
+            1200: {
+                slidesPerView: 3,
+                spaceBetween: 25,
+            },
+
+        },
+
+    });
+
+});
   
 
   }

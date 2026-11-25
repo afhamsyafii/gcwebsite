@@ -7,7 +7,7 @@
                     <p><i class="bi bi-diamond-fill"></i> Our Products</p>
                 </div>
 
-                <div class="sh-title">
+                <div class="sh-title justify-items-center">
                     <h2>Powerful Software Solutions for Modern Businesses</h2>
                 </div>
 

@@ -1,7 +1,6 @@
 <x-page-layout title="Insights" :links="[['label' => 'Insights']]">
 <section class="container py-5 insights-public">
     <link rel="stylesheet" href="{{ asset('css/insights.css') }}">
-    <nav class="mb-4" aria-label="Insights breadcrumbs"><a href="/">Home</a> <span aria-hidden="true">/</span> <span aria-current="page">Insights</span></nav>
     <header class="insight-intro"><span class="insight-eyebrow">Gold-Cheers perspectives</span><h1>Insights &amp; Company News</h1><p>Explore our latest company updates, ideas and practical perspectives on business technology and digital transformation.</p></header>
     <form method="get" action="{{ route('frontend.insights.index') }}" class="insight-filters" aria-label="Filter insights">
         <div><label for="insight-search">Search insights</label><input id="insight-search" type="search" name="q" maxlength="120" value="{{ request('q') }}" placeholder="Search by keyword"></div>

@@ -1,9 +1,7 @@
 <x-page-layout>
 <section class="container py-5 careers-public">
 <link rel="stylesheet" href="{{ asset('css/careers.css') }}">
-<nav aria-label="Careers breadcrumbs">
-<a href="/">Home</a> / <span aria-current="page">Careers</span>
-</nav>
+
 <header class="career-intro">
 <span class="career-eyebrow">Grow with Gold-Cheers</span>
 <h1>Build your next chapter with us</h1>
