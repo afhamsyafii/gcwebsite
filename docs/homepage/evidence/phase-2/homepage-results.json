@@ -1,0 +1,356 @@
+{
+  "application_sha": "44cfd2840707cacfee76f890a46efd3d911dfa53",
+  "playwright_homepage_viewport_widths": [
+    320,
+    375,
+    390,
+    480,
+    768,
+    1024,
+    1280,
+    1440,
+    1920
+  ],
+  "public_route_checks": [
+    {
+      "path": "/about-us",
+      "width": 320
+    },
+    {
+      "path": "/services",
+      "width": 320
+    },
+    {
+      "path": "/services/enterprise-software",
+      "width": 320
+    },
+    {
+      "path": "/software-solutions",
+      "width": 320
+    },
+    {
+      "path": "/careers",
+      "width": 320
+    },
+    {
+      "path": "/careers/test-engineer",
+      "width": 320
+    },
+    {
+      "path": "/careers/test-engineer/apply",
+      "width": 320
+    },
+    {
+      "path": "/insights",
+      "width": 320
+    },
+    {
+      "path": "/insights/a-practical-guide-to-change",
+      "width": 320
+    },
+    {
+      "path": "/knowledge-center",
+      "width": 320
+    },
+    {
+      "path": "/knowledge-center/search",
+      "width": 320
+    },
+    {
+      "path": "/knowledge-center/category/getting-started",
+      "width": 320
+    },
+    {
+      "path": "/knowledge-center/synthetic-guide",
+      "width": 320
+    },
+    {
+      "path": "/faqs",
+      "width": 320
+    },
+    {
+      "path": "/contact-us",
+      "width": 320
+    },
+    {
+      "path": "/pages/synthetic-custom-page",
+      "width": 320
+    },
+    {
+      "path": "/about-us",
+      "width": 1440
+    },
+    {
+      "path": "/services",
+      "width": 1440
+    },
+    {
+      "path": "/services/enterprise-software",
+      "width": 1440
+    },
+    {
+      "path": "/software-solutions",
+      "width": 1440
+    },
+    {
+      "path": "/careers",
+      "width": 1440
+    },
+    {
+      "path": "/careers/test-engineer",
+      "width": 1440
+    },
+    {
+      "path": "/careers/test-engineer/apply",
+      "width": 1440
+    },
+    {
+      "path": "/insights",
+      "width": 1440
+    },
+    {
+      "path": "/insights/a-practical-guide-to-change",
+      "width": 1440
+    },
+    {
+      "path": "/knowledge-center",
+      "width": 1440
+    },
+    {
+      "path": "/knowledge-center/search",
+      "width": 1440
+    },
+    {
+      "path": "/knowledge-center/category/getting-started",
+      "width": 1440
+    },
+    {
+      "path": "/knowledge-center/synthetic-guide",
+      "width": 1440
+    },
+    {
+      "path": "/faqs",
+      "width": 1440
+    },
+    {
+      "path": "/contact-us",
+      "width": 1440
+    },
+    {
+      "path": "/pages/synthetic-custom-page",
+      "width": 1440
+    }
+  ],
+  "media_formats": {
+    "bundled-chromium": {
+      "version": "151.0.7922.34",
+      "modes": {
+        "ordinary": {
+          "requests": [
+            "webm"
+          ],
+          "extension": "webm",
+          "playing": true,
+          "width": 1920,
+          "height": 1080
+        },
+        "webm_unavailable": {
+          "requests": [
+            "webm",
+            "mp4"
+          ],
+          "extension": "mp4",
+          "playing": true,
+          "width": 1920,
+          "height": 1080
+        }
+      }
+    },
+    "system-chromium": {
+      "version": "156.0.8078.79",
+      "modes": {
+        "ordinary": {
+          "requests": [
+            "webm"
+          ],
+          "extension": "webm",
+          "playing": true,
+          "width": 1920,
+          "height": 1080
+        },
+        "webm_unavailable": {
+          "requests": [
+            "webm",
+            "mp4"
+          ],
+          "extension": "mp4",
+          "playing": true,
+          "width": 1920,
+          "height": 1080
+        }
+      }
+    }
+  },
+  "hero_bytes": {
+    "poster": 257798,
+    "webm": 930015,
+    "mp4": 1886481
+  },
+  "guest_homepage_sql": {
+    "status": 200,
+    "count": 17,
+    "tables": {
+      "accomplishments": 1,
+      "company_details": 1,
+      "insight_categories": 1,
+      "insights": 1,
+      "institutions": 1,
+      "menu_items": 2,
+      "menus": 1,
+      "partners": 1,
+      "product_features": 1,
+      "products": 1,
+      "seo_entries": 2,
+      "seo_settings": 3,
+      "services": 1
+    }
+  },
+  "loopback_performance_comparison": {
+    "390": {
+      "baseline": {
+        "lcp_ms": 716,
+        "cls": 0.0,
+        "samples": [
+          {
+            "lcp": 708,
+            "cls": 2.3150522317188985e-05,
+            "element": "hero-background-video"
+          },
+          {
+            "lcp": 988,
+            "cls": 2.3150522317188985e-05,
+            "element": "hero-background-video"
+          },
+          {
+            "lcp": 716,
+            "cls": 2.3150522317188985e-05,
+            "element": "hero-background-video"
+          }
+        ]
+      },
+      "previous": {
+        "lcp_ms": 532,
+        "cls": 0.0,
+        "samples": [
+          {
+            "lcp": 508,
+            "cls": 2.3150522317188985e-05,
+            "element": "hero-background-image"
+          },
+          {
+            "lcp": 672,
+            "cls": 2.3150522317188985e-05,
+            "element": "hero-background-image"
+          },
+          {
+            "lcp": 532,
+            "cls": 2.3150522317188985e-05,
+            "element": "hero-background-image"
+          }
+        ]
+      },
+      "release": {
+        "lcp_ms": 756,
+        "cls": 0.0,
+        "samples": [
+          {
+            "lcp": 756,
+            "cls": 2.3150522317188985e-05,
+            "element": "hero-background-image"
+          },
+          {
+            "lcp": 756,
+            "cls": 2.3150522317188985e-05,
+            "element": "hero-background-image"
+          },
+          {
+            "lcp": 532,
+            "cls": 2.3150522317188985e-05,
+            "element": "hero-background-image"
+          }
+        ]
+      }
+    },
+    "1440": {
+      "baseline": {
+        "lcp_ms": 844,
+        "cls": 0.0003,
+        "samples": [
+          {
+            "lcp": 844,
+            "cls": 0.00032274084522890945,
+            "element": "hero-background-video"
+          },
+          {
+            "lcp": 912,
+            "cls": 0.00032274084522890945,
+            "element": "hero-background-video"
+          },
+          {
+            "lcp": 804,
+            "cls": 0.00032274084522890945,
+            "element": "hero-background-video"
+          }
+        ]
+      },
+      "previous": {
+        "lcp_ms": 592,
+        "cls": 0.0014,
+        "samples": [
+          {
+            "lcp": 592,
+            "cls": 0.0014245113168724279,
+            "element": "hero-background-image"
+          },
+          {
+            "lcp": 620,
+            "cls": 0.0014245113168724279,
+            "element": "hero-background-image"
+          },
+          {
+            "lcp": 536,
+            "cls": 0.0014245113168724279,
+            "element": "hero-background-image"
+          }
+        ]
+      },
+      "release": {
+        "lcp_ms": 580,
+        "cls": 0.0014,
+        "samples": [
+          {
+            "lcp": 580,
+            "cls": 0.0014245113168724279,
+            "element": "hero-background-image"
+          },
+          {
+            "lcp": 528,
+            "cls": 0.0014245113168724279,
+            "element": "hero-background-image"
+          },
+          {
+            "lcp": 592,
+            "cls": 0.0014245113168724279,
+            "element": "hero-background-image"
+          }
+        ]
+      }
+    }
+  },
+  "playwright_homepage_results": [
+    "nine widths, four homepage compositions, two three-logo groups, safe fallbacks and reduced-motion asset suppression.",
+    "keyboard navigation and independent carousels with empty, one, two, three, four and larger logo collections.",
+    "autoplay, keyboard pause/resume, explicit image mode, video failure fallback and carousel autoplay controls.",
+    "32 public route/viewport checks with no local 4xx or uncaught JavaScript errors."
+  ]
+}

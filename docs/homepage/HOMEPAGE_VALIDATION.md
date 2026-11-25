@@ -1,5 +1,81 @@
 # Gold-Cheers homepage verification and remediation
 
+## Phase 2 — Baseline regression remediation and release validation
+
+**Review range.** The untouched homepage redesign is `b4a8a84`, the previous draft candidate is `9a0a4ab`, and the Phase 2 application changes end at `44cfd28`. Validation used synthetic fixtures, local SQLite and MariaDB databases, and the draft's GitHub Actions runs.
+
+### Release recommendation
+
+- **Merge readiness — GO** for maintainer review. The release checks pass and the PR remains in draft.
+- **Staging deployment — GO** for the normal staged release validation.
+- **Production deployment — NO-GO pending staging verification** of the deployed role assignments, static media, public storage and retained historical Accomplishments files.
+
+### Findings and root causes
+
+| Severity | Finding | Remediation |
+| --- | --- | --- |
+| High | Existing service edit and image-staging tests stopped at validation. The Website browser workflow could not save a historical service. | The upload-to-icon transition in `16b77e9` made the text field mandatory and accepted arbitrary class names. The application now accepts only glyph names present in the locally bundled Bootstrap Icons stylesheet, normalizes them to `bi bi-…`, and uses `bi bi-briefcase` for missing or invalid stored values. An omitted field on edit preserves a valid saved icon. An explicitly cleared field resets to the default. Invalid submitted classes produce a field error and retain the typed values. |
+| High | Accomplishment mutations lacked audit entries and could store SVG files in public storage. The module also inherited the legacy administrative fallback. | Create, update and delete now recheck the current actor and the specific grant under the existing RBAC mutation lock and write an audit entry in the same transaction. New images use the guarded JPEG and PNG staging path with the existing 4 MiB ceiling. Rollback discards only newly staged, unreferenced files. Older bytes are retained for reviewed asset reconciliation. Accomplishments requires an explicit grant for non-Super Admin staff, including during the legacy rollout. |
+| Medium | Thirteen unrelated suite cases assumed the catalog contained exactly 90 permissions. | The existing catalog has 94 entries across 27 modules. The four added keys are `accomplishments.view`, `accomplishments.create`, `accomplishments.update` and `accomplishments.delete`. The four suites now verify their own permissions as well as their existing access behavior. A dedicated test checks that the catalog is unique and matches the installed web-guard permission set. |
+| Medium | The final CTA text had a 3.76:1 lightened contrast ratio at 390 and 1440 px. | The CTA uses the same blue hue at full opacity on white, yielding 6.37:1 against the 4.5:1 WCAG AA threshold for normal text. A 2 px keyboard focus outline adds a visible focus state. |
+| Medium | The previous draft and the first Phase 2 GitHub run reached the homepage media test without presenting working playback controls. | The hero previously offered only the MP4. Video now starts with a smaller VP9 WebM wherever supported, retains the MP4 as a compatibility source, and falls back to the same poster if neither source plays. The browser check waits for actual playback progress and records the media state if playback fails. |
+
+### RBAC registration and authorization
+
+- The 94 unique keys are registered on the web guard. The added module maps index and the detail route to view, create and store to create, edit and update to update, and destroy to delete. All routes retain authentication, the active CMS-admin gate and the existing per-route CMS permission middleware.
+- Fresh role setup assigns the four Accomplishments permissions to Super Admin, Administrator and Editor. Author and Viewer receive none. Installation registers missing definitions and leaves existing role grants intact. Staff with view-only access see the navigation entry and list without mutation controls. Users without the explicit grant see neither the entry nor the routes. The module tests verify revocation, unauthorized requests, allowed CRUD and actor-attributed audit entries.
+- The owner invariant, session revocation mechanism and transaction lock are shared with the existing RBAC workflows and retain their existing test coverage. [Full registered permission inventory](evidence/phase-2/rbac-inventory.json)
+
+### Before and after
+
+| Check | Untouched baseline `b4a8a84` | Previous draft `9a0a4ab` | Phase 2 `44cfd28` |
+| --- | --- | --- | --- |
+| Full Laravel suite | 507 passed, 17 failed, 4,207 assertions on PHP 8.4 | 511 passed, 17 failed, 4,253 assertions on each matrix runtime | 537 passed, 0 failed, 4,581 assertions each on PHP 8.2, 8.3 and 8.4 |
+| Website browser workflow | Stopped at the existing service-edit save | Same service-edit failure | All six groups passed, including the blocked edit and deletion steps |
+| Other existing Chromium workflows | No complete comparative run recorded | Nine workflows passed 55 recorded groups | All nine passed their 55 groups. Admin checked 73 module destinations. |
+| Homepage Chromium | Phase 1 comparison exposed eligibility, media and layout regressions | Nine local widths and 32 public route checks passed. The GitHub playback check failed. | Nine widths and 32 public route/viewport combinations passed locally. The GitHub homepage job also passed playback and fallback. |
+| MariaDB concurrency | No complete comparative ledger recorded | 78 passes outside Website. The Website ledger recorded 9 passes and 1 failure before 2 scenarios went unexecuted. | 90 passed with all scenarios executed and zero failed or skipped across all eight suites. |
+| Runner controls and queue-admission gates | Phase 1 historical results below | 33 runner controls passed locally | 33 fail-closed runner controls passed. The real post-commit staff and contact queue-admission gates passed in the PHP matrix. |
+| Dependency audits and production compilation | Recorded in the Phase 1 audit below | Candidate Composer, npm and maintained vendor audits passed. Production assets and Blade compiled. | Composer, npm and the maintained TinyMCE audit reported zero advisories. A clean Vite build, Blade precompilation and route caching passed. |
+
+The 13 catalog cases and four service cases now pass with their permission, rollback, stale-edit, cleanup and in-flight authorization assertions intact. The complete release job logs are available on GitHub. [Phase 2 application validation](https://github.com/afhamsyafii/gcwebsite/actions/runs/45578841586) · [Previous draft validation](https://github.com/afhamsyafii/gcwebsite/actions/runs/45576016665)
+
+On the same synthetic data, guest homepage SQL remained at **17 queries**, compared with 27 on the untouched redesign. 
+
+The poster was the LCP element in all Phase 2 samples. The 390 px median was higher than the previous draft in this small desktop-browser comparison. At 1440 px it was slightly lower. The media payload shrank and CLS matched the previous draft at both widths.
+
+| Local viewport | Baseline LCP / CLS | Previous draft LCP / CLS | Phase 2 LCP / CLS |
+| --- | ---: | ---: | ---: |
+| 390 px | 716 ms / 0.0000 | 532 ms / 0.0000 | 756 ms / 0.0000 |
+| 1440 px | 844 ms / 0.0003 | 592 ms / 0.0014 | 580 ms / 0.0014 |
+
+The table uses three fresh, unthrottled loopback Chromium contexts per revision and width from one measurement run with matched synthetic data. Third-party traffic was blocked, with a saved copy of baseline Swiper. These lab measurements do not determine field performance.
+
+### Browser and accessibility evidence
+
+- Chromium exercised the homepage at 320, 375, 390, 480, 768, 1024, 1280, 1440 and 1920 px. Tested the existing Services bento, active flagship selection, Trust & Security composition, independent three-logo Swipers, eligible Insights, CMS fallbacks, hero video and image modes, keyboard navigation, reduced motion and 32 public route/viewport combinations.
+- The Website workflow passed all six groups, including invalid-icon error recovery, historical default rendering, stable service URLs, rich text, icon normalization and contact deletion. All ten existing browser workflows completed their checks. [Service edit validation](evidence/phase-2/service-icon-validation.webp)
+- Axe-core 4.11.1 at 390 and 1440 px found two violation rules on the untouched baseline, the remaining CTA contrast rule on the previous draft, and zero violations on Phase 2. Computed contrast and the keyboard focus outline passed at both widths. Axe left some gradient and ARIA checks for manual review. The automated pass is limited to the rules and views exercised. [Axe results](evidence/phase-2/accessibility-results.json) · [Mobile focus](evidence/phase-2/cta-390.webp) · [Desktop focus](evidence/phase-2/cta-1440.webp)
+- The hero poster remains 257,798 bytes. The preferred WebM is 930,015 bytes, compared with the retained 1,886,481-byte MP4. A browser that plays WebM transfers one video source, approximately 51% fewer video bytes than the previous draft. A reduced-motion or image-mode visit requests only the poster. Chromium 151 and 156 played the preferred source and the MP4 after a simulated WebM failure. [Final media and public-route evidence](evidence/phase-2/homepage-results.json) · [Mobile homepage](evidence/phase-2/homepage-390.webp) · [Desktop homepage](evidence/phase-2/homepage-1440.webp) · [Hero playback](evidence/phase-2/homepage-video-1440.webp)
+
+### Phase 2 changed-file manifest
+
+| Area | Files |
+| --- | --- |
+| RBAC and Accomplishments | `app/Security/Rbac.php`, `app/Http/Controllers/Admin/AccomplishmentController.php`, `app/Services/Website/PublicImageUploads.php`, `resources/views/admin/accomplishments/create.blade.php`, `resources/views/admin/accomplishments/edit.blade.php`, `tests/Feature/Security/AccomplishmentsAccessTest.php` |
+| Catalog regression expectations | `tests/Feature/CustomPages/StabilizationTest.php`, `tests/Feature/Forms/ManagementTest.php`, `tests/Feature/Knowledge/KnowledgeManagementTest.php`, `tests/Feature/Seo/ManagementTest.php` |
+| Service icons and edit workflows | `app/Http/Controllers/Admin/ServiceController.php`, `app/Models/Service.php`, `app/Support/ServiceIcon.php`, `resources/views/admin/services/create.blade.php`, `resources/views/admin/services/edit.blade.php`, `resources/views/frontend/services/index.blade.php`, `resources/views/frontend/services/show.blade.php`, `tests/Feature/Integration/WebsiteStabilizationTest.php`, `tests/Integration/website-concurrency.php`, `tests/Browser/website-fixture.php`, `tests/Browser/website-integration.py` |
+| Homepage contrast and media | `resources/css/style.css`, `resources/js/homepage.js`, `resources/views/frontend/home.blade.php`, `config/homepage.php`, `public/videos/hero-background1.webm`, `tests/Browser/homepage-verification.py`, `tests/Feature/Homepage/HomepageRenderingTest.php` |
+| Evidence | This report and `docs/homepage/evidence/phase-2/` |
+
+### Remaining risks and limitations
+
+Validation covers synthetic content, the tested Chromium versions and the selected automated accessibility rules. Confirm the actual hosting stack's static media MIME types, range requests, CSP, storage links and current CMS content on staging. For upgrades from an installation that predates the Accomplishments definitions, use the reviewed RBAC installation path, then confirm the intended role grants. The installer leaves existing grants alone. Review retained legacy Accomplishments files with the site operator, particularly historical SVGs that may still be reachable at direct storage URLs. Live storage and access assignments were outside the validation environment.
+
+## Phase 1 — Previous candidate record
+
+The following sections preserve the earlier findings, measurements and screenshots for comparison with `9a0a4ab`. Findings marked open below describe that candidate.
+
 **Production recommendation: NO-GO.** The homepage remediation is ready for review. The supplied deployment baseline and candidate both fail existing RBAC catalog and service creation/update regression gates. Resolve those failures in their owning areas and verify the resulting release candidate before deploying.
 
 Review baseline and branch point: `b4a8a8487386ba0607d73b6d1782819dea14473b` on `main`. All execution against application data used fresh synthetic SQLite databases or existing synthetic test fixtures on loopback.
