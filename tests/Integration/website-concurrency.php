@@ -84,7 +84,7 @@ $runner->run(function () use ($runner, $argv) {
 
                 return app(RbacAdministration::class)->assign($root, $actor, ['roles' => [Role::findByName('Viewer')->id], 'cms_access' => true, 'is_active' => true]);
             }
-            $r = Request::create('/synthetic', 'POST', ['_version' => $version, 'service_title' => 'Updated synthetic service', 'service_desc' => 'Existing description', 'service_content' => '<p>Existing formatting</p>', 'product_name' => 'Synthetic product', 'product_type' => 'Cloud', 'product_group' => 'General', 'product_desc' => 'Existing facts', 'features' => [['feature_title' => 'Updated synthetic feature']]]);
+            $r = Request::create('/synthetic', 'POST', ['_version' => $version, 'service_title' => 'Updated synthetic service', 'service_icon' => 'bi bi-clock', 'service_desc' => 'Existing description', 'service_content' => '<p>Existing formatting</p>', 'product_name' => 'Synthetic product', 'product_type' => 'Cloud', 'product_group' => 'General', 'product_desc' => 'Existing facts', 'features' => [['feature_title' => 'Updated synthetic feature']]]);
             $r->setLaravelSession(app('session')->driver());
             $r->session()->put('auth_version', $epoch);
             app()->instance('request', $r);
@@ -156,7 +156,7 @@ $runner->run(function () use ($runner, $argv) {
     foreach (ConcurrencyScenarios::for('website') as $case) {
         $runner->begin($case);
         $staff->refresh();
-        $s = Service::create(['service_title' => 'Synthetic service', 'service_slug' => 'concurrent-'.Str::uuid(), 'service_desc' => 'Existing description', 'service_content' => '<p>Existing formatting</p>', 'file_path' => '', 'service_icon' => ''])->fresh();
+        $s = Service::create(['service_title' => 'Synthetic service', 'service_slug' => 'concurrent-'.Str::uuid(), 'service_desc' => 'Existing description', 'service_content' => '<p>Existing formatting</p>', 'file_path' => '', 'service_icon' => 'bi bi-briefcase'])->fresh();
         $key = hash('sha256', $case.':'.$s->id);
         $r = null;
         $n = null;

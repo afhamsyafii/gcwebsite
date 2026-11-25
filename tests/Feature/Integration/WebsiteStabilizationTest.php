@@ -16,6 +16,7 @@ use App\Services\Website\ContactSubmissions;
 use App\Services\Website\NotificationAdministration;
 use App\Support\ContactLinks;
 use App\Support\PublicImages;
+use App\Support\ServiceIcon;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Database\QueryException;
@@ -37,7 +38,7 @@ function wiRoot(): User
 }
 function wiService(array $d = []): Service
 {
-    return Service::create($d + ['service_title' => 'Synthetic Integration Service', 'service_slug' => 'synthetic-service', 'service_desc' => 'Existing business description', 'service_content' => '<h2>Existing formatting</h2><p>Existing content</p>', 'file_path' => '', 'service_icon' => ''])->fresh();
+    return Service::create($d + ['service_title' => 'Synthetic Integration Service', 'service_slug' => 'synthetic-service', 'service_desc' => 'Existing business description', 'service_content' => '<h2>Existing formatting</h2><p>Existing content</p>', 'file_path' => '', 'service_icon' => ServiceIcon::DEFAULT])->fresh();
 }
 function wiFields(array $d = []): array
 {
@@ -266,6 +267,7 @@ it('creates services without optional images preserves slugs and uses the real d
     $this->actingAs($u)->post('/admin/services', ['service_title' => 'Test Service', 'service_desc' => 'Existing facts', 'service_content' => '<h2>Formatting</h2>'])->assertRedirect('/admin/services');
     $j = Service::sole();
     expect($j->file_path)->toBe('');
+    expect($j->getRawOriginal('service_icon'))->toBe(ServiceIcon::DEFAULT);
     $slug = $j->service_slug;
     $this->get('/admin/services/'.$j->id.'/edit')->assertOk()->assertSee('name="_version"', false);
     $data = ['_version' => Administration::version($j), 'service_title' => 'Renamed Service', 'service_desc' => $j->service_desc, 'service_content' => $j->service_content];
@@ -274,6 +276,62 @@ it('creates services without optional images preserves slugs and uses the real d
     $this->put('/admin/services/'.$j->id, $data)->assertStatus(409);
     $this->delete('/admin/services/'.$j->id, ['_version' => Administration::version($j->fresh())])->assertRedirect('/admin/services');
 });
+
+it('accepts installed Bootstrap glyphs and normalizes single and prefixed classes', function () {
+    $this->actingAs(wiRoot());
+    foreach ([' BI  BI-CLOCK ' => 'bi bi-clock', 'bi-wrench-adjustable-circle' => 'bi bi-wrench-adjustable-circle', '' => ServiceIcon::DEFAULT] as $input => $expected) {
+        $this->post('/admin/services', [
+            'service_title' => 'Icon fixture',
+            'service_desc' => 'A service description.',
+            'service_content' => '<p>A service page.</p>',
+            'service_icon' => $input,
+        ])->assertSessionHasNoErrors()->assertRedirect('/admin/services');
+        expect(Service::latest('id')->firstOrFail()->getRawOriginal('service_icon'))->toBe($expected);
+    }
+});
+
+it('rejects unsupported icon input and retains the submitted form fields', function () {
+    $service = wiService(['service_icon' => 'bi bi-code']);
+    $edit = '/admin/services/'.$service->id.'/edit';
+    $path = '/admin/services/'.$service->id;
+    $data = ['_version' => Administration::version($service), 'service_title' => 'Unsaved title', 'service_desc' => 'Unsaved description', 'service_content' => '<p>Unsaved content</p>'];
+    $this->actingAs(wiRoot());
+    foreach (['bi bi-nonexistent-glyph', 'bi bi-clock fw-bold', 'service_icons/old.png', ['bi-clock'], str_repeat('x', 256)] as $invalid) {
+        $this->from($edit)->put($path, $data + ['service_icon' => $invalid])->assertRedirect($edit)->assertSessionHasErrors('service_icon');
+    }
+    $this->from($edit)->put($path, $data + ['service_icon' => 'bi bi-unavailable'])
+        ->assertRedirect($edit)->assertSessionHasErrors('service_icon');
+    $this->get($edit)->assertOk()->assertSee('value="Unsaved title"', false)
+        ->assertSee('value="Unsaved description"', false)->assertSee('value="bi bi-unavailable"', false)
+        ->assertSee('&lt;p&gt;Unsaved content&lt;/p&gt;', false);
+    $create = '/admin/services/create';
+    $this->from($create)->post('/admin/services', $data + ['service_icon' => 'bi bi-unavailable'])
+        ->assertRedirect($create)->assertSessionHasErrors('service_icon');
+    $this->get($create)->assertOk()->assertSee('value="Unsaved title"', false)
+        ->assertSee('value="Unsaved description"', false)->assertSee('value="bi bi-unavailable"', false)
+        ->assertSee('&lt;p&gt;Unsaved content&lt;/p&gt;', false);
+    expect($service->fresh()->getRawOriginal('service_icon'))->toBe('bi bi-code');
+    $this->assertDatabaseCount('services', 1);
+});
+
+it('renders safe defaults for historical icons and handles omitted or blank icons on edit', function () {
+    $this->actingAs(wiRoot());
+    foreach (['', 'service_icons/legacy.png', 'legacy badge text'] as $index => $legacy) {
+        $service = wiService(['service_slug' => 'legacy-'.$index, 'service_icon' => $legacy]);
+        $path = '/admin/services/'.$service->id;
+        $this->get($path.'/edit')->assertOk()->assertSee('value="'.ServiceIcon::DEFAULT.'"', false);
+        $data = ['service_title' => $service->service_title, 'service_desc' => $service->service_desc, 'service_content' => $service->service_content];
+        $this->put($path, $data + ['_version' => Administration::version($service)])->assertRedirect('/admin/services');
+        expect($service->refresh()->getRawOriginal('service_icon'))->toBe(ServiceIcon::DEFAULT);
+        $this->put($path, $data + ['_version' => Administration::version($service), 'service_icon' => 'bi-clock'])->assertRedirect('/admin/services');
+        $this->put($path, $data + ['_version' => Administration::version($service->refresh())])->assertRedirect('/admin/services');
+        expect($service->refresh()->getRawOriginal('service_icon'))->toBe('bi bi-clock');
+        $this->put($path, $data + ['_version' => Administration::version($service), 'service_icon' => ''])->assertRedirect('/admin/services');
+        expect($service->refresh()->getRawOriginal('service_icon'))->toBe(ServiceIcon::DEFAULT);
+    }
+    $this->get('/services')->assertOk()->assertSee('class="'.ServiceIcon::DEFAULT.'"', false)->assertDontSee('service_icons/legacy.png');
+});
+
 it('retains old service and product images on failed writes or rolled back replacements', function () {
     $u = wiRoot();
     $j = wiService(['file_path' => 'service_images/old.png']);
@@ -282,7 +340,7 @@ it('retains old service and product images on failed writes or rolled back repla
     $mock = Mockery::mock($real)->makePartial();
     $mock->shouldReceive('putFileAs')->andReturn(false);
     Storage::shouldReceive('disk')->with('public')->andReturn($mock);
-    $this->actingAs($u)->put('/admin/services/'.$j->id, ['_version' => Administration::version($j), 'service_title' => $j->service_title, 'service_desc' => $j->service_desc, 'service_content' => $j->service_content, 'file_path' => UploadedFile::fake()->createWithContent('new.png', file_get_contents(public_path('img/ctabg.png')))])->assertStatus(503);
+    $this->actingAs($u)->put('/admin/services/'.$j->id, ['_version' => Administration::version($j), 'service_title' => $j->service_title, 'service_desc' => $j->service_desc, 'service_content' => $j->service_content, 'service_icon' => 'bi bi-clock', 'file_path' => UploadedFile::fake()->createWithContent('new.png', file_get_contents(public_path('img/ctabg.png')))])->assertStatus(503);
     expect($j->fresh()->file_path)->toBe('service_images/old.png');
     expect($real->get($j->file_path))->toBe('old-image');
     $p = wiProduct();
@@ -360,7 +418,7 @@ it('revokes an in-progress service replacement before adoption and removes only 
         return $p;
     });
     Storage::shouldReceive('disk')->with('public')->andReturn($mock);
-    $this->actingAs($u)->put('/admin/services/'.$j->id, ['_version' => Administration::version($j), 'service_title' => 'Changed', 'service_desc' => $j->service_desc, 'service_content' => $j->service_content, 'file_path' => UploadedFile::fake()->createWithContent('new.png', file_get_contents(public_path('img/ctabg.png')))])->assertRedirect('/login');
+    $this->actingAs($u)->put('/admin/services/'.$j->id, ['_version' => Administration::version($j), 'service_title' => 'Changed', 'service_desc' => $j->service_desc, 'service_content' => $j->service_content, 'service_icon' => 'bi bi-clock', 'file_path' => UploadedFile::fake()->createWithContent('new.png', file_get_contents(public_path('img/ctabg.png')))])->assertRedirect('/login');
     expect($j->fresh()->file_path)->toBe('service_images/original.png');
     expect($real->get($j->file_path))->toBe('original');
     expect($real->allFiles('service_images'))->toBe(['service_images/original.png']);
@@ -370,18 +428,20 @@ it('verifies successful image adoption and restores service data after later aud
     $j = wiService(['file_path' => 'service_images/original.png']);
     $disk = Storage::disk('public');
     $disk->put($j->file_path, 'original');
-    $data = ['service_title' => $j->service_title, 'service_desc' => $j->service_desc, 'service_content' => $j->service_content];
+    $data = ['service_title' => $j->service_title, 'service_desc' => $j->service_desc, 'service_content' => $j->service_content, 'service_icon' => 'bi bi-clock'];
     $image = fn () => UploadedFile::fake()->createWithContent('new.png', file_get_contents(public_path('img/ctabg.png')));
     $this->actingAs($u)->put('/admin/services/'.$j->id, $data + ['_version' => Administration::version($j), 'file_path' => $image()])->assertRedirect();
     $current = $j->fresh();
+    expect($current->getRawOriginal('service_icon'))->toBe('bi bi-clock');
     expect($current->file_path)->not->toBe($j->file_path);
     expect($disk->get($j->file_path))->toBe('original');
     expect(hash('sha256', $disk->get($current->file_path)))->toBe(hash_file('sha256', public_path('img/ctabg.png')));
     $before = $disk->allFiles('service_images');
     DB::statement("CREATE TRIGGER fail_service_audit BEFORE INSERT ON security_audit_logs BEGIN SELECT RAISE(ABORT, 'synthetic audit failure'); END");
     try {
-        $this->put('/admin/services/'.$j->id, $data + ['_version' => Administration::version($current), 'file_path' => $image()])->assertStatus(503);
+        $this->put('/admin/services/'.$j->id, ['service_icon' => 'bi bi-code', '_version' => Administration::version($current), 'file_path' => $image()] + $data)->assertStatus(503);
         expect($j->fresh()->file_path)->toBe($current->file_path);
+        expect($j->fresh()->getRawOriginal('service_icon'))->toBe('bi bi-clock');
         expect($disk->allFiles('service_images'))->toBe($before);
     } finally {
         DB::statement('DROP TRIGGER fail_service_audit');
