@@ -33,22 +33,24 @@
     <link href="{{ asset('vendor/quill/quill.bubble.css') }}" rel="stylesheet">
     <link href="{{ asset('vendor/remixicon/remixicon.css') }}" rel="stylesheet">
     <link href="{{ asset('vendor/simple-datatables/style.css') }}" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css">
 
     <script src="https://unpkg.com/lenis@1.3.27/dist/lenis.min.js"></script>
 
     <!-- Template Main CSS File -->
-    <link href="{{ asset('css/style.css') }}" rel="stylesheet">
-    @vite(['resources/css/style.css', 'resources/js/main1.js'])
+    @vite(['resources/js/main1.js', 'resources/css/style.css'])
 
 </head>
 <body>
 
 @php
-    // Get the visible header menu
-    $headerMenu = \App\Models\Menu::where('location_name', 'header')
-                    ->where('visibility', 1)
-                    ->first();
+    $menus = \App\Models\Menu::whereIn('location_name', ['header', 'footer', 'sidebar'])
+        ->where('visibility', true)->orderBy('id')->get()->unique('location_name')->keyBy('location_name');
+    $menus->load(['items' => fn ($items) => $items->whereNull('parent_id')->where('visibility', true)
+        ->orderBy('sort_order')->orderBy('id')
+        ->with(['children' => fn ($children) => $children->where('visibility', true)->orderBy('sort_order')->orderBy('id')])]);
+    $headerMenu = $menus->get('header');
+    $footerMenu = $menus->get('footer');
+    $secondaryMenu = $menus->get('sidebar');
 @endphp
 <div class="header01" id="header01">
   <div class="utility">
@@ -66,9 +68,9 @@
         <nav id="navmenu" class="navmenu d-none d-xl-block">
             <ul>
                 @if($headerMenu)
-                  @foreach($headerMenu->items()->whereNull('parent_id')->where('visibility', 1)->orderBy('sort_order')->get() as $menuItem)
+                  @foreach($headerMenu->items as $menuItem)
                       @php
-                          $visibleChildren = $menuItem->children()->where('visibility', 1)->orderBy('sort_order')->get();
+                          $visibleChildren = $menuItem->children;
                       @endphp
 
                       @if($visibleChildren->count())
@@ -123,20 +125,13 @@
 
 
 
-@php
-    // Get the footer menu
-    $footerMenu = \App\Models\Menu::where('location_name', 'footer')
-                    ->where('visibility', 1)
-                    ->first();
-@endphp
-
 <footer id="footer" class="footer dark-background"> 
   <div class="footer-top"> 
     <div class="container"> 
       <div class="row gy-4"> 
         <div class="col-lg-4 col-md-6 footer-about"> 
           <a href="/" class="logo d-flex align-items-center">
-            <img src="{{ \App\Support\PublicImages::url($company->logo_path) }}" alt="">
+            <img src="{{ \App\Support\PublicImages::url($company->logo_path) }}" alt="{{ $company->brand_name }}">
           </a> 
           <div class="footer-contact pt-3"> 
             <p>{{ $company->address }}</p> 
@@ -146,9 +141,9 @@
         </div> 
 
         @if($footerMenu)
-            @foreach($footerMenu->items()->whereNull('parent_id')->where('visibility', 1)->orderBy('sort_order')->get() as $menuItem)
+            @foreach($footerMenu->items as $menuItem)
                 @php
-                    $visibleChildren = $menuItem->children()->where('visibility', 1)->orderBy('sort_order')->get();
+                    $visibleChildren = $menuItem->children;
                 @endphp
 
                 @if($visibleChildren->count())
@@ -176,13 +171,13 @@
   <div class="copyright text-center"> 
     <div class="container d-flex flex-column flex-lg-row justify-content-center justify-content-lg-between align-items-center"> 
       <div class="d-flex flex-column align-items-center align-items-lg-start"> 
-        <div> © Copyright <strong><span>Gold-Cheers Holding (M) Sdn. Bhd. (167649-P)</span></strong>. <script>document.write(new Date().getFullYear())</script>. All Rights Reserved </div> 
+        <div> © Copyright <strong><span>Gold-Cheers Holding (M) Sdn. Bhd. (167649-P)</span></strong>. {{ now()->year }}. All Rights Reserved </div>
       </div> 
       <div class="social-links order-first order-lg-last mb-3 mb-lg-0"> 
-        <a href="{{ $company->tiktok ?: '#' }}" target="_blank" rel="noopener noreferrer"><i class="bi bi-tiktok"></i></a>
-        <a href="{{ $company->facebook ?: '#' }}" target="_blank" rel="noopener noreferrer"><i class="bi bi-facebook"></i></a>
-        <a href="{{ $company->instagram ?: '#' }}" target="_blank" rel="noopener noreferrer"><i class="bi bi-instagram"></i></a>
-        <a href="{{ $company->youtube ?: '#' }}" target="_blank" rel="noopener noreferrer"><i class="bi bi-youtube"></i></a>
+        <a href="{{ $company->tiktok ?: '#' }}" target="_blank" rel="noopener noreferrer" aria-label="TikTok"><i class="bi bi-tiktok"></i></a>
+        <a href="{{ $company->facebook ?: '#' }}" target="_blank" rel="noopener noreferrer" aria-label="Facebook"><i class="bi bi-facebook"></i></a>
+        <a href="{{ $company->instagram ?: '#' }}" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><i class="bi bi-instagram"></i></a>
+        <a href="{{ $company->youtube ?: '#' }}" target="_blank" rel="noopener noreferrer" aria-label="YouTube"><i class="bi bi-youtube"></i></a>
       </div> 
     </div> 
   </div> 
@@ -192,18 +187,6 @@
 
 
     
-  @php
-      // Get the header menu
-      $headerMenu = \App\Models\Menu::where('location_name', 'header')
-                      ->where('visibility', 1)
-                      ->first();
-
-      // Optional: get a secondary menu (like sidebar) if needed
-      $secondaryMenu = \App\Models\Menu::where('location_name', 'sidebar')
-                      ->where('visibility', 1)
-                      ->first();
-  @endphp
-
   <!-- Side Menu -->
   <div id="sideMenu" class="side-menu" aria-label="Mobile navigation" aria-hidden="true" inert>
     <div class="side-menu-header">
@@ -214,9 +197,9 @@
     <!-- Primary Menu -->
     <ul class="side-menu-nav">
         @if($headerMenu)
-            @foreach($headerMenu->items()->whereNull('parent_id')->where('visibility', 1)->orderBy('sort_order')->get() as $menuItem)
+            @foreach($headerMenu->items as $menuItem)
                 @php
-                    $visibleChildren = $menuItem->children()->where('visibility', 1)->orderBy('sort_order')->get();
+                    $visibleChildren = $menuItem->children;
                 @endphp
 
                 @if($visibleChildren->count())
@@ -238,9 +221,9 @@
     <!-- Secondary Menu (optional) -->
     @if($secondaryMenu)
         <ul class="side-menu-2">
-            @foreach($secondaryMenu->items()->whereNull('parent_id')->where('visibility', 1)->orderBy('sort_order')->get() as $item)
+            @foreach($secondaryMenu->items as $item)
                 @php
-                    $visibleChildren = $item->children()->where('visibility', 1)->orderBy('sort_order')->get();
+                    $visibleChildren = $item->children;
                 @endphp
 
                 @if($visibleChildren->count())
@@ -268,7 +251,7 @@
                 <a class="a-log" href="{{ route('login') }}" target="_blank">Login</a>
             @endauth
         @endif
-        <a href="#about" class="btn-getstarted">Let's Talk</a>
+        <a href="/contact-us/#contact" class="btn-getstarted">Let's Talk</a>
         <div class="copyright">
             &copy; Copyright <strong><span>GCHSB</span></strong>. All Rights Reserved
         </div>
@@ -278,123 +261,10 @@
 <!-- Overlay -->
 <div id="sideMenuOverlay"></div>
 
-  <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/glightbox/dist/js/glightbox.min.js"></script>
   <script src="{{ asset('vendor/aos/aos.js') }}"></script>
 
   <script>
-    if (typeof GLightbox === 'function') GLightbox({
-      selector: '.glightbox'
-    });
-    
-    if (typeof Swiper === 'function') {
-    const trustedSwiper = new Swiper('.trusted-swiper', {
-        loop: true,
-        speed: 800,
-        slidesPerView: 2,
-        slidesPerGroup: 1,
-        spaceBetween: 25,
-        watchOverflow: true,
-
-        autoplay: {
-            delay: 2500,
-            disableOnInteraction: false,
-            pauseOnMouseEnter: true,
-        },
-
-        breakpoints: {
-            320: {
-                slidesPerView: 2,
-                slidesPerGroup: 1,
-                spaceBetween: 15,
-            },
-            768: {
-                slidesPerView: 2,
-                slidesPerGroup: 1,
-                spaceBetween: 25,
-            },
-        },
-    });
-
-    const awardSwiper = new Swiper('.award-swiper', {
-    loop: true,
-    speed: 800,
-    slidesPerView: 1,
-    slidesPerGroup: 1,
-    spaceBetween: 0,
-    watchOverflow: true,
-
-    autoplay: {
-        delay: 3000,
-        disableOnInteraction: false,
-        pauseOnMouseEnter: true,
-    },
-});
-
-document.querySelectorAll('.ts-partner-group').forEach(group => {
-
-    const swiperElement = group.querySelector('.ts-partner-swiper');
-
-    if (!swiperElement || swiperElement.swiper) return;
-
-    const slidesCount = swiperElement.querySelectorAll(
-        '.swiper-slide'
-    ).length;
-
-    const reducedMotion = window.matchMedia(
-        '(prefers-reduced-motion: reduce)'
-    ).matches;
-
-    new Swiper(swiperElement, {
-
-        slidesPerView: 3,
-        slidesPerGroup: 1,
-
-        spaceBetween: 20,
-        speed: reducedMotion ? 0 : 800,
-
-        loop: slidesCount > 3,
-        rewind: slidesCount <= 3,
-        watchOverflow: true,
-        grabCursor: true,
-
-        autoplay: reducedMotion || slidesCount <= 3 ? false : {
-            delay: 3000,
-            disableOnInteraction: false,
-            pauseOnMouseEnter: true,
-        },
-
-        navigation: {
-            nextEl: group.querySelector('.ts-swiper-next'),
-            prevEl: group.querySelector('.ts-swiper-prev'),
-        },
-
-        breakpoints: {
-
-            0: {
-                slidesPerView: 3,
-                spaceBetween: 10,
-            },
-
-            768: {
-                slidesPerView: 3,
-                spaceBetween: 15,
-            },
-
-            1200: {
-                slidesPerView: 3,
-                spaceBetween: 25,
-            },
-
-        },
-
-    });
-
-});
-  
-
-  }
-
   // Toggle side menu open/close
   const openBtn = document.getElementById('openSideMenu');
   const closeBtn = document.getElementById('closeSideMenu');

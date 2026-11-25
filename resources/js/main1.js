@@ -1,7 +1,19 @@
+import Swiper from 'swiper/bundle';
+import 'swiper/css/bundle';
+import './homepage';
 
-if (window.Lenis && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    new window.Lenis({ autoRaf: true });
+const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+let smoothScroll;
+function updateScrollPreference() {
+    if (motion.matches) {
+        smoothScroll?.destroy();
+        smoothScroll = undefined;
+    } else if (window.Lenis && !smoothScroll) {
+        smoothScroll = new window.Lenis({ autoRaf: true });
+    }
 }
+updateScrollPreference();
+motion.addEventListener('change', updateScrollPreference);
 
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -67,7 +79,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       window.scrollTo({
         top: document.querySelector(el).offsetTop - offset,
-        behavior: 'smooth'
+        behavior: motion.matches ? 'instant' : 'smooth'
       });
     }
   
@@ -95,11 +107,8 @@ document.addEventListener('DOMContentLoaded', () => {
      * Scroll with ofset on page load with hash links in the url
      */
     window.addEventListener('load', () => {
-      if (window.location.hash) {
-        if (document.querySelector(window.location.hash)) {
-          scrollto(window.location.hash);
-        }
-      }
+      const target = window.location.hash && document.getElementById(window.location.hash.slice(1));
+      if (target) scrollto('#' + CSS.escape(target.id));
     });
   
     /**
@@ -162,18 +171,18 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       window.addEventListener('load', togglescrollTop);
       document.addEventListener('scroll', togglescrollTop);
-      scrollTop.addEventListener('click', window.scrollTo({
+      scrollTop.addEventListener('click', () => window.scrollTo({
         top: 0,
-        behavior: 'smooth'
+        behavior: motion.matches ? 'instant' : 'smooth'
       }));
     }
   
     /**
      * Initiate glightbox
      */
-    const glightbox = GLightbox({
-      selector: '.glightbox'
-    });
+    if (window.GLightbox && document.querySelector('.glightbox')) {
+      window.GLightbox({ selector: '.glightbox' });
+    }
   
     /**
      * Porfolio isotope and filter
@@ -338,7 +347,8 @@ document.addEventListener('DOMContentLoaded', () => {
      * Animation on scroll function and init
      */
     function aos_init() {
-      AOS.init({
+      window.AOS?.init({
+        disable: () => motion.matches,
         duration: 1000,
         easing: 'ease-in-out',
         once: true,
@@ -349,98 +359,4 @@ document.addEventListener('DOMContentLoaded', () => {
       aos_init();
     });
   
-  });
-  
-  var swiper = new Swiper(".swiper-container", {
-    
-    effect: "coverflow",
-    grabCursor: true,
-    centeredSlides: true,
-    slidesPerView: "auto",
-    loop: true,
-    speed: 3600,
-    autoplay: {
-      delay: 0,
-      disableOnInteraction: false
-    },
-    onmouseover: {
-      autoplay: false
-    },
-    coverflowEffect: {
-      rotate: 20,
-      stretch: 0,
-      depth: 350,
-      modifier: 1,
-      slideShadows: true
-    },
-    
-    
-  });
-  
-  document.querySelector('.swiper-container').addEventListener('mouseenter', function () {
-    swiper.autoplay.stop();
-  });
-  
-  // Resume autoplay on mouse leave
-  document.querySelector('.swiper-container').addEventListener('mouseleave', function () {
-    swiper.autoplay.start();
-  });
-  
-  const dropArea = document.getElementById("drop-area");
-  const fileInput = document.getElementById("file-upload");
-  
-  // Prevent the default behavior for dragover and drop
-  dropArea.addEventListener("dragover", (e) => {
-    e.preventDefault();
-    dropArea.classList.add("drag-over");  // Add highlight effect when dragging over
-  });
-  
-  dropArea.addEventListener("dragleave", () => {
-    dropArea.classList.remove("drag-over");  // Remove highlight when dragging leaves
-  });
-  
-  dropArea.addEventListener("drop", (e) => {
-    e.preventDefault();
-    dropArea.classList.remove("drag-over");  // Remove highlight after drop
-  
-    const files = e.dataTransfer.files; // Get the dropped files
-    if (files.length > 0) {
-      fileInput.files = files; // Assign the files to the input
-    }
-  });
-  
-  // Optional: Trigger file input click when drag-and-drop area is clicked
-  dropArea.addEventListener("click", () => {
-    fileInput.click();
-  });
-  
-  document.getElementById('file_path').addEventListener('change', function (e) {
-    const file = e.target.files[0];
-    const maxWidth = 3000; // Maximum allowed width in pixels
-    const maxHeight = 3000; // Maximum allowed height in pixels
-  
-    // Create an image element to check dimensions
-    const img = new Image();
-    img.src = URL.createObjectURL(file);
-  
-    img.onload = function () {
-        const width = img.width;
-        const height = img.height;
-  
-        if (width > maxWidth || height > maxHeight) {
-            alert(`Image dimensions (${width}x${height}) exceed the maximum allowed size of ${maxWidth}x${maxHeight} pixels.`);
-            e.target.value = ''; // Clear the file input
-            document.getElementById('image-preview').style.display = 'none'; // Hide the preview
-        } else {
-            // Display the preview if the image is valid
-            const imagePreview = document.getElementById('image-preview');
-            imagePreview.src = img.src;
-            imagePreview.style.display = 'block';
-        }
-    };
-  
-    img.onerror = function () {
-        alert('Invalid image file. Please upload a valid image.');
-        e.target.value = ''; // Clear the file input
-    };
   });

@@ -798,3 +798,36 @@ jobs:
           name: staff-ui-evidence
           path: /tmp/gc-phase2b-ui-evidence
           retention-days: 14
+
+  homepage-browser:
+    name: Homepage browser verification
+    timeout-minutes: 10
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: gd, dom, mbstring, pdo_sqlite
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: composer install --prefer-dist --no-interaction --no-progress
+      - run: cp .env.example .env && php artisan key:generate
+      - run: npm ci && npm run build
+      - run: pip install playwright==1.62.0 && python -m playwright install --with-deps chromium
+      - run: bash tests/Browser/run-homepage.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: homepage-browser-evidence
+          path: /tmp/gc-homepage-evidence
+          if-no-files-found: ignore
+          retention-days: 14

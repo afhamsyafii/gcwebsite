@@ -37,8 +37,13 @@ final class PublicImages
 
     public static function url(?string $value, string $fallback = 'img/default-logo.png'): string
     {
+        return self::availableUrl($value) ?? asset($fallback);
+    }
+
+    public static function availableUrl(?string $value): ?string
+    {
         $path = self::path($value);
 
-        return $path ? asset('storage/'.implode('/', array_map('rawurlencode', explode('/', $path)))) : asset($fallback);
+        return $path ? asset('storage/'.implode('/', array_map('rawurlencode', explode('/', $path)))) : null;
     }
 }
