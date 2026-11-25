@@ -73,6 +73,13 @@ def assert_page_fits(page):
     assert overflow <= 1, (page.url, page.viewport_size, overflow)
 
 
+def has_visible_focus_outline(control):
+    return control.evaluate("""element => {
+        const style = getComputedStyle(element);
+        return element.matches(':focus-visible') && style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) >= 2;
+    }""")
+
+
 def show_home(page, site):
     response = page.goto(site + "/", wait_until="load")
     assert response and response.status == 200 and page.url == site + "/"
@@ -158,6 +165,14 @@ with sync_playwright() as playwright:
             assert reels.nth(0).bounding_box()["y"] == reels.nth(1).bounding_box()["y"]
         if width in (390, 1440):
             screenshot(page, f"homepage-{width}.png")
+            cta = page.get_by_role("link", name="Launch Your Project >", exact=True)
+            cta.focus()
+            page.keyboard.press("Shift+Tab")
+            page.keyboard.press("Tab")
+            expect(cta).to_be_focused()
+            assert has_visible_focus_outline(cta)
+            cta.press("Enter")
+            expect(page).to_have_url(site + "/contact-us")
     assert not video_requests, video_requests
     assert not errors and not failed_assets, (errors, failed_assets)
     print("PASS: nine widths, four homepage compositions, two three-logo groups, safe fallbacks and reduced-motion asset suppression.")
@@ -201,6 +216,11 @@ with sync_playwright() as playwright:
     pause = media.get_by_role("button", name="Pause background video")
     expect(pause).to_be_visible()
     media.screenshot(path=ARTIFACTS / "homepage-video-1440.png", animations="disabled")
+    pause.focus()
+    media.keyboard.press("Shift+Tab")
+    media.keyboard.press("Tab")
+    expect(pause).to_be_focused()
+    assert has_visible_focus_outline(pause)
     pause.press("Enter")
     expect(video).to_have_js_property("paused", True)
     media.get_by_role("button", name="Play background video").press("Enter")

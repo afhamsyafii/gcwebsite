@@ -5091,7 +5091,7 @@ h1,
   gap: 10px;
   padding: 8px 16px;
   background: #ffffff;
-  color: #005ac8bc; /* primary accent */
+  color: #005ac8;
   font-size: 0.9rem;
   font-weight: 700;
   border-radius: 20px;
@@ -5104,6 +5104,11 @@ h1,
 .cta-section .btn-cta-primary:hover {
   transform: translateY(-3px) scale(1.02);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+}
+
+.cta-section .btn-cta-primary:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
 }
 
 .cta-section .btn-cta-primary i {
