@@ -280,9 +280,11 @@ with sync_playwright() as playwright:
     frame_id = frame.content_frame.locator('body').evaluate('() => window.fixtureFrameId')
     public.evaluate('''id => {
         const data = {type: 'gc-document-height', id, height: 4000, viewportOnly: false};
-        window.dispatchEvent(new MessageEvent('message', {data, source: window, origin: 'null'}));
         const frame = document.querySelector('[data-custom-page-frame]');
-        window.dispatchEvent(new MessageEvent('message', {data, source: frame.contentWindow, origin: location.origin}));
+        // Test the handler independently of browser-specific WindowProxy conversion.
+        for (const [source, origin] of [[window, 'null'], [frame.contentWindow, location.origin]]) {
+            window.dispatchEvent(Object.assign(new Event('message'), {data, source, origin}));
+        }
     }''', frame_id)
     public.wait_for_timeout(200)  # Drain the resize debounce.
     assert frame_height(frame) == start
