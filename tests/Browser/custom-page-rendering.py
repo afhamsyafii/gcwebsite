@@ -232,8 +232,15 @@ with sync_playwright() as playwright:
     frame = frame_ready(public)
     public.wait_for_function("document.querySelector('iframe').clientHeight > 8200")
     public.set_viewport_size({'width': 375, 'height': 844})
-    child = public.frame(url=frame.get_attribute('src'))
-    child.wait_for_function('innerHeight > 10500 && document.documentElement.scrollHeight <= innerHeight + 1')
+    root = frame.content_frame.locator('html')
+    for _ in range(60):
+        scroll_height, viewport_height = root.evaluate('(element) => [element.scrollHeight, innerHeight]')
+        if viewport_height > 10500 and scroll_height <= viewport_height + 1:
+            break
+        # Poll via the locator, since Firefox and WebKit enforce CSP for wait_for_function.
+        public.wait_for_timeout(80)
+    else:
+        raise AssertionError((scroll_height, viewport_height))
     public.locator('#footer').scroll_into_view_if_needed()
     expect(public.locator('#footer')).to_be_in_viewport()
     expect(frame).not_to_have_attribute('data-viewport-fallback', '')
