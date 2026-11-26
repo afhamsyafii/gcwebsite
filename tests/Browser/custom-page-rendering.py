@@ -245,10 +245,10 @@ with sync_playwright() as playwright:
         public.goto(BASE + f'/pages/viewport-hero-{unit}')
         frame = frame_ready(public)
         expect(frame.content_frame.get_by_role('heading', name='Viewport hero')).to_be_visible()
-        public.wait_for_function("document.querySelector('iframe').clientHeight <= innerHeight")
+        expect(frame).to_have_attribute('data-viewport-fallback', '')
+        assert frame_height(frame) <= 844
         frame.content_frame.get_by_role('button', name='Following section').focus()
         expect(frame.content_frame.get_by_role('button', name='Following section')).to_be_in_viewport()
-        assert frame_height(frame) <= 844
     results.append('10,500px responsive document used outer scrolling. vh, dvh and percentage-dependent content remained accessible in the bounded fallback.')
 
     public.add_init_script('''if (window !== parent) addEventListener('message', event => {

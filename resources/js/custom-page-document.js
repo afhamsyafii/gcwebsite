@@ -19,7 +19,7 @@
         range.selectNodeContents(body);
         const content = range.getBoundingClientRect();
         const margin = parseFloat(getComputedStyle(body).marginBottom) || 0;
-        const root = document.scrollingElement;
+        const root = document.scrollingElement ?? document.documentElement;
         // scrollHeight is usually at least the viewport height, even for a short page.
         const overflow = root.scrollHeight > innerHeight ? root.scrollHeight : 0;
         const height = Math.ceil(Math.max(

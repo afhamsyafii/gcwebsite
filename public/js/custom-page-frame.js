@@ -19,7 +19,6 @@
     let stableTimer;
     let consecutive;
     let writes;
-    let fallback;
 
     function reset() {
         clearTimeout(timer);
@@ -28,14 +27,14 @@
         timer = undefined;
         consecutive = 0;
         writes = 0;
-        fallback = false;
+        frame.removeAttribute('data-viewport-fallback');
         frame.style.removeProperty('height');
         id = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('');
         frame.contentWindow?.postMessage({ type: 'gc-document-init', id }, '*');
     }
 
     function useFallback() {
-        fallback = true;
+        frame.setAttribute('data-viewport-fallback', '');
         frame.style.removeProperty('height');
     }
 
@@ -60,7 +59,7 @@
     }
 
     addEventListener('message', (event) => {
-        if (event.source !== frame.contentWindow || event.origin !== 'null' || fallback) return;
+        if (event.source !== frame.contentWindow || event.origin !== 'null' || frame.hasAttribute('data-viewport-fallback')) return;
         const message = event.data;
         if (!message || typeof message !== 'object' || Array.isArray(message)
             || Object.keys(message).length !== 4 || message.type !== 'gc-document-height' || message.id !== id
@@ -80,7 +79,7 @@
         if (viewportWidth === window.innerWidth && viewportHeight === window.innerHeight) return;
         viewportWidth = window.innerWidth;
         viewportHeight = window.innerHeight;
-        if (fallback) reset();
+        if (frame.hasAttribute('data-viewport-fallback')) reset();
     });
     reset();
 })();
