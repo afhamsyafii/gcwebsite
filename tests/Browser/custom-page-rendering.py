@@ -232,10 +232,11 @@ with sync_playwright() as playwright:
     frame = frame_ready(public)
     public.wait_for_function("document.querySelector('iframe').clientHeight > 8200")
     public.set_viewport_size({'width': 375, 'height': 844})
-    public.wait_for_function("document.querySelector('iframe').clientHeight > 10500")
-    assert frame.content_frame.locator('html').evaluate('(root) => root.scrollHeight <= innerHeight + 1')
+    child = public.frame(url=frame.get_attribute('src'))
+    child.wait_for_function('innerHeight > 10500 && document.documentElement.scrollHeight <= innerHeight + 1')
     public.locator('#footer').scroll_into_view_if_needed()
     expect(public.locator('#footer')).to_be_in_viewport()
+    expect(frame).not_to_have_attribute('data-viewport-fallback', '')
 
     for unit in ['vh', 'dvh', 'percent']:
         size = '100%' if unit == 'percent' else '100' + unit

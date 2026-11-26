@@ -5,6 +5,7 @@
     let id;
     let scheduled = false;
     let lastHeight;
+    let lastOverflow = 0;
     let viewportHeight;
     let viewportWidth;
     let contentChanged = true;
@@ -20,10 +21,14 @@
         const content = range.getBoundingClientRect();
         const margin = parseFloat(getComputedStyle(body).marginBottom) || 0;
         const root = document.scrollingElement ?? document.documentElement;
-        // scrollHeight is usually at least the viewport height, even for a short page.
-        const overflow = root.scrollHeight > innerHeight ? root.scrollHeight : 0;
+        // scrollHeight has a viewport floor. Keep an observed overflow height
+        // after the frame reaches it, since body and range omit collapsed margins.
+        if (contentChanged || viewportWidth !== innerWidth) lastOverflow = 0;
+        const scrollHeight = root.scrollHeight;
+        if (scrollHeight > innerHeight) lastOverflow = scrollHeight;
         const height = Math.ceil(Math.max(
-            1, overflow, body.getBoundingClientRect().bottom + scrollY + margin,
+            1, scrollHeight > innerHeight || lastOverflow === innerHeight ? scrollHeight : 0,
+            body.getBoundingClientRect().bottom + scrollY + margin,
             content.height ? content.bottom + scrollY : 0,
         ));
 
@@ -72,5 +77,5 @@
     addEventListener('DOMContentLoaded', observe, { once: true });
     addEventListener('resize', schedule);
     addEventListener('load', changed, true);
-    addEventListener('transitionend', schedule, true);
+    addEventListener('transitionend', changed, true);
 })();
