@@ -602,8 +602,12 @@ it('guards and revokes version-bound preview assets for both upload modes', func
         ->assertHeader('Referrer-Policy', 'no-referrer')->assertHeader('X-Robots-Tag', 'noindex, nofollow');
     $policy = $response->headers->get('Content-Security-Policy');
     $prefix = substr($asset, 0, strrpos($asset, '/') + 1);
-    expect($policy)->toContain("sandbox allow-scripts;", "script-src {$prefix} 'unsafe-inline';", "connect-src 'none';", "form-action 'none';")
-        ->not->toContain('allow-same-origin');
+    $scope = basename(dirname(rtrim($prefix, '/')));
+    $tree = url('/page-preview-assets/'.$draft->id.'/'.$scope).'/';
+    expect($policy)->toContain("sandbox allow-scripts;", "script-src {$tree} 'unsafe-inline';", "connect-src 'none';", "form-action 'none';")
+        ->not->toContain('allow-same-origin', $prefix);
+    $wrongScope = str_repeat($scope === str_repeat('a', 32) ? 'b' : 'a', 32);
+    $this->get(str_replace('/'.$scope.'/', '/'.$wrongScope.'/', $asset))->assertNotFound();
     if ($type === 'static') {
         $this->get($prefix.'nested/site.css')->assertOk()->assertHeader('Content-Type', 'text/css; charset=UTF-8');
     }

@@ -43,8 +43,8 @@ Route::get('/pages/{groupSlug}/{pageSlug}', [Frontend\PageController::class, 'sh
 Route::get('/pages/{pageSlug}', [Frontend\PageController::class, 'showSingle'])->name('custom.page.single');
 
 $assetMiddleware = [StartSession::class, ShareErrorsFromSession::class, ValidateCsrfToken::class, VerifyAuthVersion::class];
-Route::get('/page-preview-assets/{pageId}/{grant}/{assetPath}', [Frontend\PageController::class, 'previewAsset'])
-    ->whereNumber('pageId')->where('grant', '[A-Za-z0-9_-]{100,700}')->where('assetPath', '.+')
+Route::get('/page-preview-assets/{pageId}/{scope}/{grant}/{assetPath}', [Frontend\PageController::class, 'previewAsset'])
+    ->whereNumber('pageId')->where('scope', '[a-f0-9]{32}')->where('grant', '[A-Za-z0-9_-]{100,700}')->where('assetPath', '.+')
     ->withoutMiddleware($assetMiddleware)->name('custom.pages.preview-asset');
 Route::get('/page-assets/{pageId}/v/{version}/{assetPath}', [Frontend\PageController::class, 'versionAsset'])->whereNumber('pageId')->where('assetPath', '.+')->withoutMiddleware($assetMiddleware)->name('custom.page.asset');
 Route::get('/page-assets/{pageId}/{assetPath}', [Frontend\PageController::class, 'standaloneAsset'])->whereNumber('pageId')->where('assetPath', '.+')->withoutMiddleware($assetMiddleware);

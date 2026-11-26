@@ -13,7 +13,7 @@ BASE = os.environ.get('STAFF_UI_BASE_URL', 'http://127.0.0.1:8778')
 OUT = Path(os.environ.get('STAFF_UI_ARTIFACTS', '/tmp/gc-phase2b-ui-evidence'))
 FIXTURES = Path(__file__).parent / 'fixtures/custom-pages'
 WIDTHS = [320, 375, 390, 480, 768, 1024, 1280, 1440, 1920]
-RICH = '''<h2 style="font: 700 34px/1.2 Georgia; color:#214b38; text-align:center">A guide to the coast</h2>
+RICH = '''<h2 style="font-family:Georgia,serif;font-size:34px;font-weight:700;line-height:1.2; color:#214b38; text-align:center">A guide to the coast</h2>
 <p style="font-size:20px;line-height:1.6">Explore the <strong>mangroves</strong>, <em>tidal pools</em> and
 <span style="background-color:#fff2b3">protected shore</span> with a local guide.</p>
 <figure class="image align-center"><img src="/img/default-logo.png" alt="Gold-Cheers logo" width="180"><figcaption>Illustration from the public image library</figcaption></figure>
@@ -22,7 +22,6 @@ RICH = '''<h2 style="font: 700 34px/1.2 Georgia; color:#214b38; text-align:cente
 <table style="width:100%"><caption>Suggested times</caption><tbody>
 <tr><th scope="col">Route</th><th scope="col">Duration</th></tr><tr><td>Wetlands</td><td>90 minutes</td></tr>
 <tr><td colspan="2">Times vary with the weather.</td></tr></tbody></table>'''
-RICH = RICH.replace('font: 700 34px/1.2 Georgia', 'font-family:Georgia,serif;font-size:34px;font-weight:700;line-height:1.2')
 spec = importlib.util.spec_from_file_location('custom_page_package', FIXTURES / 'package.py')
 package = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(package)
@@ -270,7 +269,13 @@ with sync_playwright() as playwright:
             {type:'gc-document-height', id, height:4000, viewportOnly:false, url:'/irrelevant'}
         ]) parent.postMessage(message, location.origin);
     }''')
-    public.evaluate("window.postMessage({type:'gc-document-height', id:'invalid', height:4000, viewportOnly:false}, location.origin)")
+    frame_id = frame.content_frame.locator('body').evaluate('() => window.fixtureFrameId')
+    public.evaluate('''id => {
+        const data = {type: 'gc-document-height', id, height: 4000, viewportOnly: false};
+        window.dispatchEvent(new MessageEvent('message', {data, source: window, origin: 'null'}));
+        const frame = document.querySelector('[data-custom-page-frame]');
+        window.dispatchEvent(new MessageEvent('message', {data, source: frame.contentWindow, origin: location.origin}));
+    }''', frame_id)
     public.wait_for_timeout(200)  # Drain the resize debounce.
     assert frame_height(frame) == start
     assert not errors and not local_asset_errors, (errors, local_asset_errors)

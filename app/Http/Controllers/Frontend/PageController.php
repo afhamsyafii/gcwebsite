@@ -76,9 +76,9 @@ class PageController extends Controller
         return view('frontend.custom-pages.show', compact('page', 'preview'));
     }
 
-    public function previewAsset(int $pageId, string $grant, string $assetPath, CustomPagePreview $preview)
+    public function previewAsset(int $pageId, string $scope, string $grant, string $assetPath, CustomPagePreview $preview)
     {
-        return $this->serveAsset($preview->resolve($pageId, $grant), $assetPath, "/page-preview-assets/{$pageId}/{$grant}");
+        return $this->serveAsset($preview->resolve($pageId, $scope, $grant), $assetPath, "/page-preview-assets/{$pageId}/{$scope}");
     }
 
     public function asset(string $groupSlug, string $pageSlug, string $assetPath)
