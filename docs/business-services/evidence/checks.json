@@ -1,0 +1,147 @@
+{
+  "chromium": [
+    "Catalogue and detail passed semantic and layout checks at [320, 375, 390, 480, 768, 1024, 1280, 1440, 1920].",
+    "Keyboard discovery, native FAQ disclosure and quote navigation worked with JavaScript disabled.",
+    "Quotation validation, retained values, recoverable 503, retry and same-token deduplication passed.",
+    "Admin created, ordered, linked, reopened and removed structured content using keyboard controls.",
+    "One-service and empty catalogues rendered safely. No page JavaScript or local asset failures."
+  ],
+  "firefox": [
+    "Catalogue and detail passed semantic and layout checks at [320, 375, 390, 480, 768, 1024, 1280, 1440, 1920].",
+    "Keyboard discovery, native FAQ disclosure and quote navigation worked with JavaScript disabled.",
+    "Quotation validation, retained values, recoverable 503, retry and same-token deduplication passed.",
+    "Admin created, ordered, linked, reopened and removed structured content using keyboard controls.",
+    "One-service and empty catalogues rendered safely. No page JavaScript or local asset failures."
+  ],
+  "webkit": [
+    "Catalogue and detail passed semantic and layout checks at [320, 375, 390, 480, 768, 1024, 1280, 1440, 1920].",
+    "Keyboard discovery, native FAQ disclosure and quote navigation worked with JavaScript disabled.",
+    "Quotation validation, retained values, recoverable 503, retry and same-token deduplication passed.",
+    "Admin created, ordered, linked, reopened and removed structured content using keyboard controls.",
+    "One-service and empty catalogues rendered safely. No page JavaScript or local asset failures."
+  ],
+  "axe": [
+    {
+      "surface": "Catalogue",
+      "width": 390,
+      "passes": 14,
+      "violations": []
+    },
+    {
+      "surface": "Detail",
+      "width": 390,
+      "passes": 25,
+      "violations": []
+    },
+    {
+      "surface": "Admin",
+      "width": 390,
+      "passes": 24,
+      "violations": []
+    },
+    {
+      "surface": "Catalogue",
+      "width": 1440,
+      "passes": 14,
+      "violations": []
+    },
+    {
+      "surface": "Detail",
+      "width": 1440,
+      "passes": 25,
+      "violations": []
+    },
+    {
+      "surface": "Admin",
+      "width": 1440,
+      "passes": 24,
+      "violations": []
+    }
+  ],
+  "lab": {
+    "before": [
+      {
+        "page": "catalogue",
+        "width": 390,
+        "lcp": 708,
+        "cls": 2.3150522317188985e-05,
+        "bytes": 6696175,
+        "css": 776349,
+        "js": 179134,
+        "images": 4435598
+      },
+      {
+        "page": "catalogue",
+        "width": 1440,
+        "lcp": 728,
+        "cls": 0,
+        "bytes": 6696175,
+        "css": 776349,
+        "js": 179134,
+        "images": 4435598
+      },
+      {
+        "page": "detail",
+        "width": 390,
+        "lcp": 436,
+        "cls": 2.3150522317188985e-05,
+        "bytes": 11581166,
+        "css": 776349,
+        "js": 179821,
+        "images": 1889414
+      },
+      {
+        "page": "detail",
+        "width": 1440,
+        "lcp": 668,
+        "cls": 1.491769547325103e-06,
+        "bytes": 11581166,
+        "css": 776349,
+        "js": 179821,
+        "images": 1889414
+      }
+    ],
+    "after": [
+      {
+        "page": "catalogue",
+        "width": 390,
+        "lcp": 444,
+        "cls": 4.2442624248179805e-05,
+        "bytes": 2699844,
+        "css": 787423,
+        "js": 179134,
+        "images": 1532403
+      },
+      {
+        "page": "catalogue",
+        "width": 1440,
+        "lcp": 400,
+        "cls": 0.00017017341687028463,
+        "bytes": 3059814,
+        "css": 787423,
+        "js": 179134,
+        "images": 1892373
+      },
+      {
+        "page": "detail",
+        "width": 390,
+        "lcp": 500,
+        "cls": 2.3150522317188985e-05,
+        "bytes": 1518404,
+        "css": 787423,
+        "js": 180416,
+        "images": 345219
+      },
+      {
+        "page": "detail",
+        "width": 1440,
+        "lcp": 460,
+        "cls": 1.4194717721193417e-05,
+        "bytes": 1518404,
+        "css": 787423,
+        "js": 180416,
+        "images": 345219
+      }
+    ]
+  }
+}

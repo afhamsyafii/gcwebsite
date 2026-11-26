@@ -29,9 +29,7 @@ Route::post('/careers/{slug}/apply', [Frontend\CareerApplicationController::clas
 Route::get('/careers/{slug}', [Frontend\CareerController::class, 'show'])->name('frontend.careers.show');
 Route::get('/software-solutions', Frontend\SoftwareSolutionsController::class);
 
-Route::get('/services', function () {
-    return view('frontend.services.index');
-});
+Route::get('/services', [Frontend\ServiceController::class, 'index'])->name('services.catalogue');
 Route::get('/services/{slug}', [Frontend\ServiceController::class, 'show'])->name('services.show');
 Route::post('/services/{slug}', [Frontend\ServiceController::class, 'quote'])->middleware('throttle:5,1')->name('services.quote');
 Route::get('/insights', [Frontend\InsightController::class, 'index'])->name('frontend.insights.index');

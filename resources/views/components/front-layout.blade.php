@@ -1,4 +1,4 @@
-@props(['documentLayout' => false, 'previewTitle' => null])
+@props(['documentLayout' => false, 'previewTitle' => null, 'company' => null])
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     @php
-        $company = \App\Models\CompanyDetails::first() ?? new \App\Models\CompanyDetails(['brand_name' => 'Gold-Cheers']);
+        $company ??= \App\Models\CompanyDetails::first() ?? new \App\Models\CompanyDetails(['brand_name' => 'Gold-Cheers']);
     @endphp
     @if($previewTitle !== null)
         <title>{{ $previewTitle }} · Preview</title>
