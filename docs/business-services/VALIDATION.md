@@ -9,11 +9,11 @@
 - Chromium runs the feature workflow in CI. Local Firefox and WebKit results supplement it. The tested widths are 320, 375, 390, 480, 768, 1024, 1280, 1440 and 1920px. The Browser plugin was unavailable, so Playwright drove the isolated local sites.
 - Keyboard checks include activation of the catalogue card and quotation anchor, opening a native FAQ disclosure, visible focus, and adding, reordering and removing CMS rows. The quote error and 503 paths preserve inputs. The new public workflow was also checked with JavaScript disabled through service discovery, FAQ expansion and arrival at the form.
 - Axe reported zero violations in the catalogue, detail content with an expanded FAQ, and service form at 390px and 1440px. The service editor disables a promotional link that surfaced focus and contrast violations. [Machine-readable validation results](evidence/checks.json)
-- Composer, npm and vendored TinyMCE audits, the production Vite build, Blade compilation, and route caching were run. Screenshots are in the [gallery](evidence/README.md).
+- Composer, npm and vendored TinyMCE audits, the production Vite build, Blade compilation, and route caching were run. The Composer lockfile advances four Symfony packages to 7.4.24 after the hosted audit surfaced five advisories in the baseline lockfile. Screenshots are in the [gallery](evidence/README.md).
 
 ## Performance comparison
 
-Three cold Chromium contexts per route and viewport, at 900px height and reduced motion. The same four-service synthetic inventory, cover bytes, site navigation, platform and browser were used before and after. Third-party requests were blocked in both runs. Values are median local lab observations without production caching, network shaping or CPU throttling. Transfer is measured at network idle before scrolling through the page, so below-fold lazy images can be outside the measurement.
+Three cold Chromium contexts per route and viewport, at 900px height and reduced motion. The same four-service synthetic inventory, cover bytes, site navigation, platform, dependencies and browser were used before and after. Both runs preceded the lockfile patch and blocked third-party requests. Values are median local lab observations without production caching, network shaping or CPU throttling. Transfer is measured at network idle before scrolling through the page, so below-fold lazy images can be outside the measurement.
 
 | Route | Viewport | LCP before → after | CLS before → after | Transfer before → after |
 | --- | --- | --- | --- | --- |
