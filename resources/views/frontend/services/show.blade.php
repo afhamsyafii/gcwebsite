@@ -92,7 +92,7 @@
           <div class="sh-highlight">
             <p><i class="bi bi-diamond-fill"></i> More</p>
           </div>
-          <div class="sh-title">
+          <div class="sh-title justify-items-center">
             <h2>Related Services</h2>
           </div>
         </div>

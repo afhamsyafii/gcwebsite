@@ -4,7 +4,7 @@
     </x-slot:head>
 
     <div class="software-catalogue" data-software-catalogue>
-        <div class="software-shell">
+        <div class="container">
             <x-breadcrumb title="Software Solutions" :links="[['label' => 'Software Solutions']]" compact />
 
             <section class="software-hero" aria-labelledby="software-heading">

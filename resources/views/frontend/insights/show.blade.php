@@ -1,7 +1,6 @@
 <x-page-layout>
 <article class="container py-5 insights-public insight-detail">
     <link rel="stylesheet" href="{{ asset('css/insights.css') }}">
-    <nav class="mb-4" aria-label="Insights breadcrumbs"><a href="/">Home</a> <span aria-hidden="true">/</span> <a href="{{ route('frontend.insights.index') }}">Insights</a> <span aria-hidden="true">/</span> <span aria-current="page">{{ $insight->title }}</span></nav>
     <header class="insight-intro">
         @if($insight->category)<a class="insight-category" href="{{ route('frontend.insights.index',['category'=>$insight->category_id]) }}">{{ $insight->category->name }}</a>@endif
         <h1>{{ $insight->title }}</h1>
