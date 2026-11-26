@@ -1,7 +1,10 @@
 <?php
 
 use App\Models\CompanyDetails;
+use App\Models\CustomForm;
+use App\Models\Faq;
 use App\Models\KnowledgeArticle;
+use App\Models\KnowledgeCategory;
 use App\Models\Menu;
 use App\Models\MenuItem;
 use App\Models\Page;
@@ -125,7 +128,7 @@ it('prepares private HTML and returns sandboxed documents even on direct asset r
     expect(is_dir(public_path($page->file_path)))->toBeFalse();
     $this->get($page->full_url)->assertOk()->assertSee('sandbox="allow-scripts"', false)->assertDontSee('allow-same-origin', false);
     $asset = route('custom.page.asset', ['pageId' => $page->id, 'version' => basename($page->file_path), 'assetPath' => 'index.html']);
-    $this->get($asset)->assertOk()->assertHeader('Content-Security-Policy', CustomPageAssets::CSP)->assertHeader('X-Content-Type-Options', 'nosniff')->assertHeader('Access-Control-Allow-Origin', '*');
+    $this->get($asset)->assertOk()->assertHeader('Content-Security-Policy', app(CustomPageAssets::class)->contentPolicy(substr($asset, 0, strrpos($asset, '/') + 1)))->assertHeader('X-Content-Type-Options', 'nosniff')->assertHeader('Access-Control-Allow-Origin', '*');
     $this->put('/admin/pages/'.$page->id, ['is_active' => 0])->assertRedirect();
     $this->get($asset)->assertNotFound();
 });
@@ -139,7 +142,7 @@ it('serves ZIP CSS JavaScript images fonts and nested documents through active p
     foreach (['site.css' => 'text/css; charset=UTF-8', 'site.js' => 'text/javascript; charset=UTF-8', 'icon.svg' => 'image/svg+xml', 'test.woff2' => 'font/woff2'] as $file => $mime) {
         $this->get('/pages/site/bundle/assets/'.$file)->assertOk()->assertHeader('Content-Type', $mime);
     }
-    $this->get('/page-assets/'.$page->id.'/other.html')->assertOk()->assertHeader('Content-Security-Policy', CustomPageAssets::CSP);
+    $this->get('/page-assets/'.$page->id.'/other.html')->assertOk()->assertHeader('Content-Security-Policy', app(CustomPageAssets::class)->contentPolicy(url('/page-assets/'.$page->id).'/'));
     $this->get('/custom-pages/'.$page->id.'/index.html')->assertRedirect($page->full_url);
     $this->get('/page-assets/'.$page->id.'/v/not-current/index.html')->assertNotFound();
 });
@@ -507,4 +510,148 @@ it('refuses destructive custom page schema rollback after the feature is populat
     }
     expect($page->fresh()->file_path)->toBe($page->file_path);
     expect($group->fresh()->slug)->toBe('retain-schema');
+});
+
+it('uses the corporate chrome for all three modes and reserves the breadcrumb and CTA for rich text', function () {
+    $root = customRoot();
+    $pages = [
+        'wysiwyg' => app(CmsPublishing::class)->page($root, $root->auth_version, null, [
+            'page_name' => 'Rich sample', 'page_content' => '<h2>Rich page body</h2>', 'is_active' => true,
+        ]),
+        'html' => customUploaded($root),
+        'static' => app(CmsPublishing::class)->page($root, $root->auth_version, null, [
+            'page_name' => 'ZIP sample', 'page_type' => 'static', 'is_active' => true,
+        ], null, customZip(['index.html' => '<!doctype html><p>ZIP sample</p>'])),
+    ];
+    foreach ($pages as $type => $page) {
+        $response = $this->get($page->full_url)->assertOk()->assertSee('id="header"', false)->assertSee('id="footer"', false);
+        if ($type === 'wysiwyg') {
+            $response->assertSee('aria-label="Breadcrumb"', false)->assertSee('class="consult-hero"', false)->assertSee('Rich page body');
+        } else {
+            $response->assertDontSee('aria-label="Breadcrumb"', false)->assertDontSee('class="consult-hero"', false)
+                ->assertSee('class="custom-page-document-layout"', false)->assertSee('data-custom-page-frame', false)
+                ->assertDontSee('80vh');
+        }
+    }
+});
+
+it('retains safe rich formatting through save reopen and rendering without widening the shared policy', function () {
+    $root = customRoot();
+    $markup = <<<'HTML'
+<h2 style="text-align:center;font-family:Georgia,serif;font-size:32px;line-height:1.6;color:#204060">Formatted heading</h2>
+<p style="padding-left:40px;background-color:#eeeeee"><strong>Bold</strong> <em>Italic</em> <u>Underline</u> <s>Strike</s><br />Second line</p>
+<figure class="image"><img src="/img/default-logo.png" alt="Logo" style="float:right" width="200" /><figcaption>Image caption</figcaption></figure>
+<ol start="2" style="list-style-type:lower-alpha"><li>Second</li></ol>
+<table style="border-collapse:collapse"><tr><th colspan="2" style="text-align:right">Combined</th></tr><tr><td rowspan="2">Cell</td><td>Other</td></tr></table>
+<p style="font-size:9000px;line-height:100;position:fixed;background-image:url(/unsafe)" onclick="bad()"><a href="https://example.com/">Public link</a> <a href="javascript:bad()">Unsafe link</a></p>
+<script>dangerous()</script>
+HTML;
+
+    $this->actingAs($root)->post('/admin/custom-pages', [
+        'page_name' => 'Formatted', 'page_content' => $markup, 'content_width' => 'wide', 'is_active' => true,
+    ])->assertSessionHasNoErrors();
+    $page = Page::where('slug', 'formatted')->firstOrFail();
+    foreach (['font-family:Georgia, serif', 'font-size:32px', 'line-height:1.6', 'padding-left:40px', 'float:right', '<figcaption>Image caption</figcaption>', 'colspan="2"', 'rowspan="2"', 'list-style-type:lower-alpha'] as $safe) {
+        expect($page->getRawOriginal('page_content'))->toContain($safe);
+        $this->get($page->full_url)->assertSee($safe, false);
+    }
+    expect($page->page_content)->not->toContain('9000px', 'position:fixed', 'background-image:', 'onclick=', 'javascript:', '<script>');
+    expect(app(\App\Support\CmsHtml::class)->clean($markup))->not->toContain('font-size:', 'font-family:', 'line-height:');
+    $this->get(route('custom.pages.edit', $page))->assertOk()->assertSee('font-size:32px')->assertSee('Image caption');
+    $this->get($page->full_url)->assertSee('custom-page-content-outer--wide');
+});
+
+it('renders published form and FAQ markers in a draft preview without minting a live submission', function () {
+    $root = customRoot();
+    CustomForm::create(['title' => 'Embedded contact', 'slug' => 'embedded-contact', 'status' => 'published', 'requires_recaptcha' => false, 'success_message' => 'Thank you']);
+    $category = KnowledgeCategory::create(['name' => 'Editor FAQ', 'slug' => 'editor-faq']);
+    Faq::create([
+        'question' => 'Is it available?', 'slug' => 'is-it-available', 'answer' => '<p>Yes, it is.</p>',
+        'category_id' => $category->id, 'status' => 'published', 'published_at' => now()->subMinute(),
+    ]);
+    $this->actingAs($root)->post('/admin/custom-pages', [
+        'page_name' => 'Draft embeds', 'page_content' => '<p>[[form:embedded-contact]]</p><p>[[faq-category:editor-faq]]</p>',
+        'after_save' => 'preview',
+    ])->assertRedirect(route('custom.pages.preview', Page::where('slug', 'draft-embeds')->sole()));
+    $page = Page::where('slug', 'draft-embeds')->sole();
+    $this->get($page->full_url)->assertNotFound();
+    $this->get(route('custom.pages.preview', $page))->assertOk()
+        ->assertHeader('X-Robots-Tag', 'noindex, nofollow')->assertHeader('Cache-Control', 'no-store, private')
+        ->assertSee('Embedded contact')->assertSee('Is it available?')->assertSee('data-preview="yes"', false)
+        ->assertDontSee('name="submission_token"', false)->assertDontSee('action="'.route('forms.submit', 'embedded-contact').'"', false);
+    $this->get('/sitemap.xml')->assertDontSee($page->full_url)->assertDontSee('/preview');
+    $this->put(route('custom.pages.update', $page), ['is_active' => true])->assertRedirect();
+    $this->get($page->full_url)->assertOk()->assertSee('name="submission_token"', false)->assertSee('Is it available?');
+});
+
+it('guards and revokes version-bound preview assets for both upload modes', function (string $type) {
+    $root = customRoot();
+    $draft = app(CmsPublishing::class)->page($root, $root->auth_version, null, ['page_name' => 'Private upload', 'page_type' => $type],
+        $type === 'html' ? customHtml('<!doctype html><p>Private fixture</p>') : null,
+        $type === 'static' ? customZip(['wrapper/index.html' => '<p>Private fixture</p>', 'wrapper/nested/site.css' => 'p{color:green}']) : null);
+    $another = app(CmsPublishing::class)->page($root, $root->auth_version, null, ['page_name' => 'Another draft']);
+    $preview = route('custom.pages.preview', $draft);
+    $this->get($preview)->assertRedirect(route('login'));
+    $this->actingAs(User::factory()->create())->get($preview)->assertForbidden();
+    $this->get($draft->full_url)->assertNotFound();
+    $this->get('/page-assets/'.$draft->id.'/index.html')->assertNotFound();
+    $html = $this->actingAs($root)->get($preview)->assertOk()->assertHeader('X-Robots-Tag', 'noindex, nofollow')->getContent();
+    expect(preg_match('~src="([^"]+/page-preview-assets/[^"]+)"~', $html, $matches))->toBe(1);
+    $asset = $matches[1];
+    $response = $this->get($asset)->assertOk()->assertSee('Private fixture')
+        ->assertHeader('Referrer-Policy', 'no-referrer')->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+    $policy = $response->headers->get('Content-Security-Policy');
+    $prefix = substr($asset, 0, strrpos($asset, '/') + 1);
+    expect($policy)->toContain("sandbox allow-scripts;", "script-src {$prefix} 'unsafe-inline';", "connect-src 'none';", "form-action 'none';")
+        ->not->toContain('allow-same-origin');
+    if ($type === 'static') {
+        $this->get($prefix.'nested/site.css')->assertOk()->assertHeader('Content-Type', 'text/css; charset=UTF-8');
+    }
+    $this->get(str_replace('/'.$draft->id.'/', '/'.$another->id.'/', $asset))->assertNotFound();
+    $this->travel(6)->minutes();
+    $this->get($asset)->assertNotFound();
+    $this->travelBack();
+    $draft->update(['page_name' => 'Edited draft']);
+    $this->get($asset)->assertNotFound();
+    $issued = app(\App\Services\CustomPagePreview::class)->documentUrl($draft->fresh(), $root, session()->getId());
+    $this->get($issued)->assertOk();
+    session()->driver()->getHandler()->destroy(session()->getId());
+    $this->get($issued)->assertNotFound();
+    $this->actingAs($root)->get($preview)->assertOk();
+    $issued = app(\App\Services\CustomPagePreview::class)->documentUrl($draft->fresh(), $root, session()->getId());
+    $root->forceFill(['auth_version' => Str::uuid()->toString()])->save();
+    $this->get($issued)->assertNotFound();
+})->with(['html', 'static']);
+
+it('keeps verified upload metadata through metadata-only edits and clears it when retiring the file', function () {
+    $root = customRoot();
+    $this->actingAs($root)->post('/admin/custom-pages', [
+        'page_name' => 'Package details', 'page_type' => 'static', 'static_zip' => customZip([
+            'package/index.html' => '<p>Root</p>',
+            'package/css/nested/site.css' => 'p{color:black}',
+        ]),
+    ])->assertSessionHasNoErrors();
+    $page = Page::where('slug', 'package-details')->sole();
+    $metadata = $page->upload_metadata;
+    expect($metadata)->toMatchArray(['original_filename' => 'site.zip', 'entry_file' => 'package/index.html', 'file_count' => 2]);
+    expect($metadata['file_size'])->toBeGreaterThan(0);
+    $this->get(route('custom.pages.edit', $page))->assertSee('site.zip')->assertSee('package/index.html');
+    $this->put(route('custom.pages.update', $page), ['page_name' => 'Different title'])->assertSessionHasNoErrors();
+    expect($page->fresh()->upload_metadata)->toBe($metadata);
+    $this->putJson(route('custom.pages.update', $page), ['page_type' => 'html'])->assertUnprocessable()->assertJsonValidationErrors('html_file');
+    expect($page->fresh()->upload_metadata)->toBe($metadata);
+    $this->put(route('custom.pages.update', $page), ['page_type' => 'wysiwyg', 'page_content' => '<p>Text</p>'])->assertSessionHasNoErrors();
+    expect($page->fresh()->upload_metadata)->toBeNull();
+});
+
+it('adds rendering defaults to a populated table without rewriting legacy page content or identity', function () {
+    $migration = require database_path('migrations/2026_11_26_000001_add_rendering_metadata_to_pages.php');
+    $migration->down();
+    $root = customRoot();
+    $group = PageGroup::create(['group_name' => 'Old group', 'slug' => 'old-group']);
+    $legacy = Page::create(['page_name' => 'Old content', 'page_group_id' => $group->id, 'page_content' => '<p>Legacy prose</p>', 'is_active' => true]);
+    $before = $legacy->getRawOriginal();
+    $migration->up();
+    expect($legacy->fresh()->getRawOriginal())->toMatchArray($before + ['content_width' => 'contained', 'upload_metadata' => null]);
+    $this->actingAs($root)->get($legacy->full_url)->assertOk()->assertSee('Legacy prose');
 });

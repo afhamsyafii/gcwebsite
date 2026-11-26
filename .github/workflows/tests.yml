@@ -685,6 +685,7 @@ jobs:
           CUSTOM_UI_PID=$!
           trap 'if kill -0 "$CUSTOM_UI_PID" 2>/dev/null; then kill "$CUSTOM_UI_PID"; fi' EXIT
           python tests/Browser/custom-pages.py
+          python tests/Browser/custom-page-rendering.py
       - name: Exercise SEO management and trusted public metadata
         env:
           DB_DATABASE: /tmp/gc-phase2b-browser-seo-ci.sqlite
@@ -793,7 +794,7 @@ jobs:
           done
           python tests/Browser/admin-redesign.py
       - uses: actions/upload-artifact@v4
-        if: success()
+        if: always()
         with:
           name: staff-ui-evidence
           path: /tmp/gc-phase2b-ui-evidence

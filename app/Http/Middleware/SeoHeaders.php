@@ -12,6 +12,9 @@ class SeoHeaders
     public function handle(Request $request, Closure $next)
     {
         $response = $next($request);
+        if ($request->routeIs('custom.pages.preview')) {
+            return $response;
+        }
         $uri = $request->route()?->uri() ?? '';
         // Assets keep every existing CSP, sandbox, CORS, cache and referrer header.
         if (str_starts_with($uri, 'page-assets/') || str_starts_with($uri, 'custom-pages/') || str_ends_with($uri, '/{assetPath}')) {

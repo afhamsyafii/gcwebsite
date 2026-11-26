@@ -20,6 +20,8 @@ class Page extends Model
         'page_content',
         'page_type',
         'file_path',
+        'content_width',
+        'upload_metadata',
         'is_active',
     ];
 
@@ -27,6 +29,7 @@ class Page extends Model
 
     protected $casts = [
         'is_active' => 'boolean',
+        'upload_metadata' => 'array',
     ];
 
     // Automatically generate a slug
@@ -43,8 +46,8 @@ class Page extends Model
     protected function pageContent(): Attribute
     {
         return Attribute::make(
-            get: fn ($value) => app(CmsHtml::class)->clean($value),
-            set: fn ($value) => app(CmsHtml::class)->clean($value),
+            get: fn ($value) => app(CmsHtml::class)->cleanPage($value),
+            set: fn ($value) => app(CmsHtml::class)->cleanPage($value),
         );
     }
 

@@ -162,7 +162,7 @@ it('integrates safe metadata around private HTML without changing sandbox header
     $this->get($page->full_url)->assertOk()->assertSee('Trusted corporate wrapper')->assertSee('sandbox="allow-scripts"', false)->assertDontSee('Untrusted document title');
     $this->get('/page/'.$page->slug)->assertSee('href="https://goldcheers.com.my'.$page->full_url.'"', false);
     $url = route('custom.page.asset', ['pageId' => $page->id, 'version' => basename($page->file_path), 'assetPath' => 'index.html']);
-    $this->get($url)->assertOk()->assertHeader('Content-Security-Policy', CustomPageAssets::CSP)->assertHeader('Referrer-Policy', 'no-referrer')->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+    $this->get($url)->assertOk()->assertHeader('Content-Security-Policy', app(CustomPageAssets::class)->contentPolicy(substr($url, 0, strrpos($url, '/') + 1)))->assertHeader('Referrer-Policy', 'no-referrer')->assertHeader('X-Robots-Tag', 'noindex, nofollow');
     $this->get('/sitemap.xml')->assertSee($page->full_url)->assertDontSee('/page-assets/');
 });
 

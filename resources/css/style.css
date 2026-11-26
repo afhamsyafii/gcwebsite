@@ -43,7 +43,7 @@
       border-color 0.15s;
     }
 
-h1,h2,h3,h4,h5,p,a{
+:is(h1, h2, h3, h4, h5, p, a):not(:where(.custom-page-rich-text *)) {
   font-family: var(--heading-font) !important;
 }
 h1,
