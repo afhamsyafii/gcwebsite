@@ -30,8 +30,8 @@ try:
   visitor.get_by_label('Email Address',exact=True).fill('inert@example.test');payload=visitor.locator('form[data-website-message]').evaluate('(f)=>Object.fromEntries(new FormData(f))');visitor.get_by_role('button',name='Send Message',exact=True).click();visitor.wait_for_url('**/contact-us');assert visitor.get_by_role('status').is_visible();assert 'received' in visitor.get_by_role('status').inner_text();assert 'Synthetic private contact body' not in visitor.get_by_role('status').inner_text();assert visitor.context.request.post(base+'/contact-us',form=payload,max_redirects=0).status==302
   results.append('PASS: Contact CSRF/validation, safe input recovery, acceptance independent of email, and same-token retry protection.')
   stage='service quotation validation and association'
-  visitor.goto(base+'/services');visitor.get_by_role('link',name='Read More',exact=False).click();visitor.wait_for_url('**/services/synthetic-business-service');assert visitor.locator('.service-content h2').first.inner_text()=='Synthetic Business Service';assert visitor.locator('.page-title').inner_text()=='Synthetic Business Service'
-  visitor.get_by_label('Your Name',exact=True).fill('Synthetic Quote Visitor');visitor.get_by_label('Your Email',exact=True).fill('quote@example.test');visitor.get_by_label('Your Phone Number',exact=True).fill('0000000000');visitor.get_by_label('Your Message',exact=True).fill('Synthetic quotation request');quote=visitor.locator('form[data-website-message]').evaluate('(f)=>Object.fromEntries(new FormData(f))');visitor.get_by_role('button',name='Submit',exact=True).click();visitor.wait_for_load_state('networkidle');assert visitor.get_by_role('status').is_visible();assert visitor.context.request.post(base+'/services/synthetic-business-service',form=quote,max_redirects=0).status==302;assert visitor.goto(base+'/services/does-not-exist').status==404
+  visitor.goto(base+'/services');visitor.get_by_role('link',name='Explore Service: Synthetic Business Service',exact=True).click();visitor.wait_for_url('**/services/synthetic-business-service');assert visitor.get_by_role('heading',level=1).all_text_contents()==['Synthetic Business Service'];assert visitor.get_by_role('navigation',name='Breadcrumb').inner_text().endswith('Synthetic Business Service')
+  visitor.get_by_label('Full name',exact=True).fill('Synthetic Quote Visitor');visitor.get_by_label('Email address',exact=True).fill('quote@example.test');visitor.get_by_label('Phone number',exact=True).fill('0000000000');visitor.get_by_label('Project requirements',exact=True).fill('Synthetic quotation request');quote=visitor.locator('form[data-website-message]').evaluate('(f)=>Object.fromEntries(new FormData(f))');visitor.get_by_role('button',name='Submit Request',exact=True).click();visitor.wait_for_load_state('networkidle');assert visitor.get_by_role('status').is_visible();assert visitor.context.request.post(base+'/services/synthetic-business-service',form=quote,max_redirects=0).status==302;assert visitor.goto(base+'/services/does-not-exist').status==404
   subprocess.check_call(['php','tests/Browser/website-fixture.php','--assert-accepted']);results.append('PASS: quotation validates an existing service, preserves accepted Contact association/history and deduplicates retries; missing services return 404.')
   stage='software rendering safe links and fallbacks'
   visitor.goto(base+'/software-solutions')
@@ -60,16 +60,16 @@ try:
   expect(icon).to_have_value('bi bi-briefcase')
   title.fill('Renamed Synthetic Service')
   icon.fill('bi bi-unavailable')
-  admin.get_by_role('button',name='Submit',exact=True).click()
+  admin.get_by_role('button',name='Save changes',exact=True).click()
   expect(admin.get_by_text('Enter a supported Bootstrap icon class, such as bi bi-briefcase.',exact=True).first).to_be_visible()
   expect(title).to_have_value('Renamed Synthetic Service')
   expect(icon).to_have_value('bi bi-unavailable')
   admin.screenshot(path=str(out/'website-service-icon-validation.png'),full_page=True)
   icon.fill('BI-CLOCK')
-  admin.get_by_role('button',name='Submit',exact=True).click()
+  admin.get_by_role('button',name='Save changes',exact=True).click()
   admin.wait_for_url('**/admin/services')
   assert visitor.goto(base+'/services/synthetic-business-service').status==200
-  expect(visitor.locator('.service-content')).to_contain_text('Existing service format')
+  expect(visitor.locator('#overview')).to_contain_text('Existing service format')
   visitor.goto(base+'/services')
   expect(visitor.locator('i.bi.bi-clock')).to_have_count(1)
   admin.goto(base+'/admin/contacts');admin.once('dialog',lambda d:d.accept());admin.get_by_role('button',name='Delete',exact=True).first.click();admin.wait_for_url('**/admin/contacts');assert admin.get_by_role('status').is_visible();admin.goto(base+'/notifications');assert admin.locator('main form[action*="/notifications/read/"]').count()==1

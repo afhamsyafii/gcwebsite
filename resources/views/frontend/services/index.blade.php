@@ -1,65 +1,82 @@
-<x-page-layout title="Business Services" :links="[['label' => 'Services']]">
-    <section class="service-hero">
-        <div class="container">
-            <div class="service-hero-grid">
-                <div class="service-hero-text">
-                    <div class="section-header">
+<x-front-layout>
+    <x-slot:head>@vite('resources/css/business-services.css')</x-slot:head>
+    <div class="business-services">
+        <x-breadcrumb compact title="Business Services" :links="[['label' => 'Business Services']]"/>
+        <section class="bs-wrap bs-hero">
+            <div>
+                <p class="bs-eyebrow">Built Around Your Business</p>
+                <h1>Technology that moves your business forward.</h1>
+                <p class="bs-lead">From strategic planning to implementation, we help organisations transform challenges into intelligent digital solutions.</p>
+                <div class="bs-actions">
+                    <a class="bs-button" href="#service-catalogue">Explore Our Expertise <i class="bi bi-arrow-down" aria-hidden="true"></i></a>
+                    <a class="bs-text-link" href="/contact-us">Talk to Our Team <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+                </div>
+            </div>
+            <div class="bs-hero-image">
+                <img src="{{ asset('img/services/hero-1120.webp') }}"
+                    srcset="{{ asset('img/services/hero-560.webp') }} 560w, {{ asset('img/services/hero-1120.webp') }} 1120w"
+                    sizes="(min-width: 1360px) 600px, (min-width: 900px) 46vw, calc(100vw - 40px)"
+                    width="1120" height="840" alt="" fetchpriority="high" decoding="async">
+            </div>
+        </section>
 
-                        <div class="sh-title">
-                            <h2>Transform Your Business with Smart Digital Solutions</h2>
-                        </div>
-                        <div class="sh-description">
-                            <p>Our services are designed to simplify processes, enhance productivity, and support your organisation’s digital transformation journey.</p>
-                        </div>
-                        <div class="view-all">
-                            <a class="btn-view" href="/contact-us">Contact Us ></a>
-                        </div>
+        <ul class="bs-values">
+            @foreach([
+                ['compass', 'Strategic Thinking', 'Define the problem and the outcomes that matter.'],
+                ['sliders', 'Tailored Solutions', 'Shape the work around your systems and teams.'],
+                ['people', 'Long-term Partnership', 'Build with handover and future improvements in mind.'],
+            ] as [$icon, $label, $description])
+                <li>
+                    <i class="bi bi-{{ $icon }}" aria-hidden="true"></i>
+                    <div><strong>{{ $label }}</strong><p>{{ $description }}</p></div>
+                </li>
+            @endforeach
+        </ul>
+
+        <section class="bs-band" id="service-catalogue" tabindex="-1" aria-labelledby="service-catalogue-title">
+            <div class="bs-wrap">
+                <h2 id="service-catalogue-title">Solutions for every stage of your digital journey.</h2>
+                @if($services->isEmpty())
+                    <p class="bs-empty">There are no services listed at the moment. <a href="/contact-us">Contact our team</a> to discuss what you need.</p>
+                @else
+                    <div class="bs-catalogue">
+                        @foreach($services as $item)
+                            <article class="bs-card" aria-labelledby="service-card-{{ $item->id }}">
+                                <img src="{{ \App\Support\PublicImages::url($item->file_path, 'img/services/cover-fallback-800.webp') }}"
+                                    width="800" height="500" alt="" loading="lazy" decoding="async">
+                                <div class="bs-card-content">
+                                    <i class="{{ $item->service_icon }}" aria-hidden="true"></i>
+                                    <h3 id="service-card-{{ $item->id }}">{{ $item->service_title }}</h3>
+                                    <p>{{ $item->service_desc }}</p>
+                                    <a class="bs-card-link" href="{{ route('services.show', $item->service_slug) }}"
+                                        aria-label="Explore Service: {{ $item->service_title }}">Explore Service <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+                                </div>
+                            </article>
+                        @endforeach
                     </div>
-                </div>
-                <div class="service-hero-img">
-                    <img src="{{ asset('img/service.png') }}" alt="">
-                </div>
+                @endif
             </div>
-        </div>
-    </section>
+        </section>
 
-    <section class="page-services-list">
-        <div class="container">
-            <div class="section-header">
-                <div class="sh-highlight">
-                    <p><i class="bi bi-diamond-fill"></i> Explore Services</p>
-                </div>
-                <div class="sh-title">
-                    <h2>High Impact IT Services to grow your business</h2>
-                </div>
+        <section class="bs-wrap bs-section" aria-labelledby="delivery-principles">
+            <h2 id="delivery-principles">Our delivery approach.</h2>
+            <ol class="bs-principles">
+                @foreach([
+                    'Discover' => 'Understand your goals, constraints and current systems.',
+                    'Design' => 'Agree on the scope and shape the solution together.',
+                    'Deliver' => 'Build, test and review the work in stages.',
+                    'Support' => 'Plan handover and discuss what comes next.',
+                ] as $step => $description)
+                    <li><span aria-hidden="true">{{ str_pad($loop->iteration, 2, '0', STR_PAD_LEFT) }}</span><h3>{{ $step }}</h3><p>{{ $description }}</p></li>
+                @endforeach
+            </ol>
+        </section>
+
+        <section class="bs-dark bs-consult">
+            <div class="bs-wrap">
+                <h2>Your next transformation starts with a conversation.</h2>
+                <a class="bs-button" href="/contact-us">Discuss Your Project <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
             </div>
-            <div class="page-services-grid">
-                @php
-                    $str = Illuminate\Support\Str::class;
-                    // Get the footer menu
-                    $serviceItem = \App\Models\Service::select('file_path', 'service_title', 'service_desc', 'service_icon', 'id', 'service_slug')
-                                ->get();
-                @endphp
-
-                @forelse ( $serviceItem as $serviceItem )
-                    <div class="page-service-card">
-                        <img src="{{ \App\Support\PublicImages::url($serviceItem->file_path) }}" alt="{{ $serviceItem->service_title }}">
-                        <div class="overlay"></div>
-                        <div class="service-content">
-                            <div class="icon">
-                                <i class="{{ $serviceItem->service_icon }}" aria-hidden="true"></i>
-                            </div>
-                            <h3>{{ $serviceItem->service_title }}</h3>
-                            <p>{{ Str::limit($serviceItem->service_desc, 100, '...') }}</p>
-                            <a href="/services/{{ $serviceItem->service_slug }}" class="read-more">Read More ></a>
-                        </div>
-                    </div>
-                @empty
-                    <p>No services are listed at the moment. Please contact us for assistance.</p>
-                @endforelse
-
-                
-            </div>
-        </div>
-    </section>
-</x-page-layout>
+        </section>
+    </div>
+</x-front-layout>

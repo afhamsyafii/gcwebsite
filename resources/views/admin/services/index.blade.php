@@ -34,7 +34,7 @@
                 <td class="align-middle">{{ $loop->iteration }}</td>
                 <td class="align-middle">{{ $services['service_title'] }}</td>
                 <td class="align-middle">{{ $services['service_desc'] }}</td>
-                <td class="align-middle"><img class="admin-table-image" width="72" height="44" alt="" loading="lazy" src="{{ asset('storage/' . $services->file_path) }}"></td>
+                <td class="align-middle"><img class="admin-table-image" width="72" height="44" alt="" loading="lazy" src="{{ \App\Support\PublicImages::url($services->file_path) }}"></td>
                 <td class="align-middle">
                   <div class="d-flex flex-wrap align-items-center gap-2">
                   @can('services.update')

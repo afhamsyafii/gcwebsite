@@ -66,7 +66,7 @@ $runner->run(function () use ($runner, $argv) {
         $service = Service::find($serviceId);
         $product = Product::find($productId);
         $version = $product ? Administration::version($product) : ($service ? Administration::version($service) : '');
-        $operation = function (string $op) use ($actor, $epoch, $serviceId, $service, $contactId, $noteId, $product, $key, $version) {
+        $operation = function (string $op) use ($actor, $epoch, $serviceId, $service, $contactId, $noteId, $product, $key, $version, $mode) {
             if (in_array($op, ['accept', 'quote'])) {
                 return app(ContactSubmissions::class)->accept($key, wcFields(), $op === 'quote' ? (int) $serviceId : null);
             }
@@ -85,13 +85,25 @@ $runner->run(function () use ($runner, $argv) {
                 return app(RbacAdministration::class)->assign($root, $actor, ['roles' => [Role::findByName('Viewer')->id], 'cms_access' => true, 'is_active' => true]);
             }
             $r = Request::create('/synthetic', 'POST', ['_version' => $version, 'service_title' => 'Updated synthetic service', 'service_icon' => 'bi bi-clock', 'service_desc' => 'Existing description', 'service_content' => '<p>Existing formatting</p>', 'product_name' => 'Synthetic product', 'product_type' => 'Cloud', 'product_group' => 'General', 'product_desc' => 'Existing facts', 'features' => [['feature_title' => 'Updated synthetic feature']]]);
+            if ($op === 'service-sections') {
+                $r->replace([
+                    '_version' => $version,
+                    'service_title' => $service->service_title,
+                    'service_desc' => $service->service_desc,
+                    'service_content' => $service->service_content,
+                    'sections' => ['process' => [[
+                        'title' => str_ends_with($mode, '-held') ? 'Committed step' : 'Stale step',
+                        'description' => 'A synthetic structured edit',
+                    ]]],
+                ]);
+            }
             $r->setLaravelSession(app('session')->driver());
             $r->session()->put('auth_version', $epoch);
             app()->instance('request', $r);
             $r->setUserResolver(fn () => $actor);
 
             return match ($op) {
-                'service-update' => app(ServiceController::class)->update($service, $r), 'delete-service' => app(ServiceController::class)->destroy($r, (string) $serviceId), 'product-update' => app(ProductController::class)->update($r, $product), default => throw new ConcurrencyFailure('Unknown operation')
+                'service-update', 'service-sections' => app(ServiceController::class)->update($service, $r), 'delete-service' => app(ServiceController::class)->destroy($r, (string) $serviceId), 'product-update' => app(ProductController::class)->update($r, $product), default => throw new ConcurrencyFailure('Unknown operation')
             };
         };
         try {
@@ -169,12 +181,16 @@ $runner->run(function () use ($runner, $argv) {
             $p = Product::create(['product_name' => 'Synthetic product', 'product_type' => 'Cloud', 'product_group' => 'General', 'product_desc' => 'Existing facts', 'status' => true])->fresh();
             $p->features()->create(['feature_title' => 'Original feature', 'sort_order' => 0]);
         }
+        if ($case === 'service.stale-sections') {
+            $s->sections()->create(['kind' => 'process', 'title' => 'Original step', 'description' => 'Initial scope', 'sort_order' => 0]);
+        }
         [$held,$pending,$expected] = match ($case) {
             'contact.duplicate' => ['accept-held', 'accept', 'ok'], 'quote.delete-submit' => ['delete-service-held', 'quote', 'blocked:404'], 'quote.submit-delete' => ['quote-held', 'delete-service', 'ok'],
             'notification.revoked-session' => ['revoke-held', 'read', 'blocked:AuthenticationException'], 'notification.revoked-role' => ['role-held', 'read', 'blocked:AuthenticationException'],
             'notification.deleted-target' => ['delete-contact-held', 'read', 'blocked:404'], 'contact.double-delete' => ['delete-contact-held', 'delete-contact', 'blocked:404'],
             'mail.double-claim' => ['mail-held', 'mail', 'ok'], 'contact.deleted-before-mail' => ['delete-contact-held', 'mail', 'ok'],
             'service.stale-update' => ['service-update-held', 'service-update', 'blocked:409'], 'service.revoked-update' => ['revoke-held', 'service-update', 'blocked:AuthenticationException'],
+            'service.stale-sections' => ['service-sections-held', 'service-sections', 'blocked:409'],
             'product.stale-features' => ['product-update-held', 'product-update', 'blocked:409']
         };
         $limited = in_array($case, ['notification.revoked-session', 'notification.revoked-role', 'service.revoked-update']);
@@ -220,6 +236,10 @@ $runner->run(function () use ($runner, $argv) {
         }
         if ($case === 'product.stale-features') {
             wcCheck($p->features()->sole()->feature_title === 'Updated synthetic feature', 'Feature version protection failed');
+        }
+        if ($case === 'service.stale-sections') {
+            wcCheck($s->fresh()->getRawOriginal() === $s->getRawOriginal(), 'Structured edit unexpectedly changed the parent record');
+            wcCheck($s->sections()->sole()->title === 'Committed step', 'Stale edit overwrote the committed step');
         }
         if ($case === 'service.revoked-update') {
             wcCheck($s->fresh()->service_title === 'Synthetic service', 'Revoked service edit persisted');

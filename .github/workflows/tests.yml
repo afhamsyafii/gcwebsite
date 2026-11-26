@@ -430,7 +430,7 @@ jobs:
           php tests/Integration/website-concurrency.php 2>&1 | tee "$CONCURRENCY_REPORT_DIR/website.log"
       - name: Verify complete exact-commit scenario ledger
         if: ${{ always() }}
-        run: php tests/Integration/verify-concurrency-report.php website 12 "$CONCURRENCY_REPORT_DIR/website.json" "$CONCURRENCY_RUN_ID" "$CONCURRENCY_COMMIT_SHA"
+        run: php tests/Integration/verify-concurrency-report.php website 13 "$CONCURRENCY_REPORT_DIR/website.json" "$CONCURRENCY_RUN_ID" "$CONCURRENCY_COMMIT_SHA"
       - name: Retain concurrency ledger and logs
         if: ${{ always() }}
         uses: actions/upload-artifact@v4
@@ -764,6 +764,22 @@ jobs:
           WEBSITE_UI_PID=$!
           trap 'if kill -0 "$WEBSITE_UI_PID" 2>/dev/null; then kill "$WEBSITE_UI_PID"; fi' EXIT
           python tests/Browser/website-integration.py
+      - name: Exercise Business Services catalogue, quotation and CMS
+        env:
+          DB_DATABASE: /tmp/gc-phase2b-browser-business-services-ci.sqlite
+        run: |
+          touch "$DB_DATABASE"
+          php artisan migrate --force
+          php tests/Browser/staff-fixture.php
+          php tests/Browser/fixtures/business-services.php
+          (cd public && exec php -S 127.0.0.1:8778 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php > /tmp/business-services-server.log 2>&1) &
+          SERVICES_UI_PID=$!
+          trap 'kill "$SERVICES_UI_PID" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8778/services > /dev/null; then break; fi
+            sleep 1
+          done
+          python tests/Browser/business-services.py
       - name: Exercise safe company branding setup replacement and revocation
         env:
           DB_DATABASE: /tmp/gc-phase2b-browser-branding-ci.sqlite

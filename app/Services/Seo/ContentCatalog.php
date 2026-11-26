@@ -184,8 +184,9 @@ class ContentCatalog
             return $form ? ['reference' => 'form:'.$form->id, 'path' => '/forms/'.$form->slug, 'title' => $form->title, 'description' => $form->public_description, 'type' => 'form', 'model' => $form, 'image' => null, 'lastmod' => null, 'indexable' => false] : null;
         }
 
-        if ($name === 'services.show') {
-            $model = Service::where('service_slug', request()->route('slug'))->first();
+        if (in_array($name, ['services.show', 'services.quote'], true)) {
+            $model = request()->attributes->get(Service::class)
+                ?? Service::where('service_slug', request()->route('slug'))->first();
         } elseif (in_array($name, ['pages.show', 'custom.page.show', 'custom.page.single'], true)) {
             $model = Page::with('group')->where('is_active', true)->where('slug', request()->route('pageSlug') ?? request()->route('slug'))->first();
             if ($name === 'custom.page.show' && $model?->group?->slug !== request()->route('groupSlug')) {

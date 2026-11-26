@@ -166,6 +166,7 @@ function enhanceEditors() {
     window.tinymce.init({
         license_key: 'gpl',
         selector,
+        ...(document.querySelector('[data-service-overview]') ? { promotion: false, branding: false } : {}),
         plugins: 'preview importcss searchreplace autolink autosave save directionality code visualblocks visualchars fullscreen image link media codesample table charmap pagebreak nonbreaking anchor insertdatetime advlist lists wordcount help quickbars emoticons accordion',
         menubar: 'file edit view insert format tools table help',
         toolbar: 'undo redo | blocks | bold italic underline strikethrough | align numlist bullist | link image media table | forecolor backcolor removeformat | code fullscreen preview',

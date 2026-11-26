@@ -4,6 +4,8 @@ use App\Jobs\SendContactNotification;
 use App\Models\CompanyDetails;
 use App\Models\Contact;
 use App\Models\ContactReceipt;
+use App\Models\Faq;
+use App\Models\KnowledgeCategory;
 use App\Models\Notification;
 use App\Models\Product;
 use App\Models\Service;
@@ -371,7 +373,7 @@ it('uses safe image fallbacks for missing traversal symlink and invalid product 
     symlink($d->path('product_logo/valid.png'), $d->path('product_logo/linked.png'));
     expect(PublicImages::path('product_logo/linked.png'))->toBeNull();
     expect(PublicImages::path('product_logo/valid.png'))->toBe('product_logo/valid.png');
-    $this->get('/services')->assertOk()->assertSee('/img/default-logo.png', false)->assertDontSee('/storage/../', false);
+    $this->get('/services')->assertOk()->assertSee('/img/services/cover-fallback-800.webp', false)->assertDontSee('/storage/../', false);
     $this->get('/software-solutions')->assertOk()->assertDontSee('javascript:', false)->assertDontSee('Visit Product')->assertSee('/img/default-logo.png', false);
 });
 it('renders accurate contact actions navigation footer and shared destination headings', function () {
@@ -381,7 +383,8 @@ it('renders accurate contact actions navigation footer and shared destination he
     foreach (['/', '/about-us', '/services', '/software-solutions', '/insights', '/careers', '/contact-us', '/knowledge-center', '/faqs', '/robots.txt', '/sitemap.xml'] as $url) {
         $this->get($url)->assertOk();
     }
-    $this->get('/services')->assertSee('class="page-title">Business Services', false);
+    $this->get('/services')->assertSee('<h1>Technology that moves your business forward.</h1>', false)
+        ->assertSee('aria-current="page">Business Services', false)->assertDontSee('class="breadcrumb-header"', false);
     $this->get('/insights')->assertSee('class="page-title">Insights', false);
     expect(preg_match_all('~<h1[^>]*>Insights & Company News</h1>~', html_entity_decode($this->get('/insights')->getContent(), ENT_QUOTES)))->toBe(1);
 });
@@ -467,4 +470,156 @@ it('lets read-only notification reviewers navigate safely without mutating read 
     $this->get('/notifications')->assertOk()->assertDontSee('Mark visible notifications as read');
     $this->patch('/notifications/read/'.$note->id)->assertForbidden();
     expect($note->fresh()->is_read)->toBeFalse();
+});
+
+it('lists existing services by catalogue order and keeps homepage and related selection deterministic', function () {
+    $this->get('/services')->assertOk()->assertSee('There are no services listed');
+    $first = wiService(['service_title' => 'Service Alpha', 'service_slug' => 'alpha', 'sort_order' => 5]);
+    wiService(['service_title' => 'Service Beta', 'service_slug' => 'beta', 'sort_order' => 2]);
+    wiService(['service_title' => 'Service Gamma', 'service_slug' => 'gamma', 'sort_order' => 2]);
+    wiService(['service_title' => 'Service Delta', 'service_slug' => 'delta', 'sort_order' => 6]);
+    wiService(['service_title' => 'Service Extra', 'service_slug' => 'extra', 'sort_order' => 7]);
+
+    $this->get('/services')->assertOk()->assertSeeInOrder(['Service Beta', 'Service Gamma', 'Service Alpha', 'Service Delta', 'Service Extra']);
+    $this->get('/')->assertOk()->assertSeeInOrder(['Service Alpha', 'Service Beta', 'Service Gamma'])->assertDontSee('Service Delta');
+    $this->get(route('services.show', $first->service_slug))->assertOk()->assertSeeInOrder(['Other services', 'Service Beta', 'Service Gamma', 'Service Delta'])->assertDontSee('Service Extra');
+    $this->get('/sitemap.xml')->assertOk()->assertSee('/services/alpha')->assertSee('/services/extra');
+});
+
+it('saves ordered service sections and eligible FAQs with a stable URL and sanitised overview', function () {
+    $root = wiRoot();
+    $service = wiService();
+    $category = KnowledgeCategory::create(['name' => 'Service FAQs', 'slug' => 'service-faqs']);
+    $published = Faq::create(['category_id' => $category->id, 'question' => 'Public central question?', 'slug' => 'public-central-question', 'answer' => '<h1>FAQ heading</h1><p>Central answer</p>', 'status' => 'published', 'published_at' => now()]);
+    Faq::create(['category_id' => $category->id, 'service_id' => $service->id, 'question' => 'Inherited question?', 'slug' => 'inherited-question', 'answer' => '<p>Inherited answer</p>', 'status' => 'published', 'published_at' => now()]);
+    $draft = Faq::create(['category_id' => $category->id, 'question' => 'Unpublished question?', 'slug' => 'unpublished-question', 'answer' => '<p>Private answer</p>']);
+
+    $url = route('services.update', $service);
+    $data = [
+        '_version' => Administration::version($service), 'service_title' => 'Updated service name',
+        'service_desc' => 'Public overview summary', 'hero_tagline' => 'A useful tagline',
+        'service_content' => '<h1>Existing article heading</h1><script>bad()</script><table><tr><td>Service table</td></tr></table>',
+        'sort_order' => 3,
+        'sections' => [
+            'capability' => [
+                ['title' => 'Second stage capability', 'description' => 'B comes first here.', 'icon' => 'BI-WINDOW'],
+                ['title' => 'First stage capability', 'description' => 'A comes second here.'],
+            ],
+            'benefit' => [['title' => 'A practical benefit', 'description' => 'Clear handover.']],
+            'process' => [['title' => 'Discovery workshop', 'description' => 'Review requirements.']],
+        ],
+    ];
+    $this->actingAs($root)->putJson($url, $data + ['faq_ids' => [$published->id, $draft->id]])->assertUnprocessable()->assertJsonValidationErrors('faq_ids');
+    expect($service->fresh()->service_title)->toBe('Synthetic Integration Service');
+    $this->assertDatabaseCount('service_sections', 0);
+    $this->put($url, $data + ['faq_ids' => [$published->id]])->assertSessionHasNoErrors()->assertRedirect('/admin/services');
+    $service->refresh();
+    expect($service->service_slug)->toBe('synthetic-service');
+    expect($service->sections()->where('kind', 'capability')->firstOrFail()->icon)->toBe('bi bi-window');
+
+    $response = $this->get(route('services.show', $service->service_slug))->assertOk()
+        ->assertSeeInOrder(['Updated service name', 'A useful tagline', 'Service overview.', 'A practical benefit', 'Second stage capability', 'First stage capability', 'Discovery workshop'])
+        ->assertSee('Public central question?')->assertSee('Inherited question?')->assertDontSee('Unpublished question?')
+        ->assertSee('<h3>Existing article heading</h3>', false)->assertSee('<h3>FAQ heading</h3>', false)->assertDontSee('bad()');
+    expect(preg_match_all('~<h1\\b~i', $response->getContent()))->toBe(1);
+    expect($service->getRawOriginal('service_content'))->toContain('<h1>Existing article heading</h1>');
+
+    $this->get(route('services.edit', $service))->assertOk()->assertSee('Public central question?')->assertDontSee('Unpublished question?');
+    $published->update(['status' => 'draft']);
+    $this->get(route('services.show', $service->service_slug))->assertDontSee('Public central question?')->assertSee('Inherited question?');
+    $this->get(route('services.edit', $service))->assertOk()->assertSee('Currently unavailable FAQ')->assertDontSee('Public central question?');
+});
+
+it('hides empty service sections and removes the final row without losing existing service history', function () {
+    $service = wiService(['service_content' => '<p>Overview remains.</p>']);
+    $base = route('services.show', $service->service_slug);
+    $this->get($base)->assertDontSee('id="capabilities"', false)->assertDontSee('id="benefits"', false)
+        ->assertDontSee('id="approach"', false)->assertDontSee('id="service-faqs"', false)->assertDontSee('Other services')
+        ->assertSee('id="service-form"', false)->assertDontSee('class="consult-hero"', false);
+    $service->sections()->create(['kind' => 'benefit', 'title' => 'Existing benefit', 'description' => 'For deletion', 'sort_order' => 0]);
+    $this->actingAs(wiRoot())->put(route('services.update', $service), [
+        'landing_content' => 1, '_version' => Administration::version($service), 'service_title' => $service->service_title,
+        'service_desc' => $service->service_desc, 'service_content' => $service->service_content,
+    ])->assertSessionHasNoErrors()->assertRedirect();
+    $this->get($base)->assertDontSee('id="benefits"', false)->assertSee('Overview remains.');
+    $this->assertDatabaseCount('service_sections', 0);
+});
+
+it('rejects unauthorised, cross-service and stale structured saves', function () {
+    $first = wiService(['service_slug' => 'first-structured']);
+    $second = wiService(['service_slug' => 'second-structured']);
+    $row = $second->sections()->create(['kind' => 'capability', 'title' => 'Second owner', 'description' => 'Second description', 'sort_order' => 0]);
+    $current = $first->sections()->create(['kind' => 'capability', 'title' => 'First owner', 'description' => 'First description', 'sort_order' => 0]);
+    $root = wiRoot();
+    $reader = wiLimited($root, ['services.view']);
+    $endpoint = route('services.update', $first);
+    $data = [
+        '_version' => Administration::version($first), 'service_title' => $first->service_title,
+        'service_desc' => $first->service_desc, 'service_content' => $first->service_content,
+    ];
+    $this->actingAs($reader)->putJson($endpoint, $data)->assertForbidden();
+    $this->actingAs($root)->putJson($endpoint, $data + ['sections' => ['capability' => [
+        ['id' => $row->id, 'title' => 'Cross service attempt', 'description' => 'Unapproved row identity'],
+    ]]])->assertUnprocessable()->assertJsonValidationErrors('sections.capability.0');
+    $this->putJson($endpoint, $data + ['sections' => ['capability' => [
+        ['title' => 'Wrong icon', 'description' => 'Description', 'icon' => 'bi bi-unavailable'],
+    ]]])->assertUnprocessable()->assertJsonValidationErrors('sections.capability.0.icon');
+
+    $current->update(['title' => 'Saved by another editor']);
+    $this->putJson($endpoint, $data + ['sections' => ['capability' => []]])->assertStatus(409);
+    expect($current->fresh()->title)->toBe('Saved by another editor');
+    expect($row->fresh()->title)->toBe('Second owner');
+});
+
+it('rolls back a failed structured service write and staged cover together', function () {
+    $service = wiService();
+    $current = $service->sections()->create(['kind' => 'process', 'title' => 'Current step', 'description' => 'Current description', 'sort_order' => 0]);
+    $image = UploadedFile::fake()->image('replacement.png');
+    DB::statement("CREATE TRIGGER deny_service_section BEFORE INSERT ON service_sections BEGIN SELECT RAISE(ABORT, 'synthetic child failure'); END");
+    try {
+        $this->actingAs(wiRoot())->put(route('services.update', $service), [
+            '_version' => Administration::version($service), 'service_title' => 'Uncommitted title',
+            'service_desc' => $service->service_desc, 'service_content' => $service->service_content,
+            'file_path' => $image, 'sections' => ['process' => [['title' => 'Uncommitted step', 'description' => 'Uncommitted description']]],
+        ])->assertStatus(503);
+    } finally {
+        DB::statement('DROP TRIGGER deny_service_section');
+    }
+    expect($service->fresh()->service_title)->toBe($service->service_title);
+    expect($current->fresh()->title)->toBe('Current step');
+    expect(Storage::disk('public')->allFiles('service_images'))->toBe([]);
+});
+
+it('retains service landing data and recoverable quotation input on a 503', function () {
+    $service = wiService();
+    $service->sections()->create(['kind' => 'capability', 'title' => 'Visible on retry', 'description' => 'Shared data', 'sort_order' => 0]);
+    $path = '/services/'.$service->service_slug;
+    $payload = wiFields(['submission_token' => wiToken($this, $path), 'full_name' => 'Retry visitor']);
+    unset($payload['subject']);
+    DB::statement("CREATE TRIGGER deny_quote_receipt BEFORE INSERT ON contact_receipts BEGIN SELECT RAISE(ABORT, 'synthetic quote failure'); END");
+    try {
+        $this->post($path, $payload)->assertStatus(503)->assertSee('Visible on retry')
+            ->assertSee('value="Retry visitor"', false)->assertSee('Your quotation request was not accepted')
+            ->assertSee('name="submission_token" value="'.e($payload['submission_token']).'"', false);
+        $this->assertDatabaseCount('contacts', 0);
+    } finally {
+        DB::statement('DROP TRIGGER deny_quote_receipt');
+    }
+    $this->post($path, $payload)->assertRedirect($path)->assertSessionHas('success');
+    $this->post($path, $payload)->assertRedirect($path);
+    $this->assertDatabaseCount('contact_receipts', 1);
+    expect(ContactReceipt::sole()->service_id)->toBe($service->id);
+});
+
+it('adds service landing tables to populated existing service records without changing their data', function () {
+    $migration = require database_path('migrations/2026_11_26_000002_add_business_service_landing_content.php');
+    $migration->down();
+    $legacy = wiService(['service_slug' => 'historical-service', 'file_path' => 'service_images/historical.png']);
+    $snapshot = $legacy->getRawOriginal();
+
+    $migration->up();
+
+    expect($legacy->fresh()->getRawOriginal())->toMatchArray($snapshot + ['sort_order' => 0, 'hero_tagline' => null]);
+    $this->assertDatabaseCount('service_sections', 0);
+    $this->assertDatabaseCount('faq_service', 0);
 });
