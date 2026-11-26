@@ -1,3 +1,4 @@
+import { enhanceCustomPageEditor } from './custom-page-editor';
 const shell = document.querySelector('[data-admin-shell]');
 
 if (shell) {
@@ -231,5 +232,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     enhanceForms();
     enhanceEditors();
+    enhanceCustomPageEditor();
     renderVisitorChart();
 });

@@ -1,3 +1,4 @@
+@props(['documentLayout' => false, 'previewTitle' => null])
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,7 +8,12 @@
     @php
         $company = \App\Models\CompanyDetails::first() ?? new \App\Models\CompanyDetails(['brand_name' => 'Gold-Cheers']);
     @endphp
-    @include('seo.head')
+    @if($previewTitle !== null)
+        <title>{{ $previewTitle }} · Preview</title>
+        <meta name="robots" content="noindex, nofollow">
+    @else
+        @include('seo.head')
+    @endif
     <meta name="keywords" content="{{ $company->meta_keywords }}" />
     <meta name="author" content="Gold-Cheers Holding (M) Sdn. Bhd">
 
@@ -116,9 +122,9 @@
   </header>
 </div>
 
-<main class="mt-28 pt-2 md:pt-0">
+<main class="{{ $documentLayout ? 'custom-page-document-layout' : 'mt-28 pt-2 md:pt-0' }}">
 
-  @if(session('custom_form_receipt'))<div class="container my-3"><div class="alert alert-success" role="status">{{ session('custom_form_receipt') }}</div></div>@endif
+  @if(! $documentLayout && session('custom_form_receipt'))<div class="container my-3"><div class="alert alert-success" role="status">{{ session('custom_form_receipt') }}</div></div>@endif
   {{ $slot }}
 
 </main>

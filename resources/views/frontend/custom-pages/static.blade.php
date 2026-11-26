@@ -1,5 +1,9 @@
-<x-page-layout :title="$page->page_name" :links="[['label' => $page->page_name]]">
-    <section class="container-fluid py-3">
-        <iframe src="{{ $documentUrl }}" title="{{ $page->page_name }}" sandbox="allow-scripts" referrerpolicy="no-referrer" style="width:100%;height:80vh;border:0"></iframe>
-    </section>
-</x-page-layout>
+<x-front-layout document-layout :preview-title="$preview ? $page->page_name : null">
+    <x-slot:head>
+        <link rel="stylesheet" href="{{ asset('css/custom-page-frame.css') }}">
+        <script src="{{ asset('js/custom-page-frame.js') }}" defer></script>
+    </x-slot:head>
+    @includeWhen($preview, 'frontend.custom-pages.preview-banner')
+    <iframe class="custom-page-document" data-custom-page-frame src="{{ $documentUrl }}"
+        title="{{ $page->page_name }}" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe>
+</x-front-layout>

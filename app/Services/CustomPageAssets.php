@@ -26,8 +26,11 @@ final class CustomPageAssets
         'mp4' => 'video/mp4', 'webm' => 'video/webm',
     ];
 
-    // Every document response, including direct HTML/SVG asset navigation, is isolated.
-    public const CSP = "sandbox allow-scripts; default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; media-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'";
+    // A path ending in "/" restricts subresources to the current asset tree.
+    public function contentPolicy(string $assetBase): string
+    {
+        return "sandbox allow-scripts; default-src 'none'; script-src {$assetBase} 'unsafe-inline'; style-src {$assetBase} 'unsafe-inline'; img-src {$assetBase} data:; font-src {$assetBase} data:; media-src {$assetBase}; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'";
+    }
 
     public function pathAllowed(string $path): bool
     {
@@ -50,7 +53,13 @@ final class CustomPageAssets
 
     public function stage(UploadedFile $file, string $type): string
     {
+        return $this->stageUpload($file, $type)['path'];
+    }
+
+    public function stageUpload(UploadedFile $file, string $type): array
+    {
         $field = $type === 'html' ? 'html_file' : 'static_zip';
+        $entryFile = 'index.html';
         $path = 'custom-pages/'.Str::uuid();
         $zip = null;
         $opened = false;
@@ -70,7 +79,7 @@ final class CustomPageAssets
                     throw new RuntimeException('Invalid archive.');
                 }
                 $opened = true;
-                $entries = $this->entries($zip); // Complete metadata/path/type validation before storing anything.
+                [$entries, $entryFile] = $this->entries($zip); // Complete metadata/path/type validation before storing anything.
             }
             DB::table('custom_page_file_tasks')->insert(['path' => $path, 'created_at' => now(), 'updated_at' => now()]);
             if ($type === 'html') {
@@ -100,7 +109,17 @@ final class CustomPageAssets
                 }
             }
 
-            return $path;
+            $filename = preg_replace('/[\p{C}]/u', '', $file->getClientOriginalName());
+
+            return [
+                'path' => $path,
+                'metadata' => [
+                    'original_filename' => $filename ? Str::limit($filename, 255, '') : null,
+                    'file_size' => $file->getSize(),
+                    'entry_file' => $entryFile,
+                    'file_count' => isset($entries) ? count($entries) : 1,
+                ],
+            ];
         } catch (Throwable $error) {
             $this->cleanup($path);
             if ($error instanceof RuntimeException && ! $error instanceof QueryException) {
@@ -146,17 +165,19 @@ final class CustomPageAssets
             $entries[] = [$i, $name, $stat];
         }
         $names = array_column($entries, 1);
-        if (! in_array('index.html', $names, true)) {
+        $entryFile = 'index.html';
+        if (! in_array($entryFile, $names, true)) {
             $prefix = explode('/', $names[0] ?? '')[0].'/';
             if (! in_array($prefix.'index.html', $names, true) || array_filter($names, fn ($name) => ! str_starts_with($name, $prefix))) {
                 throw new RuntimeException('An index.html at the root or a single wrapper folder is required.');
             }
+            $entryFile = $prefix.$entryFile;
             foreach ($entries as &$entry) {
                 $entry[1] = substr($entry[1], strlen($prefix));
             }
         }
 
-        return $entries;
+        return [$entries, $entryFile];
     }
 
     public function validateDocument(string $bytes, string $extension): void

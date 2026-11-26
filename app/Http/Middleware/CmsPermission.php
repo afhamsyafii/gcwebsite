@@ -66,7 +66,7 @@ class CmsPermission
             default => explode('/', $uri)[1] ?? '',
         };
         $verb = match ($action) {
-            'index', 'show', 'read', 'overview', 'activity', 'settings' => 'view',
+            'index', 'show', 'preview', 'read', 'overview', 'activity', 'settings' => 'view',
             'create', 'store' => 'create',
             'edit', 'update', 'saveEntry', 'saveSettings', 'setStatus', 'updateStatus', 'markAsRead', 'markAllRead' => 'update',
             'destroy' => 'delete',

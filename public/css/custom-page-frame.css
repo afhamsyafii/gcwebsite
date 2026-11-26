@@ -1,0 +1,12 @@
+.custom-page-document-layout {
+    --custom-page-header-height: 124px;
+    padding-top: var(--custom-page-header-height);
+}
+
+.custom-page-document {
+    display: block;
+    width: 100%;
+    height: max(240px, calc(100vh - var(--custom-page-header-height)));
+    height: max(240px, calc(100dvh - var(--custom-page-header-height)));
+    border: 0;
+}

@@ -1,9 +1,10 @@
-@props(['title' => null, 'links' => []])
+@props(['title' => null, 'links' => [], 'previewTitle' => null])
 @php
     $title = $title ?? (app(\App\Services\Seo\ContentCatalog::class)->current()['title'] ?? '');
     $links = $links ?: ($title ? [['label' => $title]] : []);
 @endphp
-<x-front-layout>
+<x-front-layout :preview-title="$previewTitle">
+    <x-slot:head>{{ $head ?? '' }}</x-slot:head>
     <!-- <section class="breadcrumb-header">
         <div class="breadcrumb-overlay"></div>
 

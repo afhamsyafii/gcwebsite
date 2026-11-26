@@ -59,19 +59,25 @@ final class CmsPublishing
     {
         $assets = app(CustomPageAssets::class);
         $prepared = null;
+        $uploadMetadata = null;
         $retired = null;
         try {
-            if ($html || $zip) {
-                $prepared = $assets->stage($html ?? $zip, $html ? 'html' : 'static');
+            if ($html && $zip) {
+                throw ValidationException::withMessages(['page_type' => 'Submit only the upload for the selected page type.']);
             }
-            $page = Rbac::mutate(function () use ($actor, $version, $id, $data, $prepared, $html, $zip, $assets, &$retired) {
+            if ($html || $zip) {
+                $upload = $assets->stageUpload($html ?? $zip, $html ? 'html' : 'static');
+                $prepared = $upload['path'];
+                $uploadMetadata = $upload['metadata'];
+            }
+            $page = Rbac::mutate(function () use ($actor, $version, $id, $data, $prepared, $uploadMetadata, $html, $zip, $assets, &$retired) {
                 $actor = $this->authorize($actor, $version, 'pages', $id === null ? 'create' : 'update');
                 $page = $id === null ? new Page : Page::whereKey($id)->lockForUpdate()->firstOrFail();
                 $this->check($actor, 'pages', (bool) $page->is_active, (bool) ($data['is_active'] ?? false), $id === null ? null : $page, $data);
                 $oldPaths = $page->exists ? app(CustomPageUrls::class)->paths($page) : [];
                 $oldPath = $page->file_path;
                 $oldType = $page->page_type ?? 'wysiwyg';
-                $fields = Arr::only($data, ['page_group_id', 'page_name', 'slug', 'page_content', 'page_type', 'is_active']);
+                $fields = Arr::only($data, ['page_group_id', 'page_name', 'slug', 'page_content', 'page_type', 'is_active', 'content_width']);
                 if ($id === null) {
                     $fields['is_active'] ??= false;
                     $fields['page_type'] ??= 'wysiwyg';
@@ -95,8 +101,13 @@ final class CmsPublishing
                     }
                     $fields['file_path'] = $prepared ?? $oldPath;
                     $fields['page_content'] = null;
+                    $fields['content_width'] = 'contained';
+                    if ($prepared) {
+                        $fields['upload_metadata'] = $uploadMetadata;
+                    }
                 } else {
                     $fields['file_path'] = null;
+                    $fields['upload_metadata'] = null;
                 }
                 $page->fill($fields);
                 if ($page->page_group_id) {

@@ -11,7 +11,7 @@
 @if(session('form_success_'.$form->id))<div class="alert alert-success" role="status">{{ session('form_success_'.$form->id) }}</div>@endif
 @if($sameForm && $errors->any())<div class="alert alert-danger" role="alert"><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
 @if($preview || $form->available())
-<form method="post" action="{{ route('forms.submit',$form->slug) }}" enctype="multipart/form-data" data-dynamic-form data-preview="{{ $preview?'yes':'no' }}">
+<form method="post" @unless($preview)action="{{ route('forms.submit',$form->slug) }}"@endunless enctype="multipart/form-data" data-dynamic-form data-preview="{{ $preview?'yes':'no' }}">
 @csrf<input type="hidden" name="form_context" value="{{ $form->id }}">@unless($preview)<input type="hidden" name="submission_token" value="{{ app(\App\Services\Forms\Submissions::class)->token($form) }}">@endunless
 @foreach($form->fields as $item)
 @php
