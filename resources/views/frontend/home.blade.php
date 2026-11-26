@@ -1,33 +1,14 @@
 <x-front-layout>
-@php
-          $partners = \App\Models\Partner::select('partner_name', 'file_path')
-                      ->get();
-          $awards = \App\Models\Accomplishment::select('accomplishment_name', 'file_path')
-                      ->get();
-        @endphp
-  @php
-    $heroBackground = 'video'; // 'video' or 'image'
-    $heroImage = asset('img/cosmic_portal_4K_UHD_3840x2160.png');
-    $heroVideo = asset('videos/hero-background1.mp4');
-@endphp
+<section class="hero2" data-homepage-hero>
+    <img class="hero-background-image"
+         src="{{ asset($hero['poster']) }}"
+         width="1920" height="1080" fetchpriority="high" alt="">
 
-<section class="hero2"
-    >
-
-    {{-- Background Video --}}
-    @if ($heroBackground === 'video')
-        <video
-            class="hero-background-video"
-            autoplay
-            muted
-            loop
-            playsinline
-            preload="metadata"
-            poster="{{ $heroImage }}"
-            aria-hidden="true"
-            disablepictureinpicture>
-            <source src="{{ $heroVideo }}" type="video/mp4">
-        </video>
+    @if($hero['mode'] === 'video')
+        <video id="homepage-hero-video" class="hero-background-video"
+               data-webm-src="{{ asset($hero['video_webm']) }}" data-src="{{ asset($hero['video']) }}"
+               muted loop playsinline preload="none"
+               aria-hidden="true" disablepictureinpicture></video>
     @endif
 
     {{-- Background Overlay --}}
@@ -83,15 +64,22 @@
                             Growing Together Through Collaboration
                         </p>
 
+                        @if($partners->count() > 2)
+                            <button type="button" class="hero-carousel-toggle" data-carousel-toggle hidden
+                                    aria-label="Pause business partner logos autoplay">
+                                <i class="bi bi-pause-fill" aria-hidden="true"></i>
+                            </button>
+                        @endif
+
                         <div class="trusted-logos swiper trusted-swiper">
                             <div class="swiper-wrapper">
 
                                 @foreach ($partners as $partner)
                                     <div class="swiper-slide">
                                         <img
-                                            src="{{ asset('storage/' . $partner->file_path) }}"
+                                            src="{{ $partner['url'] }}"
                                             class="trusted-logo"
-                                            alt="{{ $partner->partner_name }}"
+                                            alt="{{ $partner['name'] }}"
                                             loading="lazy">
                                     </div>
                                 @endforeach
@@ -111,15 +99,22 @@
                             Recognised for Excellence and Innovation
                         </p>
 
+                        @if($awards->count() > 1)
+                            <button type="button" class="hero-carousel-toggle" data-carousel-toggle hidden
+                                    aria-label="Pause recognition logos autoplay">
+                                <i class="bi bi-pause-fill" aria-hidden="true"></i>
+                            </button>
+                        @endif
+
                         <div class="award-logos swiper award-swiper">
                             <div class="swiper-wrapper">
 
                                 @foreach ($awards as $award)
                                     <div class="swiper-slide">
                                         <img
-                                            src="{{ asset('storage/' . $award->file_path) }}"
+                                            src="{{ $award['url'] }}"
                                             class="trusted-logo"
-                                            alt="{{ $award->accomplishment_name }}"
+                                            alt="{{ $award['name'] }}"
                                             loading="lazy">
                                     </div>
                                 @endforeach
@@ -136,6 +131,12 @@
 
     </div>
 
+    @if($hero['mode'] === 'video')
+        <button type="button" class="hero-video-toggle" data-hero-video-toggle
+                aria-controls="homepage-hero-video" aria-label="Play background video" hidden>
+            <i class="bi bi-play-fill" aria-hidden="true"></i>
+        </button>
+    @endif
 </section>
 
   <section class="home-approach" id="our-approach">
@@ -186,17 +187,6 @@
         </div>
 
         @php
-            $services = \App\Models\Service::select(
-                'id',
-                'file_path',
-                'service_title',
-                'service_desc',
-                'service_slug'
-            )
-            ->orderBy('id')
-            ->take(3)
-            ->get();
-
             $bentoLayouts = [
                 'bento-featured',
                 'bento-secondary',
@@ -209,7 +199,7 @@
 
             @foreach ($services as $index => $service)
 
-                <a href="{{ url('/services/' . $service->service_slug) }}"
+                <a href="{{ filled($service->service_slug) ? route('services.show', $service->service_slug) : url('/services') }}"
                    class="service-bento-card {{ $bentoLayouts[$index] }}">
 
                     <!-- Card Header -->
@@ -230,9 +220,7 @@
                     <div class="bento-image">
 
                         <img
-                            src="{{ $service->file_path
-                                ? asset('storage/' . $service->file_path)
-                                : asset('img/photo-1451187580459-43490279c0fa.jpg') }}"
+                            src="{{ \App\Support\PublicImages::url($service->file_path, 'img/photo-1451187580459-43490279c0fa.jpg') }}"
                             alt=""
                             loading="lazy"
                             decoding="async"
@@ -382,17 +370,6 @@
   
 
 
-  @php
-    $str = Illuminate\Support\Str::class;
-    // Get the footer menu
-    $product = \App\Models\Product::with('features')
-                  ->select('product_name', 'product_type', 'product_desc', 'id', 'product_url', 'file_path', 'status')
-                  ->take(4) 
-                  ->get();
-            
-  @endphp
-
-  
 <section id="products" class="product-section dark-bg">
     <div class="container">
 
@@ -427,10 +404,6 @@
             </div>
         </div>
 
-        @php
-            $products = collect($product ?? [])->values();
-        @endphp
-
         <!-- Product Bento Grid -->
         <div class="product-bento-grid">
 
@@ -453,20 +426,10 @@
                         '...'
                     );
 
-                    $productUrl = trim($item->product_url ?? '');
-
-                    $isExternal = filter_var(
-                        $productUrl,
-                        FILTER_VALIDATE_URL
-                    ) && in_array(
-                        strtolower(parse_url($productUrl, PHP_URL_SCHEME) ?? ''),
-                        ['http', 'https'],
-                        true
-                    );
-
-                    $productUrl = $isExternal
-                        ? $productUrl
-                        : url('/software-solutions');
+                    $productUrl = $item->product_url;
+                    $isExternal = $productUrl && preg_match('~^https?://~i', $productUrl);
+                    $productUrl ??= url('/software-solutions');
+                    $productImage = \App\Support\PublicImages::availableUrl($item->file_path);
                 @endphp
 
                 <article class="product-bento-card
@@ -562,11 +525,11 @@
 
                         <div class="pb-logo">
 
-                            @if ($item->file_path)
+                            @if ($productImage)
 
                                 <img
-                                    src="{{ asset('storage/' . $item->file_path) }}"
-                                    alt="{{ $item->product_name }} logo"
+                                    src="{{ $productImage }}"
+                                    alt=""
                                     loading="lazy"
                                     decoding="async"
                                 >
@@ -687,20 +650,6 @@
                     'description' => 'Designing scalable, maintainable digital systems that support dependable business operations.'
                 ],
             ];
-
-            $institutions = \App\Models\Institution::select(
-                'institution_name',
-                'file_path'
-            )
-            ->whereNotNull('file_path')
-            ->get();
-
-            $trustPartners = \App\Models\Partner::select(
-                'partner_name',
-                'file_path'
-            )
-            ->whereNotNull('file_path')
-            ->get();
 
             // Populate with verified corporate statistics only.
             $trustStats = [
@@ -850,7 +799,7 @@
       </div>
 
         <!-- Corporate Partnerships -->
-        @if ($institutions->isNotEmpty() || $trustPartners->isNotEmpty())
+        @if ($institutions->isNotEmpty() || $partners->isNotEmpty())
 
             <div class="ts-partnerships">
 
@@ -882,9 +831,7 @@
                       </p>
                     </div>
 
-                </div>
-
-                 
+                    </div>
 
                 @php
                     $partnerGroups = [
@@ -892,13 +839,11 @@
                             'title' => 'Education Partners',
                             'icon' => 'bi-mortarboard',
                             'items' => $institutions,
-                            'name_field' => 'institution_name',
                         ],
                         [
                             'title' => 'Business Partners',
                             'icon' => 'bi-people',
-                            'items' => $trustPartners,
-                            'name_field' => 'partner_name',
+                            'items' => $partners,
                         ],
                     ];
                 @endphp
@@ -924,7 +869,12 @@
                                     </div>
 
                                     <!-- Swiper Navigation -->
-                                    <div class="ts-swiper-navigation">
+                                    @if($group['items']->count() > 3)
+                                    <div class="ts-swiper-navigation" data-carousel-controls hidden>
+                                        <button type="button" class="ts-swiper-pause" data-carousel-toggle
+                                                aria-label="Pause {{ $group['title'] }} autoplay">
+                                            <i class="bi bi-pause-fill" aria-hidden="true"></i>
+                                        </button>
 
                                         <button
                                             type="button"
@@ -945,6 +895,7 @@
                                         </button>
 
                                     </div>
+                                    @endif
 
                                 </div>
 
@@ -960,9 +911,8 @@
                                                 <div class="ts-logo">
 
                                                     <img
-                                                        src="{{ asset('storage/' . $item->file_path) }}"
-                                                        alt="{{ $item->{$group['name_field']} }}"
-                                                        title="{{ $item->{$group['name_field']} }}"
+                                                        src="{{ $item['url'] }}"
+                                                        alt="{{ $item['name'] }}"
                                                         loading="lazy"
                                                         decoding="async"
                                                     >
@@ -985,6 +935,7 @@
 
                 </div>
 
+                </div>
             </div>
 
         @endif
@@ -996,52 +947,6 @@
 </section>
 
 
-
-
-  @php
-      $str = Illuminate\Support\Str::class;
-
-      // Get latest published insights
-      $latestInsights = \App\Models\Insight::with('category')
-                          ->where('status', 'published')
-                          ->select('created_at', 'slug', 'uuid', 'author', 'title', 'id', 'content', 'featured_image', 'category_id')
-                          ->latest('created_at')
-                          ->take(4)
-                          ->get();
-
-      $insightCategories = \App\Models\InsightCategory::with('insights')->get();
-
-      $featuredInsight = $latestInsights->slice(0, 1);
-      $secondaryInsights = $latestInsights->slice(1, 3);
-  @endphp
-
-
-
-  
-@php
-    $latestInsights = \App\Models\Insight::with('category')
-        ->where('status', 'published')
-        ->select(
-            'id',
-            'created_at',
-            'slug',
-            'author',
-            'title',
-            'content',
-            'featured_image',
-            'category_id'
-        )
-        ->latest('created_at')
-        ->orderByDesc('id')
-        ->take(4)
-        ->get();
-
-    $featuredInsight = $latestInsights->first();
-
-    $secondaryInsights = $latestInsights
-        ->skip(1)
-        ->values();
-@endphp
 
 
 <section id="insights" class="blog-section">
@@ -1087,6 +992,10 @@
 
 
         @if ($featuredInsight)
+            @php
+                $featuredImage = $presentation->image($featuredInsight);
+                $featuredDate = $featuredInsight->publicDate();
+            @endphp
 
             <!-- Editorial Layout -->
             <div class="in-editorial-grid
@@ -1101,10 +1010,11 @@
                         <!-- Featured Image -->
                         <div class="in-featured-image">
 
-                            @if ($featuredInsight->featured_image)
+                            @if ($featuredImage)
 
                                 <img
-                                    src="{{ asset('storage/' . $featuredInsight->featured_image) }}"
+                                    src="{{ parse_url($featuredImage['url'], PHP_URL_PATH) }}"
+                                    width="{{ $featuredImage['width'] }}" height="{{ $featuredImage['height'] }}"
                                     alt=""
                                     loading="lazy"
                                     decoding="async"
@@ -1137,17 +1047,13 @@
                             <div class="in-meta">
 
                                 <span class="in-category">
-                                    {{ $featuredInsight->category->category_name ?? 'Insights' }}
+                                    {{ $featuredInsight->category?->name ?? 'Insights' }}
                                 </span>
 
-                                <span class="in-meta-dot"
-                                      aria-hidden="true"></span>
-
-                                <time datetime="{{ $featuredInsight->created_at->toDateString() }}">
-
-                                    {{ $featuredInsight->created_at->format('d M Y') }}
-
-                                </time>
+                                @if($featuredDate)
+                                    <span class="in-meta-dot" aria-hidden="true"></span>
+                                    <time datetime="{{ $featuredDate->toDateString() }}">{{ $featuredDate->format('d M Y') }}</time>
+                                @endif
 
                             </div>
 
@@ -1161,17 +1067,7 @@
                             <!-- Article Description -->
                             <p class="in-excerpt">
 
-                                {{ \Illuminate\Support\Str::limit(
-                                    \Illuminate\Support\Str::squish(
-                                        html_entity_decode(
-                                            strip_tags($featuredInsight->content ?? ''),
-                                            ENT_QUOTES | ENT_HTML5,
-                                            'UTF-8'
-                                        )
-                                    ),
-                                    180,
-                                    '...'
-                                ) }}
+                                {{ $presentation->excerpt($featuredInsight, 180) }}
 
                             </p>
 
@@ -1216,6 +1112,10 @@
                     <div class="in-secondary-list">
 
                         @foreach ($secondaryInsights as $insight)
+                            @php
+                                $image = $presentation->image($insight);
+                                $date = $insight->publicDate();
+                            @endphp
 
                             <article class="in-secondary">
 
@@ -1225,10 +1125,11 @@
                                     <!-- Article Image -->
                                     <div class="in-secondary-image">
 
-                                        @if ($insight->featured_image)
+                                        @if ($image)
 
                                             <img
-                                                src="{{ asset('storage/' . $insight->featured_image) }}"
+                                                src="{{ parse_url($image['url'], PHP_URL_PATH) }}"
+                                                width="{{ $image['width'] }}" height="{{ $image['height'] }}"
                                                 alt=""
                                                 loading="lazy"
                                                 decoding="async"
@@ -1253,7 +1154,7 @@
 
                                         <span class="in-category">
 
-                                            {{ $insight->category->category_name ?? 'Insights' }}
+                                            {{ $insight->category?->name ?? 'Insights' }}
 
                                         </span>
 
@@ -1263,28 +1164,16 @@
 
                                         <p class="in-secondary-excerpt">
 
-                                            {{ \Illuminate\Support\Str::limit(
-                                                \Illuminate\Support\Str::squish(
-                                                    html_entity_decode(
-                                                        strip_tags($insight->content ?? ''),
-                                                        ENT_QUOTES | ENT_HTML5,
-                                                        'UTF-8'
-                                                    )
-                                                ),
-                                                90,
-                                                '...'
-                                            ) }}
+                                            {{ $presentation->excerpt($insight, 90) }}
 
                                         </p>
 
 
                                         <div class="in-secondary-footer">
 
-                                            <time datetime="{{ $insight->created_at->toDateString() }}">
-
-                                                {{ $insight->created_at->format('d M Y') }}
-
-                                            </time>
+                                            @if($date)
+                                                <time datetime="{{ $date->toDateString() }}">{{ $date->format('d M Y') }}</time>
+                                            @endif
 
                                             <span class="in-arrow">
 
@@ -1373,47 +1262,11 @@
           <h3>Let's Create Something Amazing Together</h3>
           <p>Bring your ideas to life with cutting-edge technology and creative solution.</p>
           <div class="cta-buttons">
-            <a href="/contact-us" class="btn-cta-primary">Launch Your Project ></i></a>
+            <a href="/contact-us" class="btn-cta-primary">Launch Your Project &gt;</a>
             <a href="/services" class="btn-cta-secondary"><i class="bi bi-cursor"></i> Explore Services</a>
           </div>
         </div>
       </div>
     </div>
   </section>
-
-  <script>
-    document.querySelectorAll('.card').forEach(card => {
-    card.addEventListener('mouseenter', () => {
-      card.style.borderColor = '#22d3ee';
-    });
-
-    card.addEventListener('mouseleave', () => {
-      card.style.borderColor = '#1f2a44';
-    });
-  });
-
-  const tabs = document.querySelectorAll('.tab-btn');
-  const contents = document.querySelectorAll('.tab-content');
-
-  tabs.forEach(tab => {
-    tab.addEventListener('click', () => {
-
-      tabs.forEach(btn => btn.classList.remove('active'));
-      contents.forEach(content => content.classList.remove('active'));
-
-      tab.classList.add('active');
-      document.getElementById(tab.dataset.tab).classList.add('active');
-
-    });
-  });
-  </script>
-
-
-  
-
-
-  
-
-
-
 </x-front-layout>

@@ -59,7 +59,9 @@
             <div class="row mb-3">
               <label for="service_icon" class="col-sm-2 col-form-label">Service Icon</label>
               <div class="col-sm-10">
-                <input class="form-control" id="service_icon" name="service_icon" type="text" value="{{ old('service_icon') }}" required placeholder="bi bi-clock" >
+                @php($submittedIcon = old('service_icon'))
+                <input class="form-control" id="service_icon" name="service_icon" type="text" value="{{ is_string($submittedIcon) ? $submittedIcon : '' }}" maxlength="255" placeholder="bi bi-briefcase" aria-describedby="service-icon-help">
+                <small class="form-text" id="service-icon-help">Optional Bootstrap icon class. Leave blank to use bi bi-briefcase.</small>
                 @error('service_icon')
                   <small class="text-danger">{{ $message }}</small>
                 @enderror
@@ -79,7 +81,7 @@
             </div>
 
             <div class="col-12">
-              <label for="service_content">Content:</label>
+              <label for="content">Content:</label>
               <textarea data-admin-rich-text="fallback" id="content" name="service_content" class="form-control" required>{{ old('service_content') }}</textarea>
               @error('service_content')
                 <small class="text-danger">{{ $message }}</small>

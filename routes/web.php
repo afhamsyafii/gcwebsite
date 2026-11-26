@@ -18,9 +18,7 @@ use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
-Route::get('/', function () {
-    return view('frontend.home');
-});
+Route::get('/', Frontend\HomeController::class);
 Route::get('/about-us', function () {
     return view('frontend.about');
 });

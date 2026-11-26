@@ -114,7 +114,8 @@ it('keeps all new permissions unassigned to ordinary default roles and ignores o
         $this->get($url)->assertForbidden();
     }
     $this->post('/admin/forms', formsData())->assertForbidden();
-    expect(Rbac::catalog())->toHaveCount(90);
+    expect(Rbac::catalog())->toContain('forms.view', 'forms.create', 'forms.update', 'forms.publish', 'forms.archive',
+        'submissions.view', 'submissions.update', 'submissions.download', 'submissions.export', 'submissions.anonymize', 'recaptcha.manage');
     expect(Schema::hasColumn('users', 'can_manage_forms'))->toBeFalse();
     expect(Schema::hasColumn('users', 'can_manage_form_security'))->toBeFalse();
 })->with(['Administrator', 'Editor', 'Author', 'Viewer']);

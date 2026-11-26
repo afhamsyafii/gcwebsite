@@ -39,7 +39,7 @@ if (! file_exists(public_path('storage')) && ! is_link(public_path('storage'))) 
     Artisan::call('storage:link');
 }
 CompanyDetails::first()->update(['email' => 'office@example.test', 'phone' => '+60 12-3456789']);
-$s = Service::create(['service_title' => 'Synthetic Business Service', 'service_slug' => 'synthetic-business-service', 'service_desc' => 'Existing synthetic service description', 'service_content' => '<h2>Existing service format</h2><p>Existing business content.</p>', 'file_path' => 'missing-service.png', 'service_icon' => '']);
+$s = Service::create(['service_title' => 'Synthetic Business Service', 'service_slug' => 'synthetic-business-service', 'service_desc' => 'Existing synthetic service description', 'service_content' => '<h2>Existing service format</h2><p>Existing business content.</p>', 'file_path' => 'missing-service.png', 'service_icon' => 'service_icons/legacy.png']);
 $p = Product::create(['product_name' => 'Synthetic Software', 'product_group' => 'General', 'product_type' => 'Cloud', 'product_desc' => 'Existing synthetic product description', 'product_url' => 'https://example.test/software', 'file_path' => 'missing-product.png', 'status' => true]);
 $p->features()->create(['feature_title' => 'Existing capability', 'sort_order' => 0]);
 $p->pricing()->create(['pricing_name' => 'Existing Plan', 'price' => 12.5, 'pricing_duration' => 'month']);

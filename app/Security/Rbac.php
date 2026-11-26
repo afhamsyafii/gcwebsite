@@ -120,7 +120,7 @@ final class Rbac
             return true;
         }
         // RBAC administration and new CMS module capabilities always require explicit grants.
-        if (in_array(explode('.', $permission)[0], ['roles', 'permissions', 'audit', 'forms', 'submissions', 'recaptcha', 'knowledge', 'faqs'])) {
+        if (in_array(explode('.', $permission)[0], ['roles', 'permissions', 'audit', 'forms', 'submissions', 'recaptcha', 'knowledge', 'faqs', 'accomplishments'])) {
             return self::assigned($user, $permission);
         }
         if (! $user->rbac_managed && ! self::state()->enforced) {

@@ -8,6 +8,8 @@ use App\Security\Rbac;
 use App\Services\Website\Administration;
 use App\Services\Website\ProcessingFailure;
 use App\Services\Website\PublicImageUploads;
+use App\Support\ServiceIcon;
+use Closure;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -39,17 +41,22 @@ class ServiceController extends Controller
     private function save(Request $r, ?Service $service = null)
     {
         $data = $r->validate([
-            'service_title' => 'required|string|max:255', 
-            'service_desc' => 'required|string|max:255', 
-            'service_content' => 'required|string|max:200000', 
-            'service_icon' => 'required|string|max:255', 
-            'file_path' => 'nullable|image|mimes:jpeg,png,jpg,gif|extensions:jpeg,png,jpg,gif|max:2048'
-            ] + ($service ? ['_version' => 'required|string|size:64'] : []));
+            'service_title' => 'required|string|max:255',
+            'service_desc' => 'required|string|max:255',
+            'service_content' => 'required|string|max:200000',
+            'service_icon' => ['bail', 'nullable', 'string', 'max:255', static function (string $attribute, string $value, Closure $fail): void {
+                if (ServiceIcon::normalize($value) === null) {
+                    $fail('Enter a supported Bootstrap icon class, such as bi bi-briefcase.');
+                }
+            }],
+            'file_path' => 'nullable|image|mimes:jpeg,png,jpg,gif|extensions:jpeg,png,jpg,gif|max:2048',
+        ] + ($service ? ['_version' => 'required|string|size:64'] : []));
+        $icon = array_key_exists('service_icon', $data) ? ServiceIcon::normalize($data['service_icon']) ?? ServiceIcon::DEFAULT : null;
         $prepared = [];
         $uploads = app(PublicImageUploads::class);
         try {
-            $prepared = $uploads->prepare(array_filter([ 'file_path' => $r->file('file_path')]), ['file_path' => 'service_images']);
-            Rbac::mutate(function () use ($r, $service, $data, $prepared) {
+            $prepared = $uploads->prepare(array_filter(['file_path' => $r->file('file_path')]), ['file_path' => 'service_images']);
+            Rbac::mutate(function () use ($r, $service, $data, $icon, $prepared) {
                 $actor = Administration::actor($r->user(), (string) $r->session()->get('auth_version'), $service ? 'services.update' : 'services.create');
                 $current = $service ? Service::whereKey($service->id)->lockForUpdate()->firstOrFail() : new Service;
                 if ($service) {
@@ -62,7 +69,8 @@ class ServiceController extends Controller
                     $current->service_slug = substr($slug, 0, 180).'-'.Str::lower(Str::random(12));
                     $current->file_path = '';
                 }
-                $current->fill(Arr::only($data, ['service_title', 'service_desc', 'service_content', 'service_icon']) + $prepared)->save();
+                $current->service_icon = $icon ?? $current->service_icon;
+                $current->fill(Arr::only($data, ['service_title', 'service_desc', 'service_content']) + $prepared)->save();
                 Rbac::audit($service ? 'service.updated' : 'service.created', 'service:'.$current->id, [], $actor->id);
             });
         } catch (\Throwable $e) {

@@ -1,0 +1,220 @@
+{
+  "candidate": {
+    "390": {
+      "median_lcp_ms": 448,
+      "median_cls": 0.0,
+      "samples": [
+        {
+          "lcp": 408,
+          "cls": 2.3150522317188985e-05,
+          "lcpElement": "hero-background-image"
+        },
+        {
+          "lcp": 660,
+          "cls": 2.3150522317188985e-05,
+          "lcpElement": "hero-background-image"
+        },
+        {
+          "lcp": 448,
+          "cls": 2.3150522317188985e-05,
+          "lcpElement": "hero-background-image"
+        }
+      ]
+    },
+    "1440": {
+      "median_lcp_ms": 696,
+      "median_cls": 0.0014,
+      "samples": [
+        {
+          "lcp": 500,
+          "cls": 0.0014245113168724279,
+          "lcpElement": "hero-background-image"
+        },
+        {
+          "lcp": 880,
+          "cls": 0.0014245113168724279,
+          "lcpElement": "hero-background-image"
+        },
+        {
+          "lcp": 696,
+          "cls": 0.0014245113168724279,
+          "lcpElement": "hero-background-image"
+        }
+      ]
+    }
+  },
+  "public_route_checks": [
+    {
+      "path": "/about-us",
+      "width": 320
+    },
+    {
+      "path": "/services",
+      "width": 320
+    },
+    {
+      "path": "/services/enterprise-software",
+      "width": 320
+    },
+    {
+      "path": "/software-solutions",
+      "width": 320
+    },
+    {
+      "path": "/careers",
+      "width": 320
+    },
+    {
+      "path": "/careers/test-engineer",
+      "width": 320
+    },
+    {
+      "path": "/careers/test-engineer/apply",
+      "width": 320
+    },
+    {
+      "path": "/insights",
+      "width": 320
+    },
+    {
+      "path": "/insights/a-practical-guide-to-change",
+      "width": 320
+    },
+    {
+      "path": "/knowledge-center",
+      "width": 320
+    },
+    {
+      "path": "/knowledge-center/search",
+      "width": 320
+    },
+    {
+      "path": "/knowledge-center/category/getting-started",
+      "width": 320
+    },
+    {
+      "path": "/knowledge-center/synthetic-guide",
+      "width": 320
+    },
+    {
+      "path": "/faqs",
+      "width": 320
+    },
+    {
+      "path": "/contact-us",
+      "width": 320
+    },
+    {
+      "path": "/pages/synthetic-custom-page",
+      "width": 320
+    },
+    {
+      "path": "/about-us",
+      "width": 1440
+    },
+    {
+      "path": "/services",
+      "width": 1440
+    },
+    {
+      "path": "/services/enterprise-software",
+      "width": 1440
+    },
+    {
+      "path": "/software-solutions",
+      "width": 1440
+    },
+    {
+      "path": "/careers",
+      "width": 1440
+    },
+    {
+      "path": "/careers/test-engineer",
+      "width": 1440
+    },
+    {
+      "path": "/careers/test-engineer/apply",
+      "width": 1440
+    },
+    {
+      "path": "/insights",
+      "width": 1440
+    },
+    {
+      "path": "/insights/a-practical-guide-to-change",
+      "width": 1440
+    },
+    {
+      "path": "/knowledge-center",
+      "width": 1440
+    },
+    {
+      "path": "/knowledge-center/search",
+      "width": 1440
+    },
+    {
+      "path": "/knowledge-center/category/getting-started",
+      "width": 1440
+    },
+    {
+      "path": "/knowledge-center/synthetic-guide",
+      "width": 1440
+    },
+    {
+      "path": "/faqs",
+      "width": 1440
+    },
+    {
+      "path": "/contact-us",
+      "width": 1440
+    },
+    {
+      "path": "/pages/synthetic-custom-page",
+      "width": 1440
+    }
+  ],
+  "baseline": {
+    "390": {
+      "median_lcp_ms": 1044,
+      "median_cls": 0.0,
+      "samples": [
+        {
+          "lcp": 1044,
+          "cls": 2.3150522317188985e-05,
+          "lcpElement": "hero-background-video"
+        },
+        {
+          "lcp": 1076,
+          "cls": 2.3150522317188985e-05,
+          "lcpElement": "hero-background-video"
+        },
+        {
+          "lcp": 988,
+          "cls": 2.3150522317188985e-05,
+          "lcpElement": "hero-background-video"
+        }
+      ]
+    },
+    "1440": {
+      "median_lcp_ms": 1072,
+      "median_cls": 0.0003,
+      "samples": [
+        {
+          "lcp": 1072,
+          "cls": 0.00031383359723293895,
+          "lcpElement": "hero-background-video"
+        },
+        {
+          "lcp": 992,
+          "cls": 0.00032274084522890945,
+          "lcpElement": "hero-background-video"
+        },
+        {
+          "lcp": 1252,
+          "cls": 0.0011986619737413195,
+          "lcpElement": "hero-background-video"
+        }
+      ]
+    }
+  }
+}

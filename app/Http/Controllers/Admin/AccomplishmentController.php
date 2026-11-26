@@ -3,99 +3,92 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
 use App\Models\Accomplishment;
-use Illuminate\Support\Facades\Storage;
+use App\Security\Rbac;
+use App\Services\Website\Administration;
+use App\Services\Website\ProcessingFailure;
+use App\Services\Website\PublicImageUploads;
+use Illuminate\Database\QueryException;
+use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 
 class AccomplishmentController extends Controller
 {
     public function index()
     {
-        return view('admin.accomplishments.index', [
-            'accomplishments' => Accomplishment::all(), // Replace with actual accomplishment data retrieval
-        ]);
+        return view('admin.accomplishments.index', ['accomplishments' => Accomplishment::all()]);
     }
 
     public function create()
     {
         return view('admin.accomplishments.create');
     }
+
     public function store(Request $request)
     {
-        // Validate and store the new accomplishment
-        request()->validate([
-            'accomplishment_name' => 'required|string|max:255',
-            'desc' => 'string',
-            'file_path' => 'required|file|mimes:jpg,jpeg,png,svg|extensions:jpg,jpeg,png,svg|max:4096',
-            'award_date' => 'required|date',
-            'award_by' => 'string|max:255',
-            'is_active' => 'boolean',
-            'sort_order' => 'integer',
-        ]);
-
-        Accomplishment::create([
-            'accomplishment_name' => $request->input('accomplishment_name'),
-            'desc' => $request->input('desc'),
-            'file_path' => $request->file('file_path')->store('accomplishments_files', 'public'),
-            'award_date' => $request->input('award_date'),
-            'award_by' => $request->input('award_by'),
-            'is_active' => $request->input('is_active', true),
-            'sort_order' => $request->input('sort_order', 1),
-        ]);
-
-        return redirect('/admin/accomplishments')->with('success', 'Accomplishment created successfully.');
+        return $this->save($request);
     }
 
     public function show(string $id)
     {
-        //
+        abort(404); // There is no individual admin detail screen.
     }
 
     public function edit(string $id)
     {
         $accomplishment = Accomplishment::findOrFail($id);
+
         return view('admin.accomplishments.edit', compact('accomplishment'));
     }
 
     public function update(Request $request, string $id)
     {
-        // Validate and update the accomplishment
-        request()->validate([
+        return $this->save($request, $id);
+    }
+
+    private function save(Request $request, ?string $id = null)
+    {
+        $data = $request->validate([
             'accomplishment_name' => 'required|string|max:255',
-            'desc' => 'string',
-            'file_path' => 'nullable|file|mimes:jpg,jpeg,png,svg|extensions:jpg,jpeg,png,svg|max:4096',
+            'desc' => 'required|string|max:255',
+            'file_path' => ($id === null ? 'required' : 'nullable').'|file|image|mimes:jpg,jpeg,png|extensions:jpg,jpeg,png|max:4096',
             'award_date' => 'required|date',
-            'award_by' => 'string|max:255',
+            'award_by' => 'required|string|max:255',
             'is_active' => 'boolean',
             'sort_order' => 'integer',
         ]);
 
-        $accomplishment = Accomplishment::findOrFail($id);
+        $uploads = app(PublicImageUploads::class);
+        $prepared = [];
+        $action = $id === null ? 'create' : 'update';
 
-        // If a new file is uploaded, delete the old one and store the new one
-        if ($request->hasFile('file_path')) {
-            Storage::disk('public')->delete($accomplishment->file_path);
-            $accomplishment->file_path = $request->file('file_path')->store('accomplishments_files', 'public');
+        try {
+            $prepared = $uploads->prepare(array_filter(['file_path' => $request->file('file_path')]), ['file_path' => 'accomplishments_files'], 4096);
+            Rbac::mutate(function () use ($request, $id, $data, $prepared, $action) {
+                $actor = Administration::actor($request->user(), (string) $request->session()->get('auth_version'), 'accomplishments.'.$action);
+                $record = $id === null ? new Accomplishment : Accomplishment::lockForUpdate()->findOrFail($id);
+                $record->fill(Arr::except($data, 'file_path') + $prepared)->save();
+                Rbac::audit($action === 'create' ? 'accomplishment.created' : 'accomplishment.updated', 'accomplishment:'.$record->getKey(), [], $actor->id);
+            });
+        } catch (\Throwable $error) {
+            $uploads->discard($prepared);
+            if ($error instanceof ProcessingFailure || $error instanceof QueryException) {
+                return response()->json(['message' => 'Accomplishment could not be saved. Existing images have been retained.'], 503);
+            }
+            throw $error;
         }
 
-        $accomplishment->update([
-            'accomplishment_name' => $request->input('accomplishment_name'),
-            'desc' => $request->input('desc'),
-            'award_date' => $request->input('award_date'),
-            'award_by' => $request->input('award_by'),
-            'is_active' => $request->input('is_active', true),
-            'sort_order' => $request->input('sort_order', 1),
-        ]);
-
-        return redirect('/admin/accomplishments')->with('success', 'Accomplishment updated successfully.');
+        return redirect()->route('accomplishments.index')->with('success', 'Accomplishment saved successfully.');
     }
 
-    public function destroy(string $id)
+    public function destroy(Request $request, string $id)
     {
-        $accomplishment = Accomplishment::findOrFail($id);
-        Storage::disk('public')->delete($accomplishment->file_path);
-        $accomplishment->delete();
+        Rbac::mutate(function () use ($request, $id) {
+            $actor = Administration::actor($request->user(), (string) $request->session()->get('auth_version'), 'accomplishments.delete');
+            Accomplishment::lockForUpdate()->findOrFail($id)->delete();
+            Rbac::audit('accomplishment.deleted', 'accomplishment:'.$id, [], $actor->id);
+        });
 
-        return redirect('/admin/accomplishments')->with('success', 'Accomplishment deleted successfully.');
+        return redirect()->route('accomplishments.index')->with('success', 'Accomplishment deleted successfully.');
     }
 }

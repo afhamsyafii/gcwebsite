@@ -1,5 +1,5 @@
 from pathlib import Path
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 from urllib.parse import urlparse
 import json,os,subprocess,traceback
 base=os.environ.get('STAFF_UI_BASE_URL','http://127.0.0.1:8778');out=Path(os.environ.get('STAFF_UI_ARTIFACTS','/tmp/gc-phase2b-ui-evidence'));out.mkdir(parents=True,exist_ok=True)
@@ -42,7 +42,26 @@ try:
   viewer=login(context(),'viewer@phase2b.test');assert viewer.goto(base+'/admin/contacts').status==403;assert viewer.goto(base+'/notifications').status==403
   results.append('PASS: authorized review/read/read-all, permission-aware delete controls, safe destinations and restricted-role denial.')
   stage='service editing stable URLs and contact deletion'
-  admin=login(context(),'root@phase2b.test');admin.goto(base+'/admin/services');admin.get_by_role('link',name='Edit service',exact=True).first.click();admin.get_by_label("Service's Title",exact=True).fill('Renamed Synthetic Service');admin.get_by_role('button',name='Submit',exact=True).click();admin.wait_for_url('**/admin/services');assert visitor.goto(base+'/services/synthetic-business-service').status==200
+  admin=login(context(),'root@phase2b.test')
+  admin.goto(base+'/admin/services')
+  admin.get_by_role('link',name='Edit service',exact=True).first.click()
+  title=admin.get_by_label("Service's Title",exact=True)
+  icon=admin.get_by_label('Service Icon',exact=True)
+  expect(icon).to_have_value('bi bi-briefcase')
+  title.fill('Renamed Synthetic Service')
+  icon.fill('bi bi-unavailable')
+  admin.get_by_role('button',name='Submit',exact=True).click()
+  expect(admin.get_by_text('Enter a supported Bootstrap icon class, such as bi bi-briefcase.',exact=True).first).to_be_visible()
+  expect(title).to_have_value('Renamed Synthetic Service')
+  expect(icon).to_have_value('bi bi-unavailable')
+  admin.screenshot(path=str(out/'website-service-icon-validation.png'),full_page=True)
+  icon.fill('BI-CLOCK')
+  admin.get_by_role('button',name='Submit',exact=True).click()
+  admin.wait_for_url('**/admin/services')
+  assert visitor.goto(base+'/services/synthetic-business-service').status==200
+  expect(visitor.locator('.service-content')).to_contain_text('Existing service format')
+  visitor.goto(base+'/services')
+  expect(visitor.locator('i.bi.bi-clock')).to_have_count(1)
   admin.goto(base+'/admin/contacts');admin.once('dialog',lambda d:d.accept());admin.get_by_role('button',name='Delete',exact=True).first.click();admin.wait_for_url('**/admin/contacts');assert admin.get_by_role('status').is_visible();admin.goto(base+'/notifications');assert admin.locator('main form[action*="/notifications/read/"]').count()==1
   results.append('PASS: service edits preserve shared URLs and formatting; authorized Contact deletion removes its notification without affecting other accepted history.')
   browser.close()

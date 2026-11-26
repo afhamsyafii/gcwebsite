@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Support\CmsHtml;
+use App\Support\ServiceIcon;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -14,6 +15,11 @@ class Service extends Model
     protected $table = 'services';
 
     protected $guarded = [];
+
+    protected function serviceIcon(): Attribute
+    {
+        return Attribute::get(fn ($value) => ServiceIcon::normalize($value) ?? ServiceIcon::DEFAULT);
+    }
 
     protected function serviceContent(): Attribute
     {
