@@ -34,7 +34,17 @@ try:
   visitor.get_by_label('Your Name',exact=True).fill('Synthetic Quote Visitor');visitor.get_by_label('Your Email',exact=True).fill('quote@example.test');visitor.get_by_label('Your Phone Number',exact=True).fill('0000000000');visitor.get_by_label('Your Message',exact=True).fill('Synthetic quotation request');quote=visitor.locator('form[data-website-message]').evaluate('(f)=>Object.fromEntries(new FormData(f))');visitor.get_by_role('button',name='Submit',exact=True).click();visitor.wait_for_load_state('networkidle');assert visitor.get_by_role('status').is_visible();assert visitor.context.request.post(base+'/services/synthetic-business-service',form=quote,max_redirects=0).status==302;assert visitor.goto(base+'/services/does-not-exist').status==404
   subprocess.check_call(['php','tests/Browser/website-fixture.php','--assert-accepted']);results.append('PASS: quotation validates an existing service, preserves accepted Contact association/history and deduplicates retries; missing services return 404.')
   stage='software rendering safe links and fallbacks'
-  visitor.goto(base+'/software-solutions');assert visitor.get_by_text('Existing capability',exact=True).is_visible();assert visitor.get_by_text('Existing Plan',exact=True).is_visible();assert visitor.get_by_text('12.50',exact=True).is_visible();assert visitor.get_by_role('link',name='Visit Product',exact=False).get_attribute('rel')=='noopener noreferrer';assert visitor.locator('.icon-box img').evaluate('(e)=>e.complete&&e.naturalWidth>0');visitor.screenshot(path=str(out/'website-software-mobile.png'),full_page=True)
+  visitor.goto(base+'/software-solutions')
+  card=visitor.get_by_role('article',name='Synthetic Software')
+  expect(card.get_by_text('Existing capability',exact=True).first).to_be_visible()
+  expect(card.get_by_text('Existing Plan',exact=True)).to_be_hidden()
+  card.locator('summary').press('Enter')
+  expect(card.get_by_text('Existing Plan',exact=True)).to_be_visible()
+  expect(card.get_by_text('RM 12.50',exact=True)).to_be_visible()
+  assert card.locator('.software-card__content a').get_attribute('rel')=='noopener noreferrer'
+  assert card.locator('.software-plan a').get_attribute('rel')=='noopener noreferrer'
+  expect(card.locator('.software-card__logo img')).not_to_have_js_property('naturalWidth',0)
+  visitor.screenshot(path=str(out/'website-software-mobile.png'),full_page=True)
   results.append('PASS: Software Solutions preserves product facts, features and pricing with safe external links and working image fallback.')
   stage='restricted contact reviewer and notification reads'
   reviewer=login(context(),'contact-reader@phase2b.test');reviewer.goto(base+'/admin/contacts');assert reviewer.get_by_role('button',name='Delete',exact=True).count()==0;reviewer.get_by_role('link',name='View',exact=True).first.click();assert reviewer.locator('main').get_by_text('Email notification:',exact=False).is_visible()

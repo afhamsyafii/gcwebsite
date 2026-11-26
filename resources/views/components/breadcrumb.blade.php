@@ -1,24 +1,29 @@
-<section class="breadcrumb-header">
-    <div class="breadcrumb-overlay"></div>
+@props(['title', 'links' => [], 'compact' => false])
 
-    <div class="breadcrumb-content container">
+<section class="{{ $compact ? 'software-breadcrumb' : 'breadcrumb-header' }}">
+    @unless($compact)
+        <div class="breadcrumb-overlay"></div>
+    @endunless
 
-        <h1 class="page-title">{{ $title }}</h1>
+    <div class="{{ $compact ? 'software-breadcrumb__content' : 'breadcrumb-content container' }}">
+        @unless($compact)
+            <h1 class="page-title">{{ $title }}</h1>
+        @endunless
 
-        <div class="breadcrumb">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
             <a href="/">Home</a>
 
             @foreach($links as $link)
-                <span>/</span>
+                <span aria-hidden="true">/</span>
 
                 @if(isset($link['url']))
                     <a href="{{ $link['url'] }}">{{ $link['label'] }}</a>
                 @else
-                    <span class="current">{{ $link['label'] }}</span>
+                    <span class="current" aria-current="page">{{ $link['label'] }}</span>
                 @endif
             @endforeach
 
-        </div>
+        </nav>
 
     </div>
 </section>

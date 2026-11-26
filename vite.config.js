@@ -9,6 +9,7 @@ export default defineConfig({
                 'resources/js/app.js',
                 'resources/css/admin.css',
                 'resources/js/main1.js',
+                'resources/js/software-solutions.js',
                 'resources/js/admin.js',
                 'resources/css/style.css',
             ],

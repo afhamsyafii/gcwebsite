@@ -27,9 +27,7 @@ Route::get('/careers', [Frontend\CareerController::class, 'index'])->name('front
 Route::get('/careers/{slug}/apply', [Frontend\CareerApplicationController::class, 'create'])->name('frontend.careers.apply');
 Route::post('/careers/{slug}/apply', [Frontend\CareerApplicationController::class, 'store'])->middleware('throttle:5,1,career-submit:')->name('frontend.careers.submit');
 Route::get('/careers/{slug}', [Frontend\CareerController::class, 'show'])->name('frontend.careers.show');
-Route::get('/software-solutions', function () {
-    return view('frontend.product');
-});
+Route::get('/software-solutions', Frontend\SoftwareSolutionsController::class);
 
 Route::get('/services', function () {
     return view('frontend.services.index');
