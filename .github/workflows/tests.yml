@@ -824,10 +824,19 @@ jobs:
       - run: npm ci && npm run build
       - run: pip install playwright==1.62.0 && python -m playwright install --with-deps chromium
       - run: bash tests/Browser/run-homepage.sh
+      - name: Verify the Software Solutions catalogue
+        run: bash tests/Browser/run-software.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: homepage-browser-evidence
           path: /tmp/gc-homepage-evidence
+          if-no-files-found: ignore
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: software-catalogue-evidence
+          path: /tmp/gc-software-evidence
           if-no-files-found: ignore
           retention-days: 14

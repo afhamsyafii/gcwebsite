@@ -1,116 +1,96 @@
-<x-page-layout title="Software Solutions" :links="[['label' => 'Software Solutions']]">
-    <section class="product-page">
-        <div class="container">
+<x-front-layout>
+    <x-slot:head>
+        @vite('resources/js/software-solutions.js')
+    </x-slot:head>
 
-            <div class="section-header">
-                <div class="sh-highlight">
-                    <p><i class="bi bi-diamond-fill"></i> Our Products</p>
-                </div>
+    <div class="software-catalogue" data-software-catalogue>
+        <div class="software-shell">
+            <x-breadcrumb title="Software Solutions" :links="[['label' => 'Software Solutions']]" compact />
 
-                <div class="sh-title justify-items-center">
-                    <h2>Powerful Software Solutions for Modern Businesses</h2>
-                </div>
-
-                <div class="sh-description">
-                    <p>
-                    Explore our suite of battle-tested products trusted by thousands of companies worldwide. Subscribe and start building today.
-                    </p>
-                </div>
-            </div>
-
-            @php
-                $str = Illuminate\Support\Str::class;
-                // Get the footer menu
-                $products = \App\Models\Product::with('features', 'pricing')
-                            ->where('status', true) 
-                            ->get();
-                        
-            @endphp
-
-            @forelse ( $products as $product )
-                <div class="product-list">
-
-                    <div class="product-header">
-                        <div class="icon-box" >
-                                <img src="{{ \App\Support\PublicImages::url($product->file_path) }}"
-                                    width="90"
-                                    alt="{{ $product->product_name }}">
-                        </div>
-                        <h2>{{ $product->product_name }}</h2>
-                        <p><strong>{{ $product->product_type }}</strong></p>
-                        <p>{{ $product->product_desc }}</p>
-
-                        <div class="cta-url">
-                            @if($product->product_url)
-                                <a href="{{ $product->product_url ?: '#' }}" target="_blank" rel="noopener noreferrer">
-                                    Visit Product >
-                                </a>
-                            @endif
-                        </div>
+            <section class="software-hero" aria-labelledby="software-heading">
+                <div class="software-hero__copy">
+                    <p class="software-kicker">Our Digital Ecosystem</p>
+                    <div>
+                        <h1 id="software-heading">Smarter software. Better business.</h1>
+                        <p class="software-hero__description">Discover our ecosystem of intelligent digital solutions designed to simplify operations, enhance productivity and empower businesses to grow with confidence.</p>
+                        <a class="software-button software-button--light" href="#software-products">
+                            Explore Solutions <i class="bi bi-arrow-down" aria-hidden="true"></i>
+                        </a>
                     </div>
+                </div>
 
-                    <!-- FEATURES -->
-                    @if($product->features->count())
-                    <div class="features">
-                        @foreach($product->features as $feature)
-                            <div class="feature-card"><i class="bi bi-check-circle"></i> {{ $feature->feature_title }}</div>
-                        @endforeach
-                    </div>
-                    @endif
+                <div class="software-orbit" aria-hidden="true">
+                    <span class="software-orbit__ring"></span>
+                    <span class="software-orbit__ring"></span>
+                    <span class="software-orbit__ring"></span>
+                    <span class="software-orbit__ring"></span>
+                    <span class="software-orbit__node software-orbit__node--ai">AI</span>
+                    <span class="software-orbit__node software-orbit__node--erp">ERP</span>
+                    <span class="software-orbit__node software-orbit__node--hr">HR</span>
+                    <span class="software-orbit__node software-orbit__node--lms">LMS</span>
+                    <span class="software-orbit__node software-orbit__node--centre">GC</span>
+                </div>
+            </section>
 
-                    {{-- PRICING --}}
-                    @if($product->pricing->count())
-                    <div class="pricing-wrapper mt-5">
-                        <div class="row justify-content-center">
+            <section id="software-products" class="software-products" aria-labelledby="software-products-heading">
+                <header class="software-products__heading">
+                    <p class="software-kicker">Explore Our Products</p>
+                    <h2 id="software-products-heading" tabindex="-1">Find the right solution for your business.</h2>
+                </header>
 
-                            @foreach($product->pricing as $plan)
-
-                            <div class="col-lg-4 col-md-6 mb-4">
-                                <div class="pricing-card {{ $plan->is_popular ? 'popular' : '' }}">
-
-                                    @if($plan->is_popular)
-                                        <div class="popular-badge2">
-                                            Most Popular
-                                        </div>
-                                    @endif
-
-                                    <div class="pricing-header text-center">
-                                        <h4 class="plan-name">{{ $plan->pricing_name }}</h4>
-
-                                        <div class="plan-price">
-                                            <span class="currency">RM</span>
-                                            <span class="amount">{{ number_format($plan->price, 2) }}</span>
-                                            <span class="duration">/{{ ucfirst($plan->pricing_duration) }}</span>
-                                        </div>
-                                    </div>
-
-                                    @if($plan->pricing_details)
-                                        <div class="pricing-details text-center">
-                                            <p>{!! nl2br(e($plan->pricing_details)) !!}</p>
-                                        </div>
-                                    @endif
-
-                                    <div class="text-center mt-4">
-                                        @if($product->product_url)<a href="{{ $product->product_url }}" class="pricing-btn" target="_blank" rel="noopener noreferrer">Get Started</a>@else<span class="pricing-btn" aria-disabled="true">Get Started</span>@endif
-                                    </div>
-
-                                </div>
+                @if($products->isNotEmpty())
+                    <div class="software-controls" data-software-controls hidden>
+                        <div class="software-search-row">
+                            <form class="software-search" role="search">
+                                <label class="visually-hidden" for="software-search-input">Search software solutions</label>
+                                <i class="bi bi-search" aria-hidden="true"></i>
+                                <input id="software-search-input" type="search" placeholder="Search software solutions…" autocomplete="off" data-software-search>
+                            </form>
+                            <p class="software-count" role="status" data-software-count>{{ $products->count() }} {{ Str::plural('solution', $products->count()) }}</p>
+                        </div>
+                        <div class="software-filter-row">
+                            <div class="software-filters" role="group" aria-label="Product categories">
+                                <button type="button" aria-pressed="true" data-software-filter="">All Products</button>
+                                @foreach($categories as $entry)
+                                    <button type="button" aria-pressed="false" data-software-filter="{{ $entry['categoryKey'] }}">{{ $entry['category'] }}</button>
+                                @endforeach
                             </div>
-
-                            @endforeach
-
+                            <button class="software-reset" type="button" data-software-reset hidden>Clear filters</button>
                         </div>
                     </div>
-                    @endif
+                @endif
 
+                <div class="software-list">
+                    @forelse($products as $entry)
+                        @include('frontend.software.card', $entry)
+                    @empty
+                        <div class="software-empty">
+                            <i class="bi bi-box-seam" aria-hidden="true"></i>
+                            <h3>No software solutions are listed yet.</h3>
+                            <p>Contact our team to discuss what you need.</p>
+                            <a class="software-button" href="{{ url('/contact-us') }}#contact">Enquire Now <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                        </div>
+                    @endforelse
                 </div>
-                
-                <hr>
 
-            @empty
-                <p>No software solutions are listed at the moment. Please contact us for assistance.</p>
-            @endforelse
+                @if($products->isNotEmpty())
+                    <div class="software-empty" data-software-empty hidden>
+                        <i class="bi bi-search" aria-hidden="true"></i>
+                        <h3>No solutions match your search.</h3>
+                        <p>Try a different term or clear your search and category filter.</p>
+                        <button class="software-button" type="button" data-software-reset>Clear filters</button>
+                    </div>
+                @endif
+            </section>
 
+            <section class="software-consult" aria-labelledby="software-consult-heading">
+                <p class="software-kicker">Let’s Find Your Solution</p>
+                <h2 id="software-consult-heading">Not sure which software is right for you?</h2>
+                <p>Speak with our team to discover solutions tailored to your business requirements.</p>
+                <a class="software-button software-button--light" href="{{ url('/contact-us') }}#contact">
+                    Contact Our Team <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                </a>
+            </section>
         </div>
-    </section>
-</x-page-layout>
+    </div>
+</x-front-layout>

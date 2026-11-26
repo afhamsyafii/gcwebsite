@@ -38,6 +38,7 @@
 
     <!-- Template Main CSS File -->
     @vite(['resources/js/main1.js', 'resources/css/style.css'])
+    {{ $head ?? '' }}
 
 </head>
 <body>
