@@ -4,7 +4,7 @@
     $statementCount = (int) filled($profile->vision) + (int) filled($profile->mission);
 @endphp
 <x-front-layout :company="$company" :preview-title="$preview ? 'About Us' : null">
-    <x-slot:head>@vite('resources/css/about.css')</x-slot:head>
+    <x-slot:head>@vite(['resources/css/about.css', 'resources/js/about.js'])</x-slot:head>
 
     <div class="about-editorial">
         @if($preview)
@@ -59,8 +59,8 @@
                         <a class="about-text-link" href="{{ url('/services') }}">Discover our expertise <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
                     </div>
                 </div>
-                @if($images['introduction'])
-                    <img class="about-story-image" src="{{ $images['introduction'] }}" alt="{{ $profile->introduction_image_alt }}" width="1280" height="580" loading="lazy" decoding="async">
+                @if($images['introduction'] || $showVideo)
+                    @include('frontend.about.company-media')
                 @endif
             </div>
         </section>
@@ -132,29 +132,6 @@
         @endif
 
         @include('frontend.about.credibility')
-
-        @if($showVideo)
-            <section class="about-section-panel" aria-labelledby="about-film">
-                <div class="about-shell about-film">
-                    <div>
-                        <p class="about-kicker">Corporate media</p>
-                        <h2 id="about-film">Watch our corporate film.</h2>
-                        @if($profile->video_transcript)
-                            <details class="about-transcript">
-                                <summary>Read the transcript</summary>
-                                <p>{{ $profile->video_transcript }}</p>
-                            </details>
-                        @endif
-                    </div>
-                    <video controls preload="none" playsinline width="1280" height="720" poster="{{ asset('img/about/company-768.webp') }}" aria-label="Gold-Cheers corporate film">
-                        <source src="{{ asset(\App\Services\Corporate\Media::WEBM) }}" type="video/webm">
-                        <source src="{{ asset(\App\Services\Corporate\Media::VIDEO) }}" type="video/mp4">
-                        <track kind="captions" label="Malay captions" srclang="ms" src="{{ route('about.captions') }}" default>
-                        Your browser does not support HTML video.
-                    </video>
-                </div>
-            </section>
-        @endif
 
         @if($people->isNotEmpty() || $images['team'])
             <section class="about-section-panel" aria-labelledby="about-people">

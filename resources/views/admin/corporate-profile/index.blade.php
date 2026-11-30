@@ -96,7 +96,7 @@
                             <input class="form-check-input" id="show_video" type="checkbox" name="show_video" value="1" @checked(old('show_video', $profile->show_video))>
                             <label class="form-check-label" for="show_video">Show the existing corporate film</label>
                         </div>
-                        <p class="form-text">Only the repository’s existing film can be published. Supply verified Malay captions covering speech and meaningful sound before enabling it.</p>
+                        <p class="form-text">The film opens from the Company photograph under Who we are. The existing company signage is used when no photograph is available. Supply verified Malay captions covering speech and meaningful sound before enabling the film.</p>
                         <label class="form-label" for="video_captions">Malay captions in WebVTT format</label>
                         <textarea class="form-control font-monospace" id="video_captions" name="video_captions" maxlength="32000" rows="5" placeholder="00:00:00.000 --> 00:00:02.000">{{ $fieldValue('video_captions') }}</textarea>
                         <x-admin.field-error name="video_captions" id="video_captions" />

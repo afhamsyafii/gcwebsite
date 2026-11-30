@@ -147,9 +147,46 @@ it('validates structured dates, icons and allowlisted captioned media', function
         'video_transcript' => 'Transcript fixture.',
     ])->assertSessionHasNoErrors()->assertRedirect();
     $this->get('/about-us')->assertSee('preload="none"', false)->assertSee('kind="captions"', false)
-        ->assertSee('Transcript fixture.')->assertDontSee(' autoplay', false);
+        ->assertSee('Transcript fixture.')->assertDontSee(' autoplay', false)
+        ->assertSee('Watch our corporate film')->assertSee('Digital@GC company signage')
+        ->assertDontSee('Corporate media')->assertSeeInOrder(['Who we are', 'Watch our corporate film', 'Explore Careers']);
+    $this->get('/admin/corporate-profile/preview')->assertOk()->assertSee('Watch our corporate film')
+        ->assertHeader('Cache-Control', 'no-store, private')->assertHeader('X-Robots-Tag', 'noindex, nofollow');
     $this->get('/about-us/captions.vtt')->assertOk()->assertHeader('Content-Type', 'text/vtt; charset=UTF-8')
         ->assertHeader('X-Content-Type-Options', 'nosniff')->assertSee('&lt;fixture&gt;', false);
+});
+
+it('keeps the company photograph and hides film controls for disabled or invalid media', function () {
+    Storage::fake('public');
+    Storage::disk('public')->put('corporate_images/fixture.png', file_get_contents(public_path('img/default-logo.png')));
+    $profile = CorporateProfile::current();
+    $profile->profile_key = CorporateProfile::KEY;
+    $profile->fill(['introduction_image_path' => 'corporate_images/fixture.png', 'introduction_image_alt' => 'Synthetic company photograph',
+        'show_video' => false, 'video_captions' => "00:00:00.000 --> 00:00:01.000\nCaption."])->save();
+    $this->get('/about-us')->assertOk()->assertSee('Synthetic company photograph')->assertDontSee('Watch our corporate film');
+    $profile->update(['show_video' => true, 'video_captions' => 'Invalid caption']);
+    $this->get('/about-us')->assertOk()->assertSee('Synthetic company photograph')->assertDontSee('Watch our corporate film');
+    $this->get('/about-us/captions.vtt')->assertNotFound();
+});
+
+it('pages both partner inventories independently and exposes records past the previous cap', function () {
+    Partner::insert(array_map(fn ($id) => ['partner_name' => "Business fixture {$id}.", 'file_path' => ''], range(1, 67)));
+    Institution::insert(array_map(fn ($id) => ['institution_name' => "Education fixture {$id}.", 'file_path' => ''], range(1, 50)));
+    $first = $this->get('/about-us')->assertOk()->assertSee('Business fixture 24.')->assertSee('Education fixture 24.')
+        ->assertDontSee('Business fixture 25.')->assertDontSee('Education fixture 25.');
+    [, $business] = $first->viewData('partnerGroups')['business'];
+    $second = $this->get($business->nextPageUrl())->assertOk()->assertSee('Business fixture 25.')
+        ->assertSee('Education fixture 1.')->assertDontSee('Business fixture 24.');
+    [, $education] = $second->viewData('partnerGroups')['education'];
+    $both = $this->get($education->nextPageUrl())->assertOk()->assertSee('Business fixture 25.')->assertSee('Education fixture 25.');
+    [, $business] = $both->viewData('partnerGroups')['business'];
+    $last = $this->get($business->nextPageUrl())->assertOk()->assertSee('Business fixture 67.')->assertSee('Education fixture 25.')
+        ->assertDontSee('Business fixture 25.');
+    [, $business] = $last->viewData('partnerGroups')['business'];
+    expect($business->nextPageUrl())->toBeNull();
+    $this->get($business->previousPageUrl())->assertOk()->assertSee('Business fixture 25.')->assertSee('Education fixture 25.');
+    $this->get('/about-us?business_partners[]=1')->assertNotFound();
+    $this->get('/about-us?business_partners=e30')->assertNotFound();
 });
 
 it('keeps the previous profile media and rows after a stale or failed adoption', function () {

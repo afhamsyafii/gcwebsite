@@ -42,10 +42,19 @@ if (! is_link(public_path('storage'))) {
     Artisan::call('storage:link');
 }
 
+if ($variant === 'large') {
+    Partner::insert(array_map(fn ($id) => ['partner_name' => "Business directory fixture {$id}.", 'file_path' => ''], range(1, 67)));
+    Institution::insert(array_map(fn ($id) => ['institution_name' => "Education directory fixture {$id}.", 'file_path' => ''], range(1, 30)));
+    exit;
+}
+
 $profile = new CorporateProfile;
 $profile->profile_key = CorporateProfile::KEY;
 if ($variant === 'sparse') {
     $profile->vision = str_repeat('A longer synthetic vision statement for responsive wrapping. ', 18);
+    $profile->introduction_image_path = 'about-fixtures/company-signage.webp';
+    $profile->introduction_image_alt = 'Digital@GC company signage fixture';
+    Storage::disk('public')->put($profile->introduction_image_path, file_get_contents(public_path('img/about/company-768.webp')));
     $profile->save();
     exit;
 }
@@ -54,6 +63,11 @@ if ($variant === 'video') {
     $profile->video_captions = "00:00:00.000 --> 00:00:02.000\nSynthetic caption to exercise the player.";
     $profile->video_transcript = 'Synthetic transcript for browser verification.';
     $profile->save();
+    Partner::create(['partner_name' => 'Single business fixture', 'file_path' => '']);
+    Institution::create(['institution_name' => 'Small education fixture A', 'file_path' => '']);
+    Institution::create(['institution_name' => 'Small education fixture B', 'file_path' => '']);
+    Accomplishment::create(['accomplishment_name' => 'Single recognition fixture', 'desc' => 'Synthetic text-only record',
+        'file_path' => '', 'award_by' => 'Example Awarding Organisation', 'award_date' => '2024-06-18']);
     exit;
 }
 
@@ -80,6 +94,9 @@ $profile->fill([
     'hero_image_path' => $photoPath, 'hero_image_alt' => 'A group photograph from the Gold-Cheers repository',
     'introduction_heading' => 'More than technology. A partner in progress.',
     'introduction_content' => '<p>This synthetic editorial fixture shows how teams can describe their work, company identity and approach in the Corporate Profile editor.</p><p>Use the saved profile to replace this test copy with verified corporate information.</p>',
+    'introduction_image_path' => $photoPath, 'introduction_image_alt' => 'Synthetic company photograph using a repository image',
+    'show_video' => true, 'video_captions' => "00:00:00.000 --> 00:00:04.000\nSynthetic caption to exercise the player.",
+    'video_transcript' => 'Synthetic transcript for browser verification.',
     'vision' => 'A future where technology supports businesses and communities. Test copy for the vision panel.',
     'mission' => 'Build practical digital solutions around people and their needs. Test copy for the mission panel.',
     'team_image_path' => $photoPath, 'team_image_alt' => 'Repository group photograph shown as a media fixture',
@@ -100,13 +117,20 @@ $profile->fill([
 ]);
 $profile->save();
 foreach (['Corporate recognition', 'Industry acknowledgement', 'Company achievement', 'Training recognition', 'Project recognition', 'Community acknowledgement'] as $index => $name) {
-    Accomplishment::create(['accomplishment_name' => $name.' fixture', 'desc' => 'Synthetic recognition record',
+    Accomplishment::create(['accomplishment_name' => $index === 5 ? 'Community acknowledgement for a long synthetic programme name' : $name.' fixture',
+        'desc' => $index === 5 ? str_repeat('Long synthetic description for layout verification. ', 5) : 'Synthetic recognition record',
         'file_path' => $index % 2 ? $badgePath : 'about-fixtures/missing.png', 'award_by' => 'Example Awarding Organisation',
         'award_date' => '2024-06-18', 'is_active' => true, 'sort_order' => $index]);
 }
-for ($index = 1; $index <= 4; $index++) {
-    Partner::create(['partner_name' => 'Business Partner '.$index, 'file_path' => $index % 2 ? $logoPath : 'about-fixtures/missing.png']);
-    Institution::create(['institution_name' => 'Institution Partner '.$index, 'file_path' => $index % 2 ? $logoPath : 'about-fixtures/missing.png']);
+Accomplishment::create(['accomplishment_name' => 'Inactive recognition sentinel', 'desc' => 'Synthetic hidden record',
+    'file_path' => $badgePath, 'award_by' => 'Example Awarding Organisation', 'award_date' => '2024-06-18', 'is_active' => false]);
+for ($index = 1; $index <= 5; $index++) {
+    Partner::create(['partner_name' => 'Business Partner '.$index, 'file_path' => match ($index) {
+        2 => $badgePath, 3 => '', default => $logoPath
+    }]);
+    Institution::create(['institution_name' => 'Institution Partner '.$index, 'file_path' => match ($index) {
+        1 => $badgePath, 4 => '', default => $logoPath
+    }]);
 }
 foreach ([
     ['Avery Tan', 'Leadership fixture', true, true],

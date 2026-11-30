@@ -34,5 +34,6 @@ start_site complete "$port"
 start_site sparse "$((port + 1))"
 start_site empty "$((port + 2))"
 start_site video "$((port + 3))"
+start_site large "$((port + 4))"
 export ABOUT_PORT="$port"
 python -u tests/Browser/about-profile.py

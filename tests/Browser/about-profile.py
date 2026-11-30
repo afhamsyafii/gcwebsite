@@ -15,19 +15,19 @@ assert os.environ["APP_ENV"] == "testing" and os.environ["DB_CONNECTION"] == "sq
 assert os.environ["MAIL_MAILER"] == "array" and os.environ["QUEUE_CONNECTION"] == "database"
 assert os.environ["DB_DATABASE"].startswith("/tmp/gc-phase2b-browser-about-")
 ARTIFACTS.mkdir(parents=True, exist_ok=True)
-results = {"widths": [], "accessibility": [], "engines": []}
+results = {"widths": [], "accessibility": [], "engines": [], "film": []}
 
 
 def origin(offset=0):
     return f"http://127.0.0.1:{PORT + offset}"
 
 
-def context(browser, width, javascript=True):
-    ctx = browser.new_context(viewport={"width": width, "height": 950}, reduced_motion="reduce",
-                              java_script_enabled=javascript)
+def context(browser, width, javascript=True, motion="reduce", touch=False):
+    ctx = browser.new_context(viewport={"width": width, "height": 950 if width > 700 else 844},
+                              reduced_motion=motion, java_script_enabled=javascript, has_touch=touch)
     def route_request(route):
         url = urlparse(route.request.url)
-        if url.hostname == "127.0.0.1" and url.port in range(PORT, PORT + 4):
+        if url.hostname == "127.0.0.1" and url.port in range(PORT, PORT + 5):
             route.continue_()
         elif FONTS and url.hostname == "fonts.googleapis.com":
             route.fulfill(path=Path(FONTS) / "fonts.css", content_type="text/css")
@@ -56,24 +56,25 @@ def capture(page, name, selector=None):
         await Promise.allSettled([...document.querySelectorAll('.about-editorial img')].map(img => img.decode()));
     }""")
     if selector:
-        page.locator(selector).screenshot(path=ARTIFACTS / name, animations="disabled")
+        page.locator(selector).screenshot(path=ARTIFACTS / name, animations="disabled",
+                                         style="#header01 { visibility: hidden; }")
     else:
         page.screenshot(path=ARTIFACTS / name, full_page=True, animations="disabled")
 
 
-def audit(page, width):
+def audit(page, width, scope=".about-editorial"):
     if not AXE:
         return
     page.add_script_tag(path=AXE)
-    data = page.evaluate("""async () => {
-        const result = await axe.run('.about-editorial', { runOnly: {
+    data = page.evaluate("""async (scope) => {
+        const result = await axe.run(scope, { runOnly: {
             type: 'tag', values: ['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']
         } });
         return { version: axe.version, passed: result.passes.length,
             violations: result.violations.map(x => ({id:x.id, nodes:x.nodes.map(n=>n.target)})),
             incomplete: result.incomplete.map(x => ({id:x.id, nodes:x.nodes.map(n=>n.target)})) };
-    }""")
-    results["accessibility"].append({"width": width, **data})
+    }""", scope)
+    results["accessibility"].append({"width": width, "scope": scope, **data})
     assert not data["violations"], data["violations"]
 
 
@@ -92,7 +93,19 @@ with sync_playwright() as playwright:
         expect(page.get_by_role("heading", level=1)).to_have_text("Driven by purpose. Empowered by technology.")
         expect(page.locator(".about-hero__figure img")).not_to_have_js_property("naturalWidth", 0)
         expect(page.locator(".about-awards > li")).to_have_count(6)
-        expect(page.locator(".about-partners > li")).to_have_count(8)
+        expect(page.get_by_text("Inactive recognition sentinel")).to_have_count(0)
+        expect(page.locator(".about-awards > li").first.locator("img, i")).to_have_count(0)
+        assert page.locator(".about-awards img").first.evaluate("img => getComputedStyle(img).objectFit") == "contain"
+        expect(page.locator(".about-partners > li")).to_have_count(10)
+        expect(page.get_by_role("button", name="Watch our corporate film")).to_be_visible()
+        visible = 1 if width < 360 else 2 if width < 768 else 3
+        for group in page.locator("[data-about-partners]").all():
+            expect(group.locator(".swiper-initialized")).to_have_count(1)
+            expect(group.locator(".swiper-slide-visible")).to_have_count(visible)
+            expect(group.locator("[data-about-pause]")).to_be_hidden()
+            assert not group.locator(".swiper").evaluate("el => el.swiper.autoplay.running")
+        groups = page.locator("[data-about-partners]").evaluate_all("(els) => els.map(el => el.getBoundingClientRect().top)")
+        assert (abs(groups[0] - groups[1]) < 2) == (width >= 1024), (width, groups)
         expect(page.locator(".about-people > li")).to_have_count(4)
         expect(page.get_by_text("Hidden fixture milestone", exact=True)).to_have_count(0)
         expect(page.get_by_text("Hidden employee fixture", exact=True)).to_have_count(0)
@@ -102,12 +115,19 @@ with sync_playwright() as playwright:
             expect(page.locator(f".about-timeline time[datetime='{precision}']")).to_have_count(1)
         if width in (390, 1440):
             capture(page, f"about-{width}.png")
+            for name, selector in {
+                "company-photograph": ".about-company-media",
+                "recognition": "section[aria-labelledby='about-recognition']",
+            }.items():
+                capture(page, f"{name}-{width}.png", selector)
             audit(page, width)
+            page.emulate_media(reduced_motion="no-preference")
+            page.locator("#about-business-partners").hover()
+            capture(page, f"partners-{width}.png", "section[aria-labelledby='about-partnerships']")
+            page.emulate_media(reduced_motion="reduce")
         if width == 1440:
             for name, selector in {
                 "hero": ".about-hero", "purpose": ".about-purpose-grid", "timeline": ".about-timeline",
-                "recognition": "section[aria-labelledby='about-recognition']",
-                "partners": "section[aria-labelledby='about-partnerships']",
                 "people": "section[aria-labelledby='about-people']", "careers": ".about-careers",
             }.items():
                 capture(page, f"{name}.png", selector)
@@ -126,32 +146,192 @@ with sync_playwright() as playwright:
     expect(page.get_by_role("heading", name="Our vision.")).to_be_visible()
     expect(page.get_by_role("heading", name="Our mission.")).to_have_count(0)
     expect(page.locator(".about-purpose-grid.about-single")).to_be_visible()
+    expect(page.get_by_alt_text("Digital@GC company signage fixture")).to_be_visible()
+    expect(page.get_by_text("Watch our corporate film")).to_have_count(0)
     capture(page, "optional-vision-only.png")
     about(page, 2)
     expect(page.locator(".about-awards, .about-partners, .about-people, .about-timeline")).to_have_count(0)
     capture(page, "optional-empty.png")
     ctx.close()
 
-    ctx = context(browser, 1440)
+    ctx = context(browser, 390, javascript=False)
     page = ctx.new_page()
-    requests = []
-    page.on("request", lambda request: requests.append(request.url) if request.url.endswith((".mp4", ".webm")) else None)
+    media = []
+    page.on("request", lambda request: media.append(request.url) if request.url.endswith((".mp4", ".webm")) else None)
     about(page, 3)
-    film = page.locator("video")
-    expect(film).to_have_js_property("controls", True)
-    expect(film).to_have_js_property("paused", True)
-    expect(film).to_have_attribute("preload", "none")
-    expect(film.locator("track")).to_have_attribute("kind", "captions")
-    assert not requests, requests
+    expect(page.locator(".about-award")).to_have_count(1)
+    expect(page.get_by_alt_text("Digital@GC company signage", exact=True).last).to_be_visible()
+    fallback = page.locator("[data-about-film] > summary")
+    expect(fallback).to_be_visible()
+    assert not media
+    fallback.press("Enter")
+    expect(page.locator("video[controls]")).to_be_visible()
+    expect(page.locator("video track")).to_have_attribute("kind", "captions")
     page.get_by_text("Read the transcript", exact=True).press("Enter")
     expect(page.get_by_text("Synthetic transcript for browser verification.")).to_be_visible()
-    assert page.request.get(origin(3) + "/about-us/captions.vtt").ok
-    film.evaluate("(element) => element.play()")
-    page.wait_for_function("document.querySelector('video').currentTime > 0.1")
-    assert requests
-    film.evaluate("(element) => element.pause()")
+    about(page, 4)
+    business = page.locator("#about-business-partners")
+    education = page.locator("#about-education-partners")
+    expect(business.locator(".swiper-slide")).to_have_count(24)
+    assert business.locator(".swiper").evaluate("el => el.scrollWidth > el.clientWidth")
+    expect(business.locator("[data-about-controls]")).to_be_hidden()
+    business.get_by_role("link", name="Next page of logos").press("Enter")
+    expect(business.get_by_text("Business directory fixture 25.", exact=True)).to_be_attached()
+    expect(education.get_by_text("Education directory fixture 1.", exact=True)).to_be_attached()
+    education.get_by_role("link", name="Next page of logos").press("Enter")
+    expect(education.get_by_text("Education directory fixture 25.", exact=True)).to_be_attached()
+    business.get_by_role("link", name="Next page of logos").press("Enter")
+    expect(business.get_by_text("Business directory fixture 67.", exact=True)).to_be_attached()
+    expect(education.get_by_text("Education directory fixture 25.", exact=True)).to_be_attached()
+    assert page.evaluate("document.documentElement.scrollWidth - innerWidth") <= 1
     ctx.close()
-    print("PASS: nine viewport widths, optional states without JS, keyboard focus, static partner grids and deferred captioned playback.")
+
+    for width, method in [(1440, "keyboard"), (390, "touch"), (1280, "mouse")]:
+        ctx = context(browser, width, touch=method == "touch")
+        page = ctx.new_page()
+        media = []
+        page.on("request", lambda request: media.append(request.url) if request.url.endswith((".mp4", ".webm")) else None)
+        about(page)
+        trigger = page.get_by_role("button", name="Watch our corporate film")
+        dialog = page.get_by_role("dialog", name="Corporate film")
+        film = page.locator("video")
+        expect(film).to_have_js_property("controls", True)
+        expect(film).to_have_js_property("paused", True)
+        expect(film).to_have_attribute("preload", "none")
+        expect(film.locator("track")).to_have_attribute("srclang", "ms")
+        assert film.evaluate("el => document.fullscreenEnabled && !el.controlsList.contains('nofullscreen')")
+        assert not media, media
+        if method == "keyboard":
+            trigger.press("Enter")
+        elif method == "touch":
+            trigger.tap()
+        else:
+            trigger.click()
+        expect(dialog).to_be_visible()
+        expect(dialog.get_by_role("button", name="Close corporate film")).to_be_focused()
+        assert page.evaluate("getComputedStyle(document.documentElement).overflow") == "hidden"
+        page.wait_for_function("document.querySelector('video').currentTime > 0.1")
+        assert media
+        assert page.request.get(origin() + "/about-us/captions.vtt").ok
+        if width in (390, 1440):
+            page.screenshot(path=ARTIFACTS / f"corporate-film-modal-{width}.png", animations="disabled")
+            audit(page, width, ".about-film-dialog")
+        dialog.get_by_text("Read the transcript", exact=True).press("Enter")
+        expect(dialog.get_by_text("Synthetic transcript for browser verification.")).to_be_visible()
+        for _ in range(5):
+            page.keyboard.press("Tab")
+            assert dialog.evaluate("el => el.contains(document.activeElement) || document.activeElement === document.body")
+        if method == "keyboard":
+            page.keyboard.press("Escape")
+        else:
+            dialog.get_by_role("button", name="Close corporate film").click()
+        expect(dialog).to_be_hidden()
+        expect(film).to_have_js_property("paused", True)
+        expect(trigger).to_be_focused()
+        assert page.evaluate("getComputedStyle(document.documentElement).overflow") != "hidden"
+        results["film"].append({"width": width, "activation": method, "initialMediaRequests": 0,
+                                "playbackRequests": sorted(set(urlparse(url).path for url in media))})
+        ctx.close()
+
+    ctx = context(browser, 390)
+    page = ctx.new_page()
+    page.add_init_script("""() => {
+        const play = HTMLMediaElement.prototype.play;
+        HTMLMediaElement.prototype.play = function () {
+            if (this.closest('.about-film-dialog')) return Promise.reject(new DOMException('Fixture', 'NotAllowedError'));
+            return play.call(this);
+        };
+    }""")
+    about(page)
+    page.get_by_role("button", name="Watch our corporate film").press("Enter")
+    dialog = page.get_by_role("dialog", name="Corporate film")
+    expect(dialog.get_by_role("status")).to_have_text("Press play in the video player to start the film.")
+    expect(dialog.locator("video[controls]")).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(dialog).to_be_hidden()
+    ctx.close()
+
+    ctx = context(browser, 390)
+    page = ctx.new_page()
+    page.route("**/build/assets/about-*.js", lambda route: route.abort())
+    about(page)
+    fallback_track = page.locator("#about-business-logos")
+    expect(fallback_track).to_be_visible()
+    expect(fallback_track.locator(".swiper-slide")).to_have_count(5)
+    assert fallback_track.evaluate("el => !el.swiper && el.scrollWidth > el.clientWidth")
+    expect(page.locator("[data-about-film] > summary")).to_be_visible()
+    ctx.close()
+
+    ctx = context(browser, 1280)
+    page = ctx.new_page()
+    page.route("**/corporate-film.webm", lambda route: route.abort())
+    about(page)
+    mp4_supported = page.locator("video").evaluate("el => el.canPlayType('video/mp4; codecs=avc1.42E01E')")
+    if mp4_supported:
+        page.get_by_role("button", name="Watch our corporate film").click()
+        page.wait_for_function("document.querySelector('video').currentTime > 0.1")
+        assert page.locator("video").evaluate("el => el.currentSrc.endsWith('.mp4')")
+        results["mp4Fallback"] = "played"
+        page.keyboard.press("Escape")
+    else:
+        results["mp4Fallback"] = "H.264 unavailable in browser"
+    ctx.close()
+
+    ctx = context(browser, 1440, motion="no-preference")
+    page = ctx.new_page()
+    about(page)
+    business = page.locator("#about-business-partners")
+    education = page.locator("#about-education-partners")
+    business.scroll_into_view_if_needed()
+    page.mouse.move(1, 1)
+    page.wait_for_function("document.querySelector('#about-business-logos').swiper.autoplay.running")
+    business.get_by_role("button", name="Next logos for Business Partners").focus()
+    assert not business.locator(".swiper").evaluate("el => el.swiper.autoplay.running")
+    page.evaluate("document.activeElement.blur()")
+    page.wait_for_function("document.querySelector('#about-business-logos').swiper.autoplay.running")
+    pause = business.get_by_role("button", name="Pause Business Partners autoplay")
+    pause.press("Enter")
+    expect(business.get_by_role("button", name="Resume Business Partners autoplay")).to_be_focused()
+    page.mouse.move(1, 1)
+    assert not business.locator(".swiper").evaluate("el => el.swiper.autoplay.running")
+    business.get_by_role("button", name="Resume Business Partners autoplay").press("Enter")
+    page.evaluate("document.activeElement.blur()")
+    page.wait_for_function("document.querySelector('#about-business-logos').swiper.autoplay.running")
+    business.locator(".swiper").hover()
+    assert not business.locator(".swiper").evaluate("el => el.swiper.autoplay.running")
+    for group in (business, education):
+        group.locator("[data-about-pause]").press("Enter")
+    b_before = business.locator(".swiper").evaluate("el => el.swiper.realIndex")
+    e_before = education.locator(".swiper").evaluate("el => el.swiper.realIndex")
+    business.get_by_role("button", name="Next logos for Business Partners").press("Enter")
+    page.wait_for_function("(before) => document.querySelector('#about-business-logos').swiper.realIndex !== before", arg=b_before)
+    assert education.locator(".swiper").evaluate("el => el.swiper.realIndex") == e_before
+    b_after = business.locator(".swiper").evaluate("el => el.swiper.realIndex")
+    education.get_by_role("button", name="Previous logos for Education and Institutional Partners").press("Enter")
+    page.wait_for_function("(before) => document.querySelector('#about-education-logos').swiper.realIndex !== before", arg=e_before)
+    assert business.locator(".swiper").evaluate("el => el.swiper.realIndex") == b_after
+    about(page, 3)
+    for group in (business, education):
+        expect(group.locator("[data-about-controls]")).to_be_hidden()
+    ctx.close()
+
+    ctx = context(browser, 390, touch=True)
+    page = ctx.new_page()
+    about(page)
+    business = page.locator("#about-business-logos")
+    business.scroll_into_view_if_needed()
+    box = business.bounding_box()
+    touch = ctx.new_cdp_session(page)
+    first = business.evaluate("el => el.swiper.realIndex")
+    x, y = round(box["x"] + box["width"] * .8), round(box["y"] + box["height"] / 2)
+    touch.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x, "y": y}]})
+    for distance in range(35, 210, 35):
+        touch.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": x - distance, "y": y}]})
+    touch.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+    page.wait_for_function("(before) => document.querySelector('#about-business-logos').swiper.realIndex !== before", arg=first)
+    assert page.locator("#about-education-logos").evaluate("el => el.swiper.realIndex") == 0
+    ctx.close()
+    print("PASS: nine widths, editorial recognition, deferred captioned film, modal controls and independent, touch-enabled partner carousels with paged no-JS access.")
 
     ctx = context(browser, 1440)
     page = ctx.new_page()
@@ -185,6 +365,11 @@ with sync_playwright() as playwright:
     expect(page.get_by_text("Saved profile preview.", exact=True)).to_be_visible()
     expect(page.get_by_role("heading", name="New browser fixture value")).to_be_visible()
     expect(page.get_by_role("heading", name="New browser fixture milestone")).to_be_visible()
+    preview_trigger = page.get_by_role("button", name="Watch our corporate film")
+    preview_trigger.press("Enter")
+    expect(page.get_by_role("dialog", name="Corporate film")).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(preview_trigger).to_be_focused()
 
     page.goto(origin() + "/admin/employees/create")
     expect(page.get_by_role("heading", name="Create Employee")).to_be_visible()
@@ -217,6 +402,12 @@ with sync_playwright() as playwright:
             page = ctx.new_page()
             about(page)
             expect(page.get_by_role("heading", name="Every milestone. A step forward.")).to_be_visible()
+            expect(page.locator(".about-partner-track.swiper-initialized")).to_have_count(2)
+            trigger = page.get_by_role("button", name="Watch our corporate film")
+            trigger.press("Enter")
+            expect(page.get_by_role("dialog", name="Corporate film")).to_be_visible()
+            page.keyboard.press("Escape")
+            expect(trigger).to_be_focused()
             ctx.close()
         results["engines"].append({"engine": engine, "version": extra.version})
         extra.close()

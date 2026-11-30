@@ -16,6 +16,7 @@ export default defineConfig({
                 'resources/js/admin.js',
                 'resources/css/style.css',
                 'resources/css/about.css',
+                'resources/js/about.js',
                 'resources/js/corporate-profile.js',
             ],
             refresh: true,
