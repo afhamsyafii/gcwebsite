@@ -18,7 +18,8 @@ function enhanceFilm(link) {
     let status;
 
     trigger.addEventListener('click', () => {
-        if (!film) {
+        const firstOpen = !film;
+        if (firstOpen) {
             dialog.append(template.content.cloneNode(true));
             film = dialog.querySelector('video');
             status = dialog.querySelector('[data-about-film-status]');
@@ -26,6 +27,7 @@ function enhanceFilm(link) {
         }
         status.hidden = true;
         dialog.showModal();
+        if (firstOpen) film.load();
         film.play()?.catch((error) => {
             if (dialog.open && error.name !== 'AbortError') status.hidden = false;
         });
