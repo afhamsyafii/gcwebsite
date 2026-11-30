@@ -25,17 +25,21 @@ def origin(offset=0):
 def context(browser, width, javascript=True, motion="reduce", touch=False):
     ctx = browser.new_context(viewport={"width": width, "height": 950 if width > 700 else 844},
                               reduced_motion=motion, java_script_enabled=javascript, has_touch=touch)
+
+    # Keep native media requests on WebKit's same-origin network stack.
+    def external(url):
+        address = urlparse(url)
+        return address.hostname != "127.0.0.1" or address.port not in range(PORT, PORT + 5)
+
     def route_request(route):
         url = urlparse(route.request.url)
-        if url.hostname == "127.0.0.1" and url.port in range(PORT, PORT + 5):
-            route.continue_()
-        elif FONTS and url.hostname == "fonts.googleapis.com":
+        if FONTS and url.hostname == "fonts.googleapis.com":
             route.fulfill(path=Path(FONTS) / "fonts.css", content_type="text/css")
         elif FONTS and url.hostname == "fonts.gstatic.com" and (file := Path(FONTS) / Path(url.path).name).is_file():
             route.fulfill(path=file, content_type="font/woff2", headers={"Access-Control-Allow-Origin": "*"})
         else:
             route.abort()
-    ctx.route("**/*", route_request)
+    ctx.route(external, route_request)
     return ctx
 
 
