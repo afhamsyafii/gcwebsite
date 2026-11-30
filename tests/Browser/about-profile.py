@@ -167,7 +167,7 @@ with sync_playwright() as playwright:
     expect(page.get_by_alt_text("Digital@GC company signage", exact=True).last).to_be_visible()
     fallback = page.get_by_role("link", name="Watch our corporate film")
     expect(fallback).to_be_visible()
-    expect(page.locator("video")).to_have_count(0)
+    expect(page.locator("video source, video track")).to_have_count(0)
     assert not media
     fallback.press("Enter")
     expect(page).to_have_url(origin(3) + "/about-us?corporate_film=1#about-film-player")
@@ -176,7 +176,7 @@ with sync_playwright() as playwright:
     page.get_by_text("Read the transcript", exact=True).press("Enter")
     expect(page.get_by_text("Synthetic transcript for browser verification.")).to_be_visible()
     page.get_by_role("link", name="Close the film").press("Enter")
-    expect(page.locator("video")).to_have_count(0)
+    expect(page.locator("video source, video track")).to_have_count(0)
     about(page, 4)
     business = page.locator("#about-business-partners")
     education = page.locator("#about-education-partners")
@@ -203,7 +203,7 @@ with sync_playwright() as playwright:
         trigger = page.get_by_role("button", name="Watch our corporate film")
         dialog = page.get_by_role("dialog", name="Corporate film")
         film = page.locator("video")
-        expect(film).to_have_count(0)
+        expect(film.locator("source, track")).to_have_count(0)
         assert not media, media
         if method == "keyboard":
             trigger.press("Enter")
@@ -411,7 +411,7 @@ with sync_playwright() as playwright:
             about(page)
             expect(page.get_by_role("heading", name="Every milestone. A step forward.")).to_be_visible()
             expect(page.locator(".about-partner-track.swiper-initialized")).to_have_count(2)
-            expect(page.locator("video")).to_have_count(0)
+            expect(page.locator("video source, video track")).to_have_count(0)
             trigger = page.get_by_role("button", name="Watch our corporate film")
             trigger.press("Enter")
             expect(page.get_by_role("dialog", name="Corporate film")).to_be_visible()

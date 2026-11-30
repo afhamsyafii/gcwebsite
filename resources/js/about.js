@@ -5,7 +5,9 @@ function enhanceFilm(link) {
     const dialog = media.querySelector('dialog');
     if (typeof dialog?.showModal !== 'function') return;
 
-    const template = media.querySelector('[data-about-film-template]');
+    const template = dialog.querySelector('[data-about-film-sources]');
+    const film = dialog.querySelector('video');
+    const status = dialog.querySelector('[data-about-film-status]');
     const close = dialog.querySelector('.about-film-close');
     const trigger = document.createElement('button');
     trigger.type = 'button';
@@ -14,24 +16,22 @@ function enhanceFilm(link) {
     trigger.setAttribute('aria-controls', dialog.id);
     trigger.append(...link.childNodes);
     link.replaceWith(trigger);
-    let film;
-    let status;
+    let loaded = false;
 
     trigger.addEventListener('click', () => {
-        const firstOpen = !film;
-        if (firstOpen) {
-            dialog.append(template.content.cloneNode(true));
-            film = dialog.querySelector('video');
-            status = dialog.querySelector('[data-about-film-status]');
-            film.addEventListener('playing', () => { status.hidden = true; });
-        }
         status.hidden = true;
         dialog.showModal();
-        if (firstOpen) film.load();
+        if (!loaded) {
+            film.poster = film.dataset.poster;
+            film.append(document.importNode(template.content, true));
+            film.load();
+            loaded = true;
+        }
         film.play()?.catch((error) => {
             if (dialog.open && error.name !== 'AbortError') status.hidden = false;
         });
     });
+    film.addEventListener('playing', () => { status.hidden = true; });
     close.addEventListener('click', () => dialog.close());
     dialog.addEventListener('close', () => {
         film.pause();

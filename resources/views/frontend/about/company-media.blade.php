@@ -20,9 +20,6 @@
             <span class="about-film-trigger__icon"><i class="bi bi-play-fill" aria-hidden="true"></i></span>
             <span class="about-film-trigger__label">Watch our corporate film</span>
         </a>
-        <template data-about-film-template>
-            @include('frontend.about.film-player')
-        </template>
         <dialog class="about-film-dialog" id="about-film-dialog" aria-labelledby="about-film-title" data-lenis-prevent>
             <div class="about-film-dialog__heading">
                 <h2 id="about-film-title">Corporate film</h2>
@@ -30,6 +27,7 @@
                     <i class="bi bi-x-lg" aria-hidden="true"></i>
                 </button>
             </div>
+            @include('frontend.about.film-player')
         </dialog>
     @endif
 </div>

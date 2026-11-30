@@ -20,7 +20,7 @@ start_site() {
     php artisan migrate --force > "$fixtures/$variant-migration.log"
     php tests/Browser/staff-fixture.php
     php tests/Browser/about-fixture.php "$variant"
-    (cd public && exec php -S "127.0.0.1:$site_port" ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php > "$fixtures/$variant-server.log" 2>&1) &
+    (cd public && exec php -S "127.0.0.1:$site_port" ../tests/Browser/about-server.php > "$fixtures/$variant-server.log" 2>&1) &
     pids+=("$!")
     for _ in {1..40}; do
         if curl --silent --fail "$APP_URL/about-us" > /dev/null; then return; fi

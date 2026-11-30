@@ -152,7 +152,7 @@ it('validates structured dates, icons and allowlisted captioned media', function
         ->assertSee('corporate_film=1#about-film-player', false)
         ->assertDontSee('Corporate media')->assertSeeInOrder(['Who we are', 'Watch our corporate film', 'Explore Careers']);
     $this->get('/about-us?corporate_film=1')->assertOk()->assertSee('id="about-film-player"', false)
-        ->assertSee('Close the film')->assertDontSee('<template data-about-film-template>', false);
+        ->assertSee('Close the film')->assertDontSee('<template data-about-film-sources>', false);
     $this->get('/admin/corporate-profile/preview')->assertOk()->assertSee('Watch our corporate film')
         ->assertHeader('Cache-Control', 'no-store, private')->assertHeader('X-Robots-Tag', 'noindex, nofollow');
     $this->get('/about-us/captions.vtt')->assertOk()->assertHeader('Content-Type', 'text/vtt; charset=UTF-8')
