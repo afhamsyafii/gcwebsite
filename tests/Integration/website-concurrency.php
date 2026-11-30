@@ -79,7 +79,7 @@ $runner->run(function () use ($runner, $argv) {
         $product = Product::find($productId);
         $version = $product ? Administration::version($product) : ($service ? Administration::version($service) : '');
         $employee = $employeeId > 0 ? Employee::findOrFail($employeeId) : null;
-        $corporate = str_starts_with($mode, 'profile-children') ? CorporateProfile::current() : null;
+        $corporate = str_starts_with($mode, 'profile-') ? CorporateProfile::current() : null;
         $operation = function (string $op) use ($actor, $epoch, $serviceId, $service, $contactId, $noteId, $product, $key, $version, $mode, $corporate, $employee) {
             if (in_array($op, ['accept', 'quote'])) {
                 return app(ContactSubmissions::class)->accept($key, wcFields(), $op === 'quote' ? (int) $serviceId : null);
@@ -111,9 +111,13 @@ $runner->run(function () use ($runner, $argv) {
                     ]]],
                 ]);
             }
-            if ($op === 'profile-children') {
-                $value = $corporate->values[0];
-                $value['title'] = str_ends_with($mode, '-held') ? 'Committed value' : 'Stale value';
+            if ($corporate !== null) {
+                $value = $corporate->values[0] ?? ['description' => 'Synthetic profile edit', 'is_active' => true];
+                $value['title'] = match ($mode) {
+                    'profile-first-held' => 'First saved value',
+                    'profile-children-held' => 'Committed value',
+                    default => 'Stale value',
+                };
                 $r->replace(['_version' => Administration::version($corporate), 'values' => [$value]]);
             }
             if ($op === 'employee-photo') {
@@ -129,7 +133,7 @@ $runner->run(function () use ($runner, $argv) {
             app()->instance('request', $r);
             $r->setUserResolver(fn () => $actor);
 
-            if ($op === 'profile-children') {
+            if ($corporate !== null) {
                 $response = app(CorporateProfileController::class)->update($r, app(CmsHtml::class), app(PublicImageUploads::class));
                 wcCheck($response->getStatusCode() === 302, 'Profile operation did not commit');
 
@@ -225,13 +229,8 @@ $runner->run(function () use ($runner, $argv) {
         if ($case === 'service.stale-sections') {
             $s->sections()->create(['kind' => 'process', 'title' => 'Original step', 'description' => 'Initial scope', 'sort_order' => 0]);
         }
-        if ($case === 'corporate-profile.stale-children') {
-            $profile = new CorporateProfile(['introduction_content' => '', 'values' => [[
-                'id' => (string) Str::uuid(), 'title' => 'Original value', 'description' => 'Synthetic profile edit',
-                'icon' => 'bi bi-diamond', 'is_active' => true, 'sort_order' => 0,
-            ]]]);
-            $profile->profile_key = CorporateProfile::KEY;
-            $profile->save();
+        if ($case === 'corporate-profile.concurrent-create') {
+            wcCheck(CorporateProfile::count() === 0, 'First profile race requires an unconfigured site');
         }
         if ($case === 'employee.stale-photo') {
             $portraitRoot = '/tmp/gc-website-portraits-'.Str::uuid();
@@ -251,6 +250,7 @@ $runner->run(function () use ($runner, $argv) {
             'service.stale-update' => ['service-update-held', 'service-update', 'blocked:409'], 'service.revoked-update' => ['revoke-held', 'service-update', 'blocked:AuthenticationException'],
             'service.stale-sections' => ['service-sections-held', 'service-sections', 'blocked:409'],
             'product.stale-features' => ['product-update-held', 'product-update', 'blocked:409'],
+            'corporate-profile.concurrent-create' => ['profile-first-held', 'profile-first', 'blocked:409'],
             'corporate-profile.stale-children' => ['profile-children-held', 'profile-children', 'blocked:409'],
             'employee.stale-photo' => ['employee-photo-held', 'employee-photo', 'blocked:409']
         };
@@ -308,9 +308,11 @@ $runner->run(function () use ($runner, $argv) {
         if ($case === 'notification.revoked-role') {
             app(RbacAdministration::class)->assign($root, $staff->fresh(), ['roles' => [$role->id], 'cms_access' => true, 'is_active' => true]);
         }
-        if ($case === 'corporate-profile.stale-children') {
-            wcCheck(CorporateProfile::current()->values[0]['title'] === 'Committed value', 'Stale edit overwrote the committed profile value');
-            wcCheck(DB::table('security_audit_logs')->where('action', 'corporate_profile.updated')->count() === 1, 'Profile audit did not remain atomic');
+        if (str_starts_with($case, 'corporate-profile.')) {
+            $firstSave = $case === 'corporate-profile.concurrent-create';
+            wcCheck(CorporateProfile::count() === 1, 'Expected exactly one corporate profile after the race');
+            wcCheck(CorporateProfile::current()->values[0]['title'] === ($firstSave ? 'First saved value' : 'Committed value'), 'Stale edit overwrote the committed profile value');
+            wcCheck(DB::table('security_audit_logs')->where('action', 'corporate_profile.updated')->count() === ($firstSave ? 1 : 2), 'Profile audit did not remain atomic');
         }
         if ($case === 'employee.stale-photo') {
             $disk = Storage::disk('public');

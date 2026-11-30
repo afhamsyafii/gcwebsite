@@ -1,6 +1,7 @@
 <x-front-layout>
     <x-slot:head>@vite('resources/css/business-services.css')</x-slot:head>
     <div class="business-services">
+        <x-breadcrumb compact title="Business Services" :links="[['label' => 'Business Services']]"/>
         <section class="container bs-hero">
             <div>
                 <p class="bs-eyebrow">Built Around Your Business</p>

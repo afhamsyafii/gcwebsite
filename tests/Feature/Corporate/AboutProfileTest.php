@@ -76,6 +76,31 @@ it('requires explicit view and update grants and keeps preview private', functio
     expect(Role::findByName('Administrator')->permissions->pluck('name'))->not->toContain('corporate_profile.update');
 });
 
+it('rechecks Corporate Profile session authorization after staging media', function () {
+    Storage::fake('public');
+    $editor = corporateStaff(corporateOwner(), ['corporate_profile.view', 'corporate_profile.update']);
+    $disk = Storage::disk('public');
+    $staging = Mockery::mock($disk)->makePartial();
+    $staging->shouldReceive('putFileAs')->once()->andReturnUsing(function ($folder, $file, $name) use ($disk, $editor) {
+        $saved = $disk->putFileAs($folder, $file, $name);
+        Rbac::mutate(fn () => Rbac::revoke($editor));
+
+        return $saved;
+    });
+    Storage::shouldReceive('disk')->with('public')->andReturn($staging);
+
+    $this->actingAs($editor)->put('/admin/corporate-profile', [
+        '_version' => corporateVersion(),
+        'hero_heading' => 'Rejected edit',
+        'hero_image' => UploadedFile::fake()->image('hero.png'),
+        'hero_image_alt' => 'Synthetic company image',
+    ])->assertRedirect('/login');
+    $this->assertDatabaseEmpty('corporate_profiles');
+    $this->assertDatabaseMissing('security_audit_logs', ['action' => 'corporate_profile.updated']);
+    expect($disk->allFiles('corporate_images'))->toBe([]);
+    $this->get('/admin/corporate-profile/preview')->assertRedirect('/login');
+});
+
 it('saves structured content atomically and renders approved milestones, order and safe markup', function () {
     $this->actingAs(corporateOwner())->put('/admin/corporate-profile', [
         '_version' => corporateVersion(),
@@ -113,6 +138,10 @@ it('validates structured dates, icons and allowlisted captioned media', function
         'show_video' => 1,
     ])->assertUnprocessable()->assertJsonValidationErrors(['values.0.icon', 'milestones.0.date']);
     $this->putJson('/admin/corporate-profile', $base + ['show_video' => 1, 'video_captions' => 'Not a caption'])->assertUnprocessable()->assertJsonValidationErrors('video_captions');
+    $this->putJson('/admin/corporate-profile', $base + [
+        'show_video' => 1,
+        'video_captions' => "WEBVTT\n\nSTYLE\n::cue { background-image: url(https://media.example.test/fixture.png) }\n\n00:00:00.000 --> 00:00:01.000\nCaption.",
+    ])->assertUnprocessable()->assertJsonValidationErrors('video_captions');
     $this->put('/admin/corporate-profile', $base + [
         'show_video' => 1, 'video_captions' => "WEBVTT\n\n00:00:00.000 --> 00:00:01.000\n<fixture> Caption.",
         'video_transcript' => 'Transcript fixture.',
@@ -199,6 +228,25 @@ it('rechecks employee sessions after upload staging and protects stale edits and
     $this->actingAs($member->fresh())->put($endpoint, $attrs)->assertSessionHasNoErrors()->assertRedirect('/admin/employees');
     $this->put($endpoint, $attrs)->assertConflict();
     $this->assertDatabaseHas('security_audit_logs', ['action' => 'employee.updated', 'actor_id' => $member->id]);
+});
+
+it('enforces employee deletion grants and versions while retaining portraits', function () {
+    Storage::fake('public');
+    $root = corporateOwner();
+    $viewer = corporateStaff($root, ['employees.view']);
+    $portrait = 'employee_images/synthetic.png';
+    Storage::disk('public')->put($portrait, 'Approved portrait fixture');
+    $employee = corporateEmployee(['file_path' => $portrait, 'is_public' => true]);
+    $route = '/admin/employees/'.$employee->id;
+    $version = Administration::version($employee);
+
+    $this->actingAs($viewer)->delete($route, ['_version' => $version])->assertForbidden();
+    $this->actingAs($root)->delete($route, ['_version' => str_repeat('0', 64)])->assertConflict();
+    $this->assertModelExists($employee);
+    $this->delete($route, ['_version' => $version])->assertRedirect('/admin/employees');
+    $this->assertModelMissing($employee);
+    $this->assertDatabaseHas('security_audit_logs', ['action' => 'employee.deleted', 'actor_id' => $root->id]);
+    Storage::disk('public')->assertExists($portrait);
 });
 
 it('preserves employees and original links when upgrading an already populated database', function () {
