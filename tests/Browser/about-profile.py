@@ -161,14 +161,18 @@ with sync_playwright() as playwright:
     about(page, 3)
     expect(page.locator(".about-award")).to_have_count(1)
     expect(page.get_by_alt_text("Digital@GC company signage", exact=True).last).to_be_visible()
-    fallback = page.locator("[data-about-film] > summary")
+    fallback = page.get_by_role("link", name="Watch our corporate film")
     expect(fallback).to_be_visible()
+    expect(page.locator("video")).to_have_count(0)
     assert not media
     fallback.press("Enter")
+    expect(page).to_have_url(origin(3) + "/about-us?corporate_film=1#about-film-player")
     expect(page.locator("video[controls]")).to_be_visible()
     expect(page.locator("video track")).to_have_attribute("kind", "captions")
     page.get_by_text("Read the transcript", exact=True).press("Enter")
     expect(page.get_by_text("Synthetic transcript for browser verification.")).to_be_visible()
+    page.get_by_role("link", name="Close the film").press("Enter")
+    expect(page.locator("video")).to_have_count(0)
     about(page, 4)
     business = page.locator("#about-business-partners")
     education = page.locator("#about-education-partners")
@@ -195,11 +199,7 @@ with sync_playwright() as playwright:
         trigger = page.get_by_role("button", name="Watch our corporate film")
         dialog = page.get_by_role("dialog", name="Corporate film")
         film = page.locator("video")
-        expect(film).to_have_js_property("controls", True)
-        expect(film).to_have_js_property("paused", True)
-        expect(film).to_have_attribute("preload", "none")
-        expect(film.locator("track")).to_have_attribute("srclang", "ms")
-        assert film.evaluate("el => document.fullscreenEnabled && !el.controlsList.contains('nofullscreen')")
+        expect(film).to_have_count(0)
         assert not media, media
         if method == "keyboard":
             trigger.press("Enter")
@@ -208,6 +208,10 @@ with sync_playwright() as playwright:
         else:
             trigger.click()
         expect(dialog).to_be_visible()
+        expect(film).to_have_js_property("controls", True)
+        expect(film).to_have_attribute("preload", "none")
+        expect(film.locator("track")).to_have_attribute("srclang", "ms")
+        assert film.evaluate("el => document.fullscreenEnabled && !el.controlsList.contains('nofullscreen')")
         expect(dialog.get_by_role("button", name="Close corporate film")).to_be_focused()
         assert page.evaluate("getComputedStyle(document.documentElement).overflow") == "hidden"
         page.wait_for_function("document.querySelector('video').currentTime > 0.1")
@@ -235,13 +239,13 @@ with sync_playwright() as playwright:
 
     ctx = context(browser, 390)
     page = ctx.new_page()
-    page.add_init_script("""() => {
+    page.add_init_script("""(() => {
         const play = HTMLMediaElement.prototype.play;
         HTMLMediaElement.prototype.play = function () {
             if (this.closest('.about-film-dialog')) return Promise.reject(new DOMException('Fixture', 'NotAllowedError'));
             return play.call(this);
         };
-    }""")
+    })()""")
     about(page)
     page.get_by_role("button", name="Watch our corporate film").press("Enter")
     dialog = page.get_by_role("dialog", name="Corporate film")
@@ -259,14 +263,14 @@ with sync_playwright() as playwright:
     expect(fallback_track).to_be_visible()
     expect(fallback_track.locator(".swiper-slide")).to_have_count(5)
     assert fallback_track.evaluate("el => !el.swiper && el.scrollWidth > el.clientWidth")
-    expect(page.locator("[data-about-film] > summary")).to_be_visible()
+    expect(page.get_by_role("link", name="Watch our corporate film")).to_be_visible()
     ctx.close()
 
     ctx = context(browser, 1280)
     page = ctx.new_page()
     page.route("**/corporate-film.webm", lambda route: route.abort())
     about(page)
-    mp4_supported = page.locator("video").evaluate("el => el.canPlayType('video/mp4; codecs=avc1.42E01E')")
+    mp4_supported = page.evaluate("document.createElement('video').canPlayType('video/mp4; codecs=avc1.42E01E')")
     if mp4_supported:
         page.get_by_role("button", name="Watch our corporate film").click()
         page.wait_for_function("document.querySelector('video').currentTime > 0.1")

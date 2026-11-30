@@ -76,6 +76,7 @@ final class AboutController extends Controller
                 'id', 'employee_name', 'employee_designation', 'bio', 'file_path', 'is_leadership', 'employee_linkedln', 'publish_linkedin',
             ]),
             'showVideo' => $profile->show_video && Media::captions($profile->video_captions) !== null && is_file(public_path(Media::VIDEO)),
+            'filmRequested' => request()->query('corporate_film') === '1',
         ];
     }
 

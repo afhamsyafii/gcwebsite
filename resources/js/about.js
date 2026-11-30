@@ -1,31 +1,35 @@
 import Swiper from 'swiper/bundle';
 
-function enhanceFilm(details) {
-    const dialog = details.parentElement.querySelector('dialog');
+function enhanceFilm(link) {
+    const media = link.parentElement;
+    const dialog = media.querySelector('dialog');
     if (typeof dialog?.showModal !== 'function') return;
 
-    const summary = details.querySelector('summary');
-    const content = details.querySelector('.about-film-content');
-    const film = content.querySelector('video');
-    const status = content.querySelector('[data-about-film-status]');
+    const template = media.querySelector('[data-about-film-template]');
     const close = dialog.querySelector('.about-film-close');
     const trigger = document.createElement('button');
     trigger.type = 'button';
-    trigger.className = summary.className;
+    trigger.className = link.className;
     trigger.setAttribute('aria-haspopup', 'dialog');
     trigger.setAttribute('aria-controls', dialog.id);
-    trigger.append(...summary.childNodes);
-    dialog.append(content);
-    details.replaceWith(trigger);
+    trigger.append(...link.childNodes);
+    link.replaceWith(trigger);
+    let film;
+    let status;
 
     trigger.addEventListener('click', () => {
+        if (!film) {
+            dialog.append(template.content.cloneNode(true));
+            film = dialog.querySelector('video');
+            status = dialog.querySelector('[data-about-film-status]');
+            film.addEventListener('playing', () => { status.hidden = true; });
+        }
         status.hidden = true;
         dialog.showModal();
         film.play()?.catch((error) => {
             if (dialog.open && error.name !== 'AbortError') status.hidden = false;
         });
     });
-    film.addEventListener('playing', () => { status.hidden = true; });
     close.addEventListener('click', () => dialog.close());
     dialog.addEventListener('close', () => {
         film.pause();
@@ -114,7 +118,7 @@ function enhancePartners(group, motion) {
 const about = document.querySelector('.about-editorial');
 const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
 if (about) {
-    const film = about.querySelector('[data-about-film]');
+    const film = about.querySelector('[data-about-film-link]');
     if (film) enhanceFilm(film);
     about.querySelectorAll('[data-about-partners]').forEach((group) => enhancePartners(group, motion));
 }

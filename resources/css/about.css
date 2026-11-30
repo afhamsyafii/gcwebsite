@@ -628,12 +628,15 @@
     color: #fff;
     cursor: pointer;
     text-align: center;
-}
-.about-film-trigger::-webkit-details-marker {
-    display: none;
+    text-decoration: none;
 }
 .about-film-trigger:hover, .about-film-trigger:focus-visible {
     background: rgb(8 21 40 / 39%);
+    color: #fff;
+}
+.about-film-inline {
+    margin-top: 16px;
+    scroll-margin-top: 135px;
 }
 .about-film-trigger__icon {
     display: grid;
