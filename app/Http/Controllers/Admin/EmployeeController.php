@@ -5,135 +5,118 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Employee;
 use App\Rules\SafeLink;
+use App\Security\Rbac;
+use App\Services\Website\Administration;
+use App\Services\Website\ProcessingFailure;
+use App\Services\Website\PublicImageUploads;
+use App\Support\SafeUrls;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Arr;
+use Illuminate\Validation\ValidationException;
 
 class EmployeeController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
     public function index()
     {
-        return view('admin.employees.index', [
-            'employee' => Employee::all(), // Replace with actual employee data retrieval
-        ]);
+        return view('admin.employees.index', ['employee' => Employee::orderBy('sort_order')->orderBy('id')->get()]);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
     public function create()
     {
         return view('admin.employees.create');
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
+    public function store(Request $request, PublicImageUploads $uploads)
     {
-        request()->validate([
-            'employee_name' => 'required',
-            'employee_designation' => 'required',
-            'employee_twitter' => ['nullable', 'max:2048', new SafeLink],
-            'employee_facebook' => ['nullable', 'max:2048', new SafeLink],
-            'employee_instagram' => ['nullable', 'max:2048', new SafeLink],
-            'employee_linkedln' => ['nullable', 'max:2048', new SafeLink],
-            'file_path' => 'required|image|mimes:jpeg,png,jpg,gif|extensions:jpeg,png,jpg,gif|max:2048',
-            'sort_order' => 'nullable',
-        ]);
-
-        // Assuming the model is named Employee
-        Employee::create([
-            'employee_name' => request('employee_name'),
-            'employee_designation' => request('employee_designation'),
-            'employee_twitter' => request('employee_twitter'),
-            'employee_facebook' => request('employee_facebook'),
-            'employee_instagram' => request('employee_instagram'),
-            'employee_linkedln' => request('employee_linkedln'),
-            'file_path' => request('file_path')->store('employee_images', 'public'),
-            'sort_order' => request('sort_order'),
-        ]);
-
-        return redirect('/admin/employees')->with('success', 'Employee created successfully!');
+        return $this->save($request, $uploads);
     }
 
-    /**
-     * Display the specified resource.
-     */
     public function show(string $id)
     {
-        //
+        abort(404);
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(string $id)
+    public function edit(Employee $employee)
     {
-        return view('admin.employees.edit', [
-            'employee' => Employee::findOrFail($id),
-        ]);
+        return view('admin.employees.edit', compact('employee'));
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Employee $employee)
+    public function update(Request $request, Employee $employee, PublicImageUploads $uploads)
     {
-        request()->validate([
-            'employee_name' => 'required',
-            'employee_designation' => 'required',
-            'employee_twitter' => ['nullable', 'max:2048', new SafeLink],
-            'employee_facebook' => ['nullable', 'max:2048', new SafeLink],
-            'employee_instagram' => ['nullable', 'max:2048', new SafeLink],
-            'employee_linkedln' => ['nullable', 'max:2048', new SafeLink],
+        return $this->save($request, $uploads, $employee);
+    }
+
+    private function save(Request $request, PublicImageUploads $uploads, ?Employee $existing = null)
+    {
+        $rules = [
+            'employee_name' => 'required|string|max:255',
+            'employee_designation' => 'required|string|max:255',
+            'bio' => 'nullable|string|max:1500',
+            'sort_order' => 'nullable|integer|min:0|max:10000',
             'file_path' => 'nullable|image|mimes:jpeg,png,jpg,gif|extensions:jpeg,png,jpg,gif|max:2048',
-            'sort_order' => 'nullable',
-        ]);
+        ];
+        foreach (['employee_twitter', 'employee_facebook', 'employee_instagram', 'employee_linkedln'] as $field) {
+            $rules[$field] = ['bail', 'nullable', 'string', 'max:2048', new SafeLink];
+        }
+        foreach (['is_public', 'is_leadership', 'publish_linkedin'] as $field) {
+            $rules[$field] = 'nullable|boolean';
+        }
+        if ($existing) {
+            $rules['_version'] = 'required|string|size:64';
+        }
+        $data = $request->validate($rules);
+        $prepared = [];
 
-        // Check if a new file is uploaded
-        if (request()->hasFile('file_path')) {
-            // Delete old image if it exists
-            if ($employee->file_path && Storage::disk('public')->exists($employee->file_path)) {
-                Storage::disk('public')->delete($employee->file_path);
+        try {
+            $prepared = $uploads->prepare(array_filter(['file_path' => $request->file('file_path')]), ['file_path' => 'employee_images']);
+            Rbac::mutate(function () use ($request, $existing, $data, $prepared) {
+                $actor = Administration::actor($request->user(), (string) $request->session()->get('auth_version'), $existing ? 'employees.update' : 'employees.create');
+                $employee = $existing ? Employee::lockForUpdate()->findOrFail($existing->id) : new Employee(['file_path' => '', 'sort_order' => 0]);
+                if ($existing) {
+                    abort_unless(hash_equals(Administration::version($employee), $data['_version']), 409, 'Employee changed. Reload before saving.');
+                }
+
+                $changes = Arr::except($data, ['_version', 'file_path']);
+                foreach (['employee_twitter', 'employee_facebook', 'employee_instagram', 'employee_linkedln'] as $field) {
+                    $legacy = $employee->getRawOriginal($field);
+                    if (array_key_exists($field, $changes) && $changes[$field] === null && $legacy && ! SafeUrls::link($legacy)) {
+                        unset($changes[$field]);
+                    }
+                }
+                $employee->fill($prepared + $changes);
+                $employee->sort_order ??= 0;
+                if ($employee->publish_linkedin && ! SafeUrls::linkedInProfile($employee->employee_linkedln)) {
+                    throw ValidationException::withMessages(['employee_linkedln' => 'Enter a valid HTTPS LinkedIn profile before enabling the public link.']);
+                }
+                $employee->save();
+                Rbac::audit($existing ? 'employee.updated' : 'employee.created', 'employee:'.$employee->id, [
+                    'is_public' => (bool) $employee->is_public,
+                    'portrait_replaced' => isset($prepared['file_path']),
+                ], $actor->id);
+            });
+        } catch (\Throwable $error) {
+            $uploads->discard($prepared);
+            if ($error instanceof QueryException || $error instanceof ProcessingFailure) {
+                return response()->json(['message' => 'The employee could not be saved. The previous portrait was retained.'], 503);
             }
-
-            // Store the new image
-            $filePath = request('file_path')->store('employee_images', 'public');
-        } else {
-            $filePath = $employee->file_path; // Keep existing file if no new file is uploaded
+            throw $error;
         }
 
-        $employee->update([
-            'employee_name' => request('employee_name'),
-            'employee_designation' => request('employee_designation'),
-            'employee_twitter' => request('employee_twitter'),
-            'employee_facebook' => request('employee_facebook'),
-            'employee_instagram' => request('employee_instagram'),
-            'employee_linkedln' => request('employee_linkedln'),
-            'file_path' => $filePath,
-            'sort_order' => request('sort_order'),
-        ]);
-
-        return redirect('/admin/employees')->with('success', 'Updated successfully!');
+        return redirect()->route('employees.index')->with('success', 'Employee saved.');
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
+    public function destroy(Request $request, Employee $employee)
     {
-        $employee = Employee::findOrFail($id);
+        $data = $request->validate(['_version' => 'required|string|size:64']);
+        Rbac::mutate(function () use ($request, $employee, $data) {
+            $actor = Administration::actor($request->user(), (string) $request->session()->get('auth_version'), 'employees.delete');
+            $current = Employee::lockForUpdate()->findOrFail($employee->id);
+            abort_unless(hash_equals(Administration::version($current), $data['_version']), 409, 'Employee changed. Reload before deleting.');
+            $current->delete();
+            Rbac::audit('employee.deleted', 'employee:'.$employee->id, [], $actor->id);
+        });
 
-        // Delete the associated file if it exists
-        if ($employee->file_path && Storage::disk('public')->exists($employee->file_path)) {
-            Storage::disk('public')->delete($employee->file_path);
-        }
-
-        $employee->delete();
-
-        return redirect('/admin/employees')->with('success', 'Employee deleted successfully.');
+        return redirect()->route('employees.index')->with('success', 'Employee removed. Previously public portrait files were retained.');
     }
 }

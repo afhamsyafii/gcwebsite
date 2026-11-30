@@ -1,10 +1,14 @@
 <?php
 
+use App\Http\Controllers\Admin\CorporateProfileController;
+use App\Http\Controllers\Admin\EmployeeController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\ServiceController;
 use App\Jobs\SendContactNotification;
 use App\Models\Contact;
 use App\Models\ContactReceipt;
+use App\Models\CorporateProfile;
+use App\Models\Employee;
 use App\Models\Notification;
 use App\Models\Product;
 use App\Models\Role;
@@ -16,14 +20,18 @@ use App\Services\Website\Administration;
 use App\Services\Website\ContactAdministration;
 use App\Services\Website\ContactSubmissions;
 use App\Services\Website\NotificationAdministration;
+use App\Services\Website\PublicImageUploads;
+use App\Support\CmsHtml;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\Support\ConcurrencyFailure;
@@ -59,14 +67,20 @@ $runner->run(function () use ($runner, $argv) {
     {
         return ['full_name' => 'Synthetic Concurrent Contact', 'email' => 'concurrent@example.test', 'phone' => '0000', 'subject' => 'Synthetic', 'message' => 'Synthetic message'];
     }
+    if ($portraitRoot = getenv('CORPORATE_WEBSITE_CONCURRENCY_STORAGE')) {
+        wcCheck(str_starts_with($portraitRoot, '/tmp/gc-website-portraits-'), 'Use isolated synthetic portrait storage');
+        config(['filesystems.disks.public.root' => $portraitRoot]);
+    }
     if (($argv[1] ?? '') === '--worker') {
-        [$mode,$serviceId,$contactId,$noteId,$productId,$actorId,$key,$reference] = array_slice($argv, 2);
+        [$mode,$serviceId,$contactId,$noteId,$productId,$actorId,$key,$reference,$employeeId] = array_slice($argv, 2);
         $actor = User::findOrFail($actorId);
         $epoch = $actor->auth_version;
         $service = Service::find($serviceId);
         $product = Product::find($productId);
         $version = $product ? Administration::version($product) : ($service ? Administration::version($service) : '');
-        $operation = function (string $op) use ($actor, $epoch, $serviceId, $service, $contactId, $noteId, $product, $key, $version, $mode) {
+        $employee = $employeeId > 0 ? Employee::findOrFail($employeeId) : null;
+        $corporate = str_starts_with($mode, 'profile-children') ? CorporateProfile::current() : null;
+        $operation = function (string $op) use ($actor, $epoch, $serviceId, $service, $contactId, $noteId, $product, $key, $version, $mode, $corporate, $employee) {
             if (in_array($op, ['accept', 'quote'])) {
                 return app(ContactSubmissions::class)->accept($key, wcFields(), $op === 'quote' ? (int) $serviceId : null);
             }
@@ -97,10 +111,36 @@ $runner->run(function () use ($runner, $argv) {
                     ]]],
                 ]);
             }
+            if ($op === 'profile-children') {
+                $value = $corporate->values[0];
+                $value['title'] = str_ends_with($mode, '-held') ? 'Committed value' : 'Stale value';
+                $r->replace(['_version' => Administration::version($corporate), 'values' => [$value]]);
+            }
+            if ($op === 'employee-photo') {
+                $r->replace([
+                    '_version' => Administration::version($employee),
+                    'employee_name' => str_ends_with($mode, '-held') ? 'Committed Employee' : 'Stale Employee',
+                    'employee_designation' => 'Synthetic development',
+                ]);
+                $r->files->set('file_path', new UploadedFile(public_path('img/default-logo.png'), 'portrait.png', 'image/png', null, true));
+            }
             $r->setLaravelSession(app('session')->driver());
             $r->session()->put('auth_version', $epoch);
             app()->instance('request', $r);
             $r->setUserResolver(fn () => $actor);
+
+            if ($op === 'profile-children') {
+                $response = app(CorporateProfileController::class)->update($r, app(CmsHtml::class), app(PublicImageUploads::class));
+                wcCheck($response->getStatusCode() === 302, 'Profile operation did not commit');
+
+                return $response;
+            }
+            if ($op === 'employee-photo') {
+                $response = app(EmployeeController::class)->update($r, $employee, app(PublicImageUploads::class));
+                wcCheck($response->getStatusCode() === 302, 'Portrait operation did not commit');
+
+                return $response;
+            }
 
             return match ($op) {
                 'service-update', 'service-sections' => app(ServiceController::class)->update($service, $r), 'delete-service' => app(ServiceController::class)->destroy($r, (string) $serviceId), 'product-update' => app(ProductController::class)->update($r, $product), default => throw new ConcurrencyFailure('Unknown operation')
@@ -147,9 +187,9 @@ $runner->run(function () use ($runner, $argv) {
 
         return;
     }
-    function wcWorker(string $mode, Service $s, ?ContactReceipt $r, ?Notification $n, ?Product $p, User $u, string $key): array
+    function wcWorker(string $mode, Service $s, ?ContactReceipt $r, ?Notification $n, ?Product $p, User $u, string $key, ?Employee $employee = null): array
     {
-        $process = proc_open([PHP_BINARY, __FILE__, '--worker', $mode, (string) $s->id, (string) ($r?->contact_id ?? 0), (string) ($n?->id ?? 0), (string) ($p?->id ?? 0), (string) $u->id, $key, $r?->reference ?? '-'], [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, base_path());
+        $process = proc_open([PHP_BINARY, __FILE__, '--worker', $mode, (string) $s->id, (string) ($r?->contact_id ?? 0), (string) ($n?->id ?? 0), (string) ($p?->id ?? 0), (string) $u->id, $key, $r?->reference ?? '-', (string) ($employee?->id ?? 0)], [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, base_path());
 
         return ConcurrencyRunner::current()->track($process, $pipes);
     }
@@ -173,6 +213,7 @@ $runner->run(function () use ($runner, $argv) {
         $r = null;
         $n = null;
         $p = null;
+        $employee = null;
         if (! str_starts_with($case, 'quote.') && $case !== 'contact.duplicate') {
             $r = app(ContactSubmissions::class)->accept($key, wcFields());
             $n = Notification::where('link', '/admin/contacts/'.$r->contact_id)->firstOrFail();
@@ -184,6 +225,24 @@ $runner->run(function () use ($runner, $argv) {
         if ($case === 'service.stale-sections') {
             $s->sections()->create(['kind' => 'process', 'title' => 'Original step', 'description' => 'Initial scope', 'sort_order' => 0]);
         }
+        if ($case === 'corporate-profile.stale-children') {
+            $profile = new CorporateProfile(['introduction_content' => '', 'values' => [[
+                'id' => (string) Str::uuid(), 'title' => 'Original value', 'description' => 'Synthetic profile edit',
+                'icon' => 'bi bi-diamond', 'is_active' => true, 'sort_order' => 0,
+            ]]]);
+            $profile->profile_key = CorporateProfile::KEY;
+            $profile->save();
+        }
+        if ($case === 'employee.stale-photo') {
+            $portraitRoot = '/tmp/gc-website-portraits-'.Str::uuid();
+            wcCheck(mkdir($portraitRoot, 0700), 'Could not allocate synthetic portrait storage');
+            putenv('CORPORATE_WEBSITE_CONCURRENCY_STORAGE='.$portraitRoot);
+            config(['filesystems.disks.public.root' => $portraitRoot]);
+            Storage::forgetDisk('public');
+            Storage::disk('public')->put('employee_images/previous.png', 'Synthetic previous portrait');
+            $employee = Employee::create(['employee_name' => 'Original Employee', 'employee_designation' => 'Synthetic development',
+                'file_path' => 'employee_images/previous.png', 'sort_order' => 0]);
+        }
         [$held,$pending,$expected] = match ($case) {
             'contact.duplicate' => ['accept-held', 'accept', 'ok'], 'quote.delete-submit' => ['delete-service-held', 'quote', 'blocked:404'], 'quote.submit-delete' => ['quote-held', 'delete-service', 'ok'],
             'notification.revoked-session' => ['revoke-held', 'read', 'blocked:AuthenticationException'], 'notification.revoked-role' => ['role-held', 'read', 'blocked:AuthenticationException'],
@@ -191,13 +250,15 @@ $runner->run(function () use ($runner, $argv) {
             'mail.double-claim' => ['mail-held', 'mail', 'ok'], 'contact.deleted-before-mail' => ['delete-contact-held', 'mail', 'ok'],
             'service.stale-update' => ['service-update-held', 'service-update', 'blocked:409'], 'service.revoked-update' => ['revoke-held', 'service-update', 'blocked:AuthenticationException'],
             'service.stale-sections' => ['service-sections-held', 'service-sections', 'blocked:409'],
-            'product.stale-features' => ['product-update-held', 'product-update', 'blocked:409']
+            'product.stale-features' => ['product-update-held', 'product-update', 'blocked:409'],
+            'corporate-profile.stale-children' => ['profile-children-held', 'profile-children', 'blocked:409'],
+            'employee.stale-photo' => ['employee-photo-held', 'employee-photo', 'blocked:409']
         };
         $limited = in_array($case, ['notification.revoked-session', 'notification.revoked-role', 'service.revoked-update']);
         $actor = $limited ? $staff : $root;
-        $first = wcWorker($held, $s, $r, $n, $p, $actor, $key);
+        $first = wcWorker($held, $s, $r, $n, $p, $actor, $key, $employee);
         wcExpect($first, 'held');
-        $second = wcWorker($pending, $s, $r, $n, $p, $actor, $key);
+        $second = wcWorker($pending, $s, $r, $n, $p, $actor, $key, $employee);
         wcExpect($second, 'attempting');
         if ($case === 'mail.double-claim') {
             wcExpect($second, $expected);
@@ -246,6 +307,17 @@ $runner->run(function () use ($runner, $argv) {
         }
         if ($case === 'notification.revoked-role') {
             app(RbacAdministration::class)->assign($root, $staff->fresh(), ['roles' => [$role->id], 'cms_access' => true, 'is_active' => true]);
+        }
+        if ($case === 'corporate-profile.stale-children') {
+            wcCheck(CorporateProfile::current()->values[0]['title'] === 'Committed value', 'Stale edit overwrote the committed profile value');
+            wcCheck(DB::table('security_audit_logs')->where('action', 'corporate_profile.updated')->count() === 1, 'Profile audit did not remain atomic');
+        }
+        if ($case === 'employee.stale-photo') {
+            $disk = Storage::disk('public');
+            $final = $employee->fresh();
+            wcCheck($final->employee_name === 'Committed Employee' && $final->file_path !== 'employee_images/previous.png', 'Stale employee edit won the race');
+            wcCheck($disk->exists($final->file_path) && $disk->get('employee_images/previous.png') === 'Synthetic previous portrait', 'Committed or prior portrait was lost');
+            wcCheck(count($disk->allFiles('employee_images')) === 2, 'Losing staged portrait was not discarded');
         }
         $runner->pass($case, 'Independent real transactions and explicit worker barriers verified');
     }

@@ -12,7 +12,7 @@ class SeoHeaders
     public function handle(Request $request, Closure $next)
     {
         $response = $next($request);
-        if ($request->routeIs('custom.pages.preview')) {
+        if ($request->routeIs('custom.pages.preview', 'corporate-profile.preview')) {
             return $response;
         }
         $uri = $request->route()?->uri() ?? '';

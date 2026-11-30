@@ -19,9 +19,8 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 Route::get('/', Frontend\HomeController::class);
-Route::get('/about-us', function () {
-    return view('frontend.about');
-});
+Route::get('/about-us', [Frontend\AboutController::class, 'index'])->name('about.index');
+Route::get('/about-us/captions.vtt', [Frontend\AboutController::class, 'captions'])->name('about.captions');
 Route::get('/contact-us', [Frontend\ContactController::class, 'index']);
 Route::get('/careers', [Frontend\CareerController::class, 'index'])->name('frontend.careers.index');
 Route::get('/careers/{slug}/apply', [Frontend\CareerApplicationController::class, 'create'])->name('frontend.careers.apply');
@@ -126,6 +125,9 @@ Route::middleware(['auth', 'can:admin', CmsPermission::class])->group(function (
     Route::resource('admin/tags', Admin\TagController::class);
     Route::resource('admin/institutions', Admin\InstitutionController::class);
     Route::resource('admin/employees', Admin\EmployeeController::class);
+    Route::get('admin/corporate-profile', [Admin\CorporateProfileController::class, 'index'])->name('corporate-profile.index');
+    Route::put('admin/corporate-profile', [Admin\CorporateProfileController::class, 'update'])->name('corporate-profile.update');
+    Route::get('admin/corporate-profile/preview', [Frontend\AboutController::class, 'preview'])->name('corporate-profile.preview');
     Route::resource('admin/clients', Admin\ClientController::class);
     Route::resource('admin/careers', Admin\CareerController::class);
 

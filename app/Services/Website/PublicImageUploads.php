@@ -3,8 +3,11 @@
 namespace App\Services\Website;
 
 use App\Models\Accomplishment;
+use App\Models\CorporateProfile;
+use App\Models\Employee;
 use App\Models\Product;
 use App\Models\Service;
+use App\Services\Branding\Images;
 use App\Support\PublicImages;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -24,8 +27,15 @@ final class PublicImageUploads
                     throw ValidationException::withMessages([$field => 'Use a valid image within '.($maxKilobytes / 1024).' MB and the permitted dimensions.']);
                 }
                 $folder = $folders[$field];
-                if (! in_array($folder, ['service_images', 'service_icons', 'product_logo', 'accomplishments_files'], true)) {
+                if (! in_array($folder, ['service_images', 'service_icons', 'product_logo', 'accomplishments_files', 'employee_images', 'corporate_images'], true)) {
                     throw new \RuntimeException;
+                }
+                if (in_array($folder, ['employee_images', 'corporate_images'], true)) {
+                    try {
+                        app(Images::class)->validate($f, 'logo_path');
+                    } catch (\InvalidArgumentException) {
+                        throw ValidationException::withMessages([$field => 'Use a complete supported raster image.']);
+                    }
                 }
                 $d = Storage::disk('public');
                 if (config('filesystems.disks.public.driver') !== 'local' || is_link($d->path($folder))) {
@@ -58,7 +68,8 @@ final class PublicImageUploads
             try {
                 if (Service::where('file_path', $path)->orWhere('service_icon', $path)->exists()
                     || Product::where('file_path', $path)->exists()
-                    || Accomplishment::where('file_path', $path)->exists()) {
+                    || Accomplishment::where('file_path', $path)->exists()
+                    || $this->hasCorporateOrEmployeeReference($path)) {
                     continue;
                 }
                 if (PublicImages::path($path)) {
@@ -67,5 +78,25 @@ final class PublicImageUploads
             } catch (\Throwable) { /* Retain unreferenced new bytes for reviewed inventory; never delete old references. */
             }
         }
+    }
+
+    private function hasCorporateOrEmployeeReference(string $path): bool
+    {
+        if (str_starts_with($path, 'employee_images/')) {
+            return Employee::where('file_path', $path)->exists();
+        }
+
+        if (! str_starts_with($path, 'corporate_images/')) {
+            return false;
+        }
+
+        $profile = CorporateProfile::current();
+        foreach (CorporateProfile::IMAGE_FIELDS as $field) {
+            if ($profile->{$field.'_image_path'} === $path) {
+                return true;
+            }
+        }
+
+        return collect($profile->milestones)->contains(fn (array $row) => ($row['image_path'] ?? null) === $path);
     }
 }

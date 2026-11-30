@@ -1,1 +1,1 @@
-<x-admin.business-form module="employees" singular="employee" name-field="employee_name" :employee="true"/>
+@include('admin.employees.form', ['employee' => null])
