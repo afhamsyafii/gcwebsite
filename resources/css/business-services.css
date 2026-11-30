@@ -24,11 +24,20 @@
     color: inherit;
     font-family: var(--heading-font, Manrope, sans-serif);
     line-height: 1.13;
-    font-weight: 750;
+    font-weight: 700;
 }
-.business-services h1 { font-size: clamp(2.5rem, 5.25vw, 4.75rem); letter-spacing: -.057em; }
-.business-services h2 { font-size: clamp(1.875rem, 3.65vw, 3.125rem); letter-spacing: -.043em; }
-.business-services h3 { font-size: clamp(1.125rem, 1.85vw, 1.45rem); letter-spacing: -.026em; }
+.business-services h1 { 
+    font-size: clamp(2.5rem, 5vw, 3.6rem); 
+    letter-spacing: -.057em; 
+}
+.business-services h2 { 
+    font-size: clamp(1.875rem, 3.65vw, 3.125rem); 
+    letter-spacing: -.043em; 
+}
+.business-services h3 { 
+    font-size: clamp(1.125rem, 1.85vw, 1.45rem); 
+    letter-spacing: -.026em; 
+}
 .business-services :is(a, button, input, textarea, summary, [tabindex]):focus-visible {
     outline: 3px solid var(--bs-action);
     outline-offset: 3px;
@@ -69,17 +78,19 @@
 
 .business-services .bs-eyebrow {
     margin-bottom: 16px;
-    color: var(--bs-action);
-    font-size: .83rem;
-    font-weight: 750;
-    letter-spacing: .095em;
+    color: #005ac8;
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.4;
+    letter-spacing: 0.075em;
     text-transform: uppercase;
+    overflow-wrap: anywhere;
 }
 .business-services .bs-lead {
     max-width: 54ch;
     margin-top: 24px;
     color: var(--bs-text);
-    font-size: clamp(1rem, 1.4vw, 1.16rem);
+    font-size: clamp(0.9375rem, 1.25vw, 1.0625rem);
 }
 .bs-hero-image {
     overflow: hidden;
@@ -102,7 +113,7 @@
     justify-content: flex-start;
     gap: 10px;
     font-size: .92rem;
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1.35;
     text-decoration: none;
 }
@@ -118,20 +129,25 @@
 .business-services .bs-button:disabled { cursor: progress; opacity: .8; }
 .business-services .bs-text-link:hover { text-decoration: underline; text-underline-offset: .2em; }
 
+.bs-value {
+    margin: 0;
+    color: #fff;
+    background: var(--bs-ink);
+}
 .bs-values {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 26px;
     margin: 0;
-    padding: 28px max(var(--bs-gutter), calc((100% - 1280px) / 2));
+    padding: 28px 0;
     list-style: none;
     color: #fff;
     background: var(--bs-ink);
 }
 .bs-values li { display: flex; align-items: flex-start; gap: 14px; }
 .bs-values i { flex: none; color: #a4c5fa; font-size: 1.4rem; line-height: 1.35; }
-.bs-values strong { display: block; font-size: 1.02rem; }
-.bs-values p { margin-top: 4px; color: #d2def0; font-size: .91rem; }
+.bs-values strong { display: block; font-size: 1rem; font-weight: 600;}
+.bs-values p { margin-top: 4px; color: #d2def0; font-size: .87rem; }
 
 .bs-section, .bs-band, .bs-consult, .bs-quotation { padding-block: var(--bs-section); }
 .bs-band { background: var(--bs-surface); }

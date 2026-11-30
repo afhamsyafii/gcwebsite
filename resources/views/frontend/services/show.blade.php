@@ -11,13 +11,14 @@
         ]);
     @endphp
     <div class="business-services">
+        
         <x-breadcrumb compact :title="$service->service_title" :links="[
             ['label' => 'Business Services', 'url' => route('services.catalogue')],
             ['label' => $service->service_title],
         ]"/>
 
         <section class="bs-dark">
-            <div class="bs-wrap bs-hero bs-detail-hero">
+            <div class="container bs-hero bs-detail-hero">
                 <div>
                     <i class="{{ $service->service_icon }} bs-hero-icon" aria-hidden="true"></i>
                     <h1>{{ $service->service_title }}</h1>
@@ -40,17 +41,20 @@
         </section>
 
         <nav class="bs-section-nav" aria-label="On this page">
-            <ul class="bs-wrap">
+            <ul class="container">
                 @foreach($navigation as $anchor => $label)<li><a href="#{{ $anchor }}">{{ $label }}</a></li>@endforeach
             </ul>
         </nav>
 
+        <div class="container"></div>
         @if($overview !== '' || $benefits->isNotEmpty())
             <div @class(['bs-wrap bs-section bs-overview-layout', 'bs-overview-layout--split' => $overview !== '' && $benefits->isNotEmpty()])>
                 @if($overview !== '')
                     <section id="overview" tabindex="-1" aria-labelledby="overview-title">
-                        <h2 id="overview-title">Service overview.</h2>
-                        <div class="bs-rich">{!! $overview !!}</div>
+                        <div class="container">
+                            <h2 id="overview-title">Service overview.</h2>
+                            <div class="bs-rich">{!! $overview !!}</div>
+                        </div>
                     </section>
                 @endif
                 @if($benefits->isNotEmpty())
@@ -68,7 +72,7 @@
 
         @if($capabilities->isNotEmpty())
             <section class="bs-band" id="capabilities" tabindex="-1" aria-labelledby="capabilities-title">
-                <div class="bs-wrap">
+                <div class="container">
                     <h2 id="capabilities-title">Our capabilities.</h2>
                     <ul class="bs-capabilities">
                         @foreach($capabilities as $capability)
@@ -83,7 +87,7 @@
         @endif
 
         @if($process->isNotEmpty())
-            <section class="bs-wrap bs-section" id="approach" tabindex="-1" aria-labelledby="approach-title">
+            <section class="container bs-section" id="approach" tabindex="-1" aria-labelledby="approach-title">
                 <h2 id="approach-title">Our approach.</h2>
                 <ol class="bs-process">
                     @foreach($process as $step)
@@ -95,7 +99,7 @@
 
         @if($faqs->isNotEmpty())
             <section class="bs-band bs-faq" id="service-faqs" tabindex="-1" aria-labelledby="service-faq-title">
-                <div class="bs-wrap">
+                <div class="container">
                     <h2 id="service-faq-title">Frequently asked questions</h2>
                     @foreach($faqs as $faq)
                         <details>
@@ -110,7 +114,7 @@
         @include('frontend.services.quotation')
 
         @if($otherServices->isNotEmpty())
-            <section class="bs-wrap bs-section" aria-labelledby="other-services">
+            <section class="container bs-section" aria-labelledby="other-services">
                 <h2 id="other-services">Other services</h2>
                 <ul class="bs-other">
                     @foreach($otherServices as $item)

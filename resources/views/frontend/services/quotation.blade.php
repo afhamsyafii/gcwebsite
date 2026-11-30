@@ -1,5 +1,5 @@
 <section class="bs-quotation" id="service-form" tabindex="-1" aria-labelledby="quotation-title">
-    <div class="bs-wrap bs-quotation-layout">
+    <div class="container bs-quotation-layout">
         <div>
             <h2 id="quotation-title">Have something in mind?</h2>
             <p>Tell us what you want to achieve and where you need help. We’ll use your requirements to understand the scope of your project.</p>

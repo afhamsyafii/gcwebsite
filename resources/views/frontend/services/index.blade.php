@@ -1,8 +1,7 @@
 <x-front-layout>
     <x-slot:head>@vite('resources/css/business-services.css')</x-slot:head>
     <div class="business-services">
-        <x-breadcrumb compact title="Business Services" :links="[['label' => 'Business Services']]"/>
-        <section class="bs-wrap bs-hero">
+        <section class="container bs-hero">
             <div>
                 <p class="bs-eyebrow">Built Around Your Business</p>
                 <h1>Technology that moves your business forward.</h1>
@@ -20,21 +19,25 @@
             </div>
         </section>
 
-        <ul class="bs-values">
-            @foreach([
-                ['compass', 'Strategic Thinking', 'Define the problem and the outcomes that matter.'],
-                ['sliders', 'Tailored Solutions', 'Shape the work around your systems and teams.'],
-                ['people', 'Long-term Partnership', 'Build with handover and future improvements in mind.'],
-            ] as [$icon, $label, $description])
-                <li>
-                    <i class="bi bi-{{ $icon }}" aria-hidden="true"></i>
-                    <div><strong>{{ $label }}</strong><p>{{ $description }}</p></div>
-                </li>
-            @endforeach
-        </ul>
+        <section class="bs-value">
+            <div class="container">
+                <ul class="bs-values">
+                    @foreach([
+                        ['compass', 'Strategic Thinking', 'Define the problem and the outcomes that matter.'],
+                        ['sliders', 'Tailored Solutions', 'Shape the work around your systems and teams.'],
+                        ['people', 'Long-term Partnership', 'Build with handover and future improvements in mind.'],
+                    ] as [$icon, $label, $description])
+                        <li>
+                            <i class="bi bi-{{ $icon }}" aria-hidden="true"></i>
+                            <div><strong>{{ $label }}</strong><p>{{ $description }}</p></div>
+                        </li>
+                    @endforeach
+                </ul>
+            </div>
+        </section>
 
         <section class="bs-band" id="service-catalogue" tabindex="-1" aria-labelledby="service-catalogue-title">
-            <div class="bs-wrap">
+            <div class="container">
                 <h2 id="service-catalogue-title">Solutions for every stage of your digital journey.</h2>
                 @if($services->isEmpty())
                     <p class="bs-empty">There are no services listed at the moment. <a href="/contact-us">Contact our team</a> to discuss what you need.</p>
@@ -47,7 +50,7 @@
                                 <div class="bs-card-content">
                                     <i class="{{ $item->service_icon }}" aria-hidden="true"></i>
                                     <h3 id="service-card-{{ $item->id }}">{{ $item->service_title }}</h3>
-                                    <p>{{ $item->service_desc }}</p>
+                                    <p>{{ Str::limit($item->service_desc, 140, '...') }}</p>
                                     <a class="bs-card-link" href="{{ route('services.show', $item->service_slug) }}"
                                         aria-label="Explore Service: {{ $item->service_title }}">Explore Service <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
                                 </div>
@@ -58,7 +61,7 @@
             </div>
         </section>
 
-        <section class="bs-wrap bs-section" aria-labelledby="delivery-principles">
+        <section class="container bs-section" aria-labelledby="delivery-principles">
             <h2 id="delivery-principles">Our delivery approach.</h2>
             <ol class="bs-principles">
                 @foreach([
@@ -73,10 +76,13 @@
         </section>
 
         <section class="bs-dark bs-consult">
-            <div class="bs-wrap">
-                <h2>Your next transformation starts with a conversation.</h2>
-                <a class="bs-button" href="/contact-us">Discuss Your Project <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+            <div class="container">
+                <div class="bs-wrap">
+                    <h2>Your next transformation starts with a conversation.</h2>
+                    <a class="bs-button" href="/contact-us">Discuss Your Project <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+                </div>
             </div>
+            
         </section>
     </div>
 </x-front-layout>
