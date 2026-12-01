@@ -7,8 +7,8 @@ use App\Models\User;
 use App\Security\Rbac;
 use App\Services\CmsPublishing;
 use Illuminate\Contracts\Console\Kernel;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Storage;
 
 if (getenv('APP_ENV') !== 'testing' || getenv('DB_CONNECTION') !== 'sqlite' || ! str_starts_with((string) getenv('DB_DATABASE'), '/tmp/gc-phase2b-browser-') || getenv('MAIL_MAILER') !== 'array' || getenv('QUEUE_CONNECTION') !== 'database') {
     throw new RuntimeException('Isolated synthetic Insights browser environment required.');
@@ -35,15 +35,57 @@ if (Insight::exists()) {
 $c = InsightCategory::create(['name' => 'Company News']);
 $other = InsightCategory::create(['name' => 'Technology']);
 $tag = InsightTag::create(['name' => 'Digital Business']);
-$save = function (string $title, int $category, string $status = 'published', ?UploadedFile $image = null) use ($root, $tag) {
-    return app(CmsPublishing::class)->insight($root, $root->auth_version, null, ['title' => $title, 'category_id' => $category, 'author' => 'Gold-Cheers Editorial Team', 'content' => '<h2>Moving business forward</h2><p>Practical technology and company news for our community.</p><ul><li>Collaboration</li><li>Digital progress</li></ul>', 'status' => $status, 'tags' => [$tag->id]], $image);
+$save = function (string $title, int $category, string $status = 'published') use ($root, $tag) {
+    return app(CmsPublishing::class)->insight($root, $root->auth_version, null, ['title' => $title, 'category_id' => $category, 'author' => 'Gold-Cheers Editorial Team', 'content' => '<h2>Moving business forward</h2><p>Practical technology and company news for our community.</p><ul><li>Collaboration</li><li>Digital progress</li></ul>', 'status' => $status, 'tags' => [$tag->id]]);
 };
-// Keep extension/MIME consistent with these known repository image bytes.
-$image = UploadedFile::fake()->createWithContent('synthetic-news.png', file_get_contents(public_path('img/ctabg.png')));
-$lead = $save('Gold-Cheers grows together', $c->id, 'published', $image);
-$lead->update(['published_at' => now()->subDay(), 'meta_title' => 'Existing Company News SEO', 'meta_description' => 'Existing company news description.']);
-for ($i = 1; $i <= 12; $i++) {
-    $save('Company milestone '.str_pad((string) $i, 2, '0', STR_PAD_LEFT), $c->id)->update(['published_at' => now()->subDays($i + 1)]);
+$variant = $argv[1] ?? 'complete';
+if ($variant === 'empty') {
+    exit;
+}
+$photo = function (string $name, string $asset): string {
+    // Derive bounded fixture images from existing repository assets.
+    $source = imagecreatefromstring(file_get_contents(public_path('img/'.$asset)));
+    $scaled = imagescale($source, min(imagesx($source), 1440));
+    ob_start();
+    imagejpeg($scaled, null, 83);
+    $path = 'insights/'.$name.'.jpg';
+    Storage::disk('public')->put($path, ob_get_clean());
+
+    return $path;
+};
+$lead = $save('Gold-Cheers grows together', $c->id);
+$lead->update([
+    'published_at' => now()->subDay(), 'meta_title' => 'Existing Company News SEO', 'meta_description' => 'Existing company news description.',
+    'featured_image' => $photo('synthetic-gold-cheers-news', 'team.jpeg'),
+    'content' => '<p>Explore how practical digital tools help teams coordinate their work and create better experiences for their customers. This newsroom example uses synthetic editorial copy for visual review.</p>'
+        .'<h2>Moving business forward</h2><p>Start with the work people need to do every day. Understand which steps take the longest and which decisions need better information. Clear priorities give teams a better starting point for choosing tools and measuring the outcome.</p>'
+        .'<p>Bring people from different teams together before deciding what to change. Their experiences can surface problems that are difficult to see from a single department. Share the questions openly and return to them as the work progresses.</p>'
+        .'<h2>Building practical digital capability</h2><p>Make improvements in a sequence that teams can support. Begin with a specific workflow and write down how the team will tell whether it has improved. A manageable pilot gives teams a chance to try new approaches and learn together.</p>'
+        .'<blockquote>Understand the outcome that matters before deciding which tool to use.</blockquote>'
+        .'<h3>Planning the next step</h3><p>Document what worked, what needs improvement and who will take responsibility for the next steps. Give people time to practise new routines and ask questions. Keep the process simple enough for colleagues to improve it as their work changes.</p>'
+        .'<p>Review the results together and share practical examples. Use feedback to decide which changes should continue and which should be adapted.</p>',
+]);
+if ($variant === 'single') {
+    exit;
+}
+
+$titles = [
+    'Building stronger digital partnerships', 'Simplifying everyday operations', 'Making technology more accessible',
+    'Understanding electronic invoicing', 'Supporting small business growth', 'Building smarter digital experiences',
+    'Making workflows easier to manage', 'Helping teams share information', 'Practical steps for digital adoption',
+    'Building the skills to support growth', 'Planning connected business systems', 'Working together on new ideas',
+];
+$media = [
+    'GOLD CHEERS HOLDING0231.jpg', 'photo-1498050108023-c5249f4df085.jpg', 'execution.png',
+    'planning.png', 'service.png', 'photo-1451187580459-43490279c0fa.jpg', 'architecture.png',
+    'optimize.png', 'team.jpeg',
+];
+foreach ($titles as $index => $title) {
+    $article = $save($title, $index < 4 && $index % 2 ? $other->id : $c->id);
+    $article->update([
+        'published_at' => now()->subDays($index + 2),
+        'featured_image' => isset($media[$index]) ? $photo('synthetic-news-'.($index + 1), $media[$index]) : null,
+    ]);
 }
 $save('Technology perspective', $other->id)->update(['published_at' => now()->subDays(20)]);
 $save('Private draft sentinel', $c->id, 'draft');

@@ -385,8 +385,10 @@ it('renders accurate contact actions navigation footer and shared destination he
     }
     $this->get('/services')->assertSee('<h1>Technology that moves your business forward.</h1>', false)
         ->assertSee('aria-current="page">Business Services', false)->assertDontSee('class="breadcrumb-header"', false);
-    $this->get('/insights')->assertSee('class="page-title">Insights', false);
-    expect(preg_match_all('~<h1[^>]*>Insights & Company News</h1>~', html_entity_decode($this->get('/insights')->getContent(), ENT_QUOTES)))->toBe(1);
+    $insights = $this->get('/insights')->assertSee('aria-current="page">Insights', false)
+        ->assertSee('<h1>Perspectives that move businesses forward.</h1>', false)
+        ->assertDontSee('class="breadcrumb-header"', false)->assertDontSee('class="consult-hero"', false);
+    expect(preg_match_all('~<h1\b~i', $insights->getContent()))->toBe(1);
 });
 it('guards populated receipt rollback and retains existing Contact schemas and history', function () {
     $m = require database_path('migrations/2026_11_20_900000_create_contact_receipts.php');
