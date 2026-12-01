@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\CorporateProfileController;
 use App\Http\Controllers\Admin\EmployeeController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\ServiceController;
+use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Jobs\SendContactNotification;
 use App\Models\Contact;
 use App\Models\ContactReceipt;
@@ -32,6 +33,7 @@ use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Mail\Transport\ArrayTransport;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -40,6 +42,10 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
+use Symfony\Component\Mailer\Envelope;
+use Symfony\Component\Mailer\Exception\TransportException;
+use Symfony\Component\Mailer\SentMessage;
+use Symfony\Component\Mime\RawMessage;
 use Tests\Support\ConcurrencyFailure;
 use Tests\Support\ConcurrencyRunner;
 use Tests\Support\ConcurrencyScenarios;
@@ -79,7 +85,7 @@ $runner->run(function () use ($runner, $argv) {
     }
     if (($argv[1] ?? '') === '--worker') {
         [$mode,$serviceId,$contactId,$noteId,$productId,$actorId,$key,$reference,$employeeId] = array_slice($argv, 2);
-        if (str_starts_with($mode, 'captcha-')) {
+        if (str_starts_with($mode, 'captcha-') || str_starts_with($mode, 'recovery-')) {
             Http::preventStrayRequests();
             Http::fake(function () {
                 wcCheck(DB::transactionLevel() === 0, 'Provider verification held a transaction open');
@@ -89,7 +95,36 @@ $runner->run(function () use ($runner, $argv) {
                 return Http::response(['success' => true, 'hostname' => 'goldcheers.com.my', 'challenge_ts' => now()->toIso8601String()]);
             });
             try {
-                if ($mode === 'captcha-form') {
+                if (str_starts_with($mode, 'recovery-')) {
+                    $user = User::findOrFail($actorId);
+                    $transport = new class($mode === 'recovery-failed') extends ArrayTransport
+                    {
+                        public function __construct(private bool $fail)
+                        {
+                            parent::__construct();
+                        }
+
+                        public function send(RawMessage $message, ?Envelope $envelope = null): ?SentMessage
+                        {
+                            wcSay(DB::transactionLevel() === 0 ? 'mail' : 'mail:transaction');
+                            wcProceed();
+                            if ($this->fail) {
+                                throw new TransportException('Synthetic recovery transport failure');
+                            }
+
+                            return parent::send($message, $envelope);
+                        }
+                    };
+                    Mail::mailer()->setSymfonyTransport($transport);
+                    $session = app('session')->driver();
+                    $session->start();
+                    $request = Request::create('/forgot-password', 'POST', ['email' => $user->email, 'g-recaptcha-response' => 'synthetic-recovery-challenge']);
+                    $request->setLaravelSession($session);
+                    app()->instance('request', $request);
+                    $response = app(PasswordResetLinkController::class)->store($request);
+                    wcCheck($response->getStatusCode() === 302 && $session->has('status'), 'Recovery did not return its generic result');
+                    wcCheck($transport->messages()->count() === ($mode === 'recovery-failed' ? 0 : 1), 'Unexpected recovery transport result');
+                } elseif ($mode === 'captcha-form') {
                     $form = CustomForm::findOrFail((int) $key);
                     $session = app('session')->driver();
                     $session->start();
@@ -254,6 +289,55 @@ $runner->run(function () use ($runner, $argv) {
         $staff->refresh();
         $s = Service::create(['service_title' => 'Synthetic service', 'service_slug' => 'concurrent-'.Str::uuid(), 'service_desc' => 'Existing description', 'service_content' => '<p>Existing formatting</p>', 'file_path' => '', 'service_icon' => 'bi bi-briefcase'])->fresh();
         $key = hash('sha256', $case.':'.$s->id);
+        if (str_starts_with($case, 'recovery.')) {
+            $fails = $case === 'recovery.failed-mail';
+            $scopes = $fails ? ['contact' => true] : ['contact' => true, 'forgot_password' => true];
+            $settings = (new RecaptchaSetting)->forceFill(['id' => 1, 'enabled' => true, 'public_forms' => false,
+                'type' => 'v2_checkbox', 'site_key' => 'synthetic-site', 'secret_key' => 'synthetic-secret',
+                'hostnames' => ['goldcheers.com.my'], 'protected_scopes' => $scopes, 'version' => 1]);
+            $settings->save();
+            $user = User::factory()->create();
+            $tokenIssued = fn () => DB::table('password_reset_tokens')->where('email', $user->email)->exists();
+            $rotate = fn () => Rbac::mutate(fn () => $settings->update(['secret_key' => 'synthetic-rotated-secret', 'version' => 2]));
+            $recovery = wcWorker($fails ? 'recovery-failed' : 'recovery-sent', $s, null, null, null, $user, $key);
+            if (! $fails) {
+                wcExpect($recovery, 'provider');
+                wcCheck(! $tokenIssued(), 'Recovery issued a token before verifying CAPTCHA');
+                if ($case === 'recovery.settings-rotation') {
+                    $rotate();
+                }
+                fwrite($recovery[1][0], "continue\n");
+                fflush($recovery[1][0]);
+            }
+
+            if ($case === 'recovery.settings-rotation') {
+                wcExpect($recovery, 'blocked:captcha');
+                $runner->finish($recovery);
+                wcCheck(! $tokenIssued(), 'Recovery issued a token after CAPTCHA settings rotated');
+                $runner->pass($case, 'Rotation during provider verification prevented token issuance and mail transport');
+            } else {
+                wcExpect($recovery, 'mail');
+                wcCheck($tokenIssued(), 'Recovery reached the transport before committing token issuance');
+                $contact = wcWorker('captcha-contact', $s, null, null, null, $root, $key);
+                wcExpect($contact, 'provider');
+                fwrite($contact[1][0], "continue\n");
+                fflush($contact[1][0]);
+                wcExpect($contact, 'ok');
+                $runner->finish($contact);
+                wcCheck(ContactReceipt::whereKey($key)->exists(), 'Protected contact did not commit during recovery mail');
+                $rotate();
+                wcCheck($settings->fresh()->version === 2, 'CAPTCHA settings could not rotate during recovery mail');
+                fwrite($recovery[1][0], "continue\n");
+                fflush($recovery[1][0]);
+                wcExpect($recovery, 'ok');
+                $runner->finish($recovery);
+                wcCheck($tokenIssued(), 'Broker did not retain its token and throttle');
+                $runner->pass($case, 'Protected contact and settings changes committed while recovery transport was paused');
+            }
+            $settings->delete();
+
+            continue;
+        }
         if (str_starts_with($case, 'captcha.')) {
             $settings = (new RecaptchaSetting)->forceFill(['id' => 1, 'enabled' => true, 'public_forms' => false,
                 'type' => 'v2_checkbox', 'site_key' => 'synthetic-site', 'secret_key' => 'synthetic-secret',
