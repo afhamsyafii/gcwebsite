@@ -45,7 +45,6 @@
     margin-inline: auto;
 }
 .about-editorial .software-breadcrumb .container {
-    width: min(1280px, calc(100% - clamp(32px, 7vw, 112px)));
     max-width: none;
     padding: 0;
 }
@@ -67,12 +66,16 @@
     color: var(--about-blue);
 }
 .about-editorial .about-kicker {
-    color: var(--about-blue);
-    font-size: .76rem;
-    letter-spacing: .075em;
+    font-size: 0.64rem !important;
+    font-weight: 700;
+    letter-spacing: .14em;
     text-transform: uppercase;
-    font-weight: 750;
-    margin-bottom: 14px;
+    color: #535b73;
+    margin-bottom: 20px;
+}
+.about-editorial .about-kicker i{
+    color: #005AC8;
+    padding-right: 5px;
 }
 .about-editorial .about-kicker--rule {
     display: flex;

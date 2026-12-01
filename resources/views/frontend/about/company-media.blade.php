@@ -18,7 +18,6 @@
     @elseif($showVideo)
         <a class="about-film-trigger" data-about-film-link href="{{ url()->query(request()->url(), $partnerPages + ['corporate_film' => 1]) }}#about-film-player">
             <span class="about-film-trigger__icon"><i class="bi bi-play-fill" aria-hidden="true"></i></span>
-            <span class="about-film-trigger__label">Watch our corporate film</span>
         </a>
         <dialog class="about-film-dialog" id="about-film-dialog" aria-labelledby="about-film-title" data-lenis-prevent>
             <div class="about-film-dialog__heading">
