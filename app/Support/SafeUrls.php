@@ -56,6 +56,18 @@ final class SafeUrls
         return self::link($value);
     }
 
+    public static function linkedInProfile(?string $value): ?string
+    {
+        $url = self::link($value);
+        $parts = $url ? parse_url($url) : [];
+
+        return strtolower($parts['scheme'] ?? '') === 'https'
+            && in_array(strtolower($parts['host'] ?? ''), ['linkedin.com', 'www.linkedin.com'], true)
+            && ! isset($parts['port'])
+            && preg_match('~^/(?:in|pub)/[a-z0-9][a-z0-9/_-]*/?$~iD', $parts['path'] ?? '')
+            ? $url : null;
+    }
+
     public static function mediaPath(?string $value): ?string
     {
         if (! $value) {

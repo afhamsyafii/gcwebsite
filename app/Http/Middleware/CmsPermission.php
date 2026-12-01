@@ -60,6 +60,7 @@ class CmsPermission
             str_starts_with($uri, 'admin/applications') => 'applications',
             str_starts_with($uri, 'admin/contacts') => 'contacts',
             str_starts_with($uri, 'admin/company-setting') => 'settings',
+            str_starts_with($uri, 'admin/corporate-profile') => 'corporate_profile',
             str_starts_with($uri, 'admin/pricing') || str_starts_with($uri, 'admin/products') => 'products',
             str_starts_with($uri, 'admin/menu-items') || str_starts_with($uri, 'admin/menus') => 'menus',
             str_starts_with($uri, 'admin/categories') || str_starts_with($uri, 'admin/tags') => 'insights',

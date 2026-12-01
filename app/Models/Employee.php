@@ -10,7 +10,9 @@ class Employee extends Model
 {
     protected $table = 'employees';
 
-    protected $fillable = ['employee_name', 'employee_designation', 'employee_twitter', 'employee_instagram', 'employee_facebook', 'file_path', 'sort_order', 'employee_linkedln'];
+    protected $fillable = ['employee_name', 'employee_designation', 'employee_twitter', 'employee_instagram', 'employee_facebook', 'file_path', 'sort_order', 'employee_linkedln', 'bio', 'is_public', 'is_leadership', 'publish_linkedin'];
+
+    protected $casts = ['is_public' => 'boolean', 'is_leadership' => 'boolean', 'publish_linkedin' => 'boolean'];
 
     protected function employeeTwitter(): Attribute
     {

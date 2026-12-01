@@ -21,6 +21,7 @@
                                 <th scope="col">#</th>
                                 <th scope="col">Name</th>
                                 @if($designation)<th scope="col">Designation</th>@endif
+                                @if($module === 'employees')<th scope="col">Public profile</th>@endif
                                 <th scope="col">Image</th>
                                 <th scope="col">Actions</th>
                             </tr>
@@ -31,6 +32,7 @@
                                     <td>{{ $loop->iteration }}</td>
                                     <th scope="row">{{ $record->$nameField }}</th>
                                     @if($designation)<td>{{ $record->employee_designation }}</td>@endif
+                                    @if($module === 'employees')<td>{{ $record->is_public ? 'Visible' : 'Hidden' }}</td>@endif
                                     <td>
                                         @if(\App\Support\PublicImages::path($record->file_path))
                                             <img class="admin-table-image" src="{{ \App\Support\PublicImages::url($record->file_path) }}" width="72" height="44" alt="" loading="lazy">
@@ -48,6 +50,9 @@
                                                     <li>
                                                         <form action="{{ route($module.'.destroy', $record) }}" method="POST" onsubmit="return confirm('Delete this record?');">
                                                             @csrf @method('DELETE')
+                                                            @if($module === 'employees')
+                                                                <input type="hidden" name="_version" value="{{ \App\Services\Website\Administration::version($record) }}">
+                                                            @endif
                                                             <button type="submit" class="dropdown-item text-danger"><i class="bi bi-trash me-2" aria-hidden="true"></i>Delete {{ $singular }}</button>
                                                         </form>
                                                     </li>

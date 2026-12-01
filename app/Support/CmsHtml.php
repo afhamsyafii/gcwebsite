@@ -14,7 +14,12 @@ final class CmsHtml
         return $this->purifier(true)->purify($html ?? '');
     }
 
-    private function purifier(bool $page): \HTMLPurifier
+    public function cleanProfile(?string $html): string
+    {
+        return $this->purifier(false, true)->purify($html ?? '');
+    }
+
+    private function purifier(bool $page, bool $profile = false): \HTMLPurifier
     {
         $config = \HTMLPurifier_Config::createDefault();
         $config->set('Core.Encoding', 'UTF-8');
@@ -28,6 +33,10 @@ final class CmsHtml
             $elements = 'p[class|style],br,strong,b,em,i,u,s,del,sub,sup,blockquote[style],pre,code,h1[style],h2[style],h3[style],h4[style],h5[style],h6[style],ul[style],ol[start|style],li[style],div[class|style],span[class|style],a[href|title|rel],img[src|alt|title|width|height|style],figure[class|style],figcaption[style],table[class|style|border|cellpadding|cellspacing],caption[style],thead,tbody,tfoot,tr[style],th[colspan|rowspan|scope|style],td[colspan|rowspan|style],hr[style]';
             array_push($properties, 'font-family', 'font-size', 'line-height', 'margin-left', 'margin-right', 'margin-top', 'margin-bottom', 'padding-left', 'padding-right', 'padding-top', 'padding-bottom', 'float', 'vertical-align', 'list-style-type', 'border-width', 'border-style', 'border-color');
             $config->set('Attr.AllowedClasses', ['image', 'align-left', 'align-center', 'align-right', 'text-start', 'text-center', 'text-end', 'table', 'table-bordered', 'table-striped']);
+        }
+
+        if ($profile) {
+            $elements = 'p,br,strong,b,em,i,ul,ol,li,blockquote,a[href|title]';
         }
 
         $config->set('HTML.Allowed', $elements);

@@ -1,184 +1,180 @@
-    <x-page-layout title="About Us" :links="[['label' => 'About Us']]">
-        <section id="about" class="about-section">
+@php
+    $brand = $company->brand_name ?: 'Gold-Cheers';
+    $heroHeading = preg_split('/\R/u', trim($profile->hero_heading ?: 'About '.$brand), 2);
+    $statementCount = (int) filled($profile->vision) + (int) filled($profile->mission);
+@endphp
+<x-front-layout :company="$company" :preview-title="$preview ? 'About Us' : null">
+    <x-slot:head>@vite(['resources/css/about.css', 'resources/js/about.js'])</x-slot:head>
+
+    <div class="about-editorial">
+        @if($preview)
+            <p class="about-preview"><strong>Saved profile preview.</strong> This view shows the last save and its public visibility settings. <a href="{{ route('corporate-profile.index') }}">Return to the editor</a></p>
+        @endif
+        <x-breadcrumb title="About Us" :links="[['label' => 'About Us']]" compact />
+
+        <section class="about-hero about-dark" aria-labelledby="about-heading">
             <div class="container">
-
-                <!-- Section Header -->
-                <div class="section-header">
-                    <div class="sh-grid">
-                        <div class="sh-left">
-                            <div class="sh-highlight">
-                            <p><i class="bi bi-diamond-fill"></i> About Us</p>
-                            </div>
-
-                            <div class="sh-title">
-                            <h2>Digital Transforming Brands, Elevating Reach Crafting Success</h2>
-                            </div>
-                        </div>
-
-                        <div class="sh-description">
-                            <p>
-                            Empower lives with cutting-edge tech. Our mission is to create impactful, innovative experiences that resonate and inspire positive change.
-                            </p>
-                        </div>   
-                    </div>     
+                <p class="about-kicker"><span aria-hidden="true"></span>{{ $profile->hero_eyebrow ?: 'The story behind Gold-Cheers' }}</p>
+                <h1 id="about-heading">
+                    @if(count($heroHeading) > 1)
+                        <span class="about-hero__lead">{{ $heroHeading[0] }}</span>
+                        <span class="about-hero__emphasis">{{ $heroHeading[1] }}</span>
+                    @else
+                        {{ $heroHeading[0] }}
+                    @endif
+                </h1>
+                <div class="about-hero__intro">
+                    @if($profile->hero_description)
+                        <p>{{ $profile->hero_description }}</p>
+                    @else
+                        <p>Explore our company, digital solutions and career opportunities.</p>
+                    @endif
+                    <a class="about-story" href="#company-story">Discover our story <i class="bi bi-arrow-down" aria-hidden="true"></i></a>
                 </div>
-
-                <div class="about-content-grid">
-                    <div class="about-text">
-                        <p class="about-desc">DiGiTaL @ GC is an IT Company under the name of Gold-Cheers Holding (M) Sdn. Bhd. Here, we envisioned a future where technology serves as a bridge, bringing individuals and communities closer together.</p>
-                        <div class="about-point">
-                            <div class="point">
-                                <i class="bi bi-check-circle-fill"></i>
-                                <h3>Innovative Solutions</h3>
-                                <p>deliver solutions that anticipate and meet evolving needs.</p>
-                            </div>
-                            <div class="point">
-                                <i class="bi bi-check-circle-fill"></i>
-                                <h3>User-Centric Approach</h3>
-                                <p>Customer satisfaction is our ultimate measure of success.</p>
-                            </div>
-                            <div class="point">
-                                <i class="bi bi-check-circle-fill"></i>
-                                <h3>Expert Team Member</h3>
-                                <p>An SEO Optimization agency is company that specializes</p>
-                            </div>
-                            <div class="point">
-                                <i class="bi bi-check-circle-fill"></i>
-                                <h3>Custom SEO Support</h3>
-                                <p>These agencies typically offer range of services aimed</p>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="about-img">
-                        <img src="{{ asset('img/Glass DIGITAL@GC Final.jpg') }}" alt="">
-                    </div>
-                </div>
+                <figure class="about-hero__figure">
+                    @if($images['hero'])
+                        <img src="{{ $images['hero'] }}" alt="{{ $profile->hero_image_alt }}" width="1536" height="660" fetchpriority="high">
+                    @else
+                        <img src="{{ asset('img/about/company-1536.webp') }}"
+                            srcset="{{ asset('img/about/company-768.webp') }} 768w, {{ asset('img/about/company-1536.webp') }} 1536w"
+                            sizes="(max-width: 1300px) 94vw, 1280px" alt="Digital@GC company signage" width="1536" height="835" fetchpriority="high">
+                    @endif
+                    <figcaption>{{ $company->company_name ?: $brand }}</figcaption>
+                </figure>
             </div>
         </section>
 
-        <section class="benefit-section">
+        <section class="about-section-panel" id="company-story" aria-labelledby="company-story-heading">
             <div class="container">
-                <div class="section-header">
-                    <div class="sh-highlight">
-                        <p><i class="bi bi-diamond-fill"></i> Our Benefit</p>
-                    </div>
-
-                    <div class="sh-title justify-items-center">
-                        <h2>Deliver digital solutions <br> tailored to your business goals.</h2>
-                    </div>
-
-                </div>
-
-                <div class="benefit-content-grid">
-                    <div class="benefit-img">
-                        <img src="{{ asset('img/GOLD CHEERS HOLDING0231.jpg') }}" alt="">
-                        <!-- Play Button -->
-                        <a href="{{ asset('img/URUSAN LEBIH MUDAH DENGAN PERISIAN SYSTEM DARI GOLD CHEERS SDN BHD.mp4') }}"
-                        class="play-btn glightbox"
-                        data-type="video">
-                            <i class="bi bi-play-fill"></i> 
-                        </a>
-                    </div>
-                    <div class="benefit-content">
-                        <div class="benefit-point">
-                            <h3>Business Growth Focused</h3>
-                            <p>designed to increase efficiency and operational performance.</p>
-                        </div>
-                        <div class="benefit-point">
-                            <h3>Secure & Compliant</h3>
-                            <p>Align with compliance standards and data security.</p>
-                        </div>
-                        <div class="benefit-point">
-                            <h3>Fast Implementation</h3>
-                            <p>Quick deployment without compromising quality</p>
-                        </div>
-                        <div class="benefit-point">
-                            <h3>Dedicated Support</h3>
-                            <p>Continuous technical support and consultation</p>
-                        </div>
-                        <div class="benefit-point">
-                            <h3>Modern Technology</h3>
-                            <p>Built with scalable frameworks and cloud-ready infrastructure.</p>
-                        </div>
-                        <div class="benefit-point">
-                            <h3>Data-Driven Strategy</h3>
-                            <p>Insights and analytics that empower better decisions.</p>
-                        </div>
+                <p class="about-kicker about-kicker--rule"><i class="bi bi-diamond-fill" aria-hidden="true"></i> Who we are</p>
+                <div class="about-introduction">
+                    <h2 id="company-story-heading">{{ $profile->introduction_heading ?: 'Get to know '.$brand }}</h2>
+                    <div>
+                        @if($company->company_name)
+                            <p class="about-identity"><strong>{{ $company->company_name }}</strong>@if($brand !== $company->company_name)<span>{{ $brand }}</span>@endif</p>
+                        @endif
+                        @if(filled(trim(strip_tags($introduction))))
+                            <div class="about-prose">{!! $introduction !!}</div>
+                        @endif
+                        <a class="about-text-link" href="{{ url('/services') }}">Discover our expertise <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
                     </div>
                 </div>
+                @if($images['introduction'] || $showVideo)
+                    @include('frontend.about.company-media')
+                @endif
             </div>
         </section>
 
-        <section class="team-section">
-            <div class="container">
-                <!-- Section Header -->
-                <div class="section-header">
-                    <div class="sh-grid">
-                        <div class="sh-left">
-                            <div class="sh-highlight">
-                                <p><i class="bi bi-diamond-fill"></i> Team Member</p>
-                            </div>
-
-                            <div class="sh-title">
-                                <h2>Experience Team Member</h2>
-                            </div>
-                        </div>
-    
-                    </div>     
+        @if($statementCount)
+            <section class="about-section-panel about-neutral" aria-labelledby="about-purpose">
+                <div class="container">
+                    <p class="about-kicker"><i class="bi bi-diamond-fill" aria-hidden="true"></i> Our purpose</p>
+                    <h2 id="about-purpose">A shared direction.<br>A meaningful impact.</h2>
+                    <div class="about-purpose-grid{{ $statementCount === 1 ? ' about-single' : '' }}">
+                        @if(filled($profile->vision))
+                            <article class="about-purpose-card about-dark">
+                                <i class="bi bi-eye" aria-hidden="true"></i>
+                                <h3>Our vision.</h3>
+                                <p>{{ $profile->vision }}</p>
+                            </article>
+                        @endif
+                        @if(filled($profile->mission))
+                            <article class="about-purpose-card">
+                                <i class="bi bi-bullseye" aria-hidden="true"></i>
+                                <h3>Our mission.</h3>
+                                <p>{{ $profile->mission }}</p>
+                            </article>
+                        @endif
+                    </div>
                 </div>
+            </section>
+        @endif
 
-                <!-- Team Grid -->
-                <div class="team-grid">
+        @if($values->isNotEmpty())
+            <section class="about-section-panel" aria-labelledby="about-values">
+                <div class="container">
+                    <p class="about-kicker"><i class="bi bi-diamond-fill" aria-hidden="true"></i> What guides us</p>
+                    <h2 id="about-values">Our values define<br>how we move forward.</h2>
+                    <ul class="about-values" role="list">
+                        @foreach($values as $value)
+                            <li>
+                                <i class="{{ \App\Support\ServiceIcon::normalize($value['icon'] ?? null) ?? 'bi bi-diamond' }}" aria-hidden="true"></i>
+                                <h3>{{ $value['title'] }}</h3>
+                                <p>{{ $value['description'] }}</p>
+                            </li>
+                        @endforeach
+                    </ul>
+                </div>
+            </section>
+        @endif
 
-                    @php
-                        $teams = \App\Models\Employee::select('employee_name', 'employee_designation', 'employee_twitter', 'employee_facebook', 'employee_instagram', 'employee_linkedln', 'file_path', 'sort_order')
-                            ->get();
-                    @endphp
-
-                    @foreach ( $teams as $team )
-                        <div class="team-card">
-                            <div class="team-img">
-                                <img src="{{ asset('storage/' . $team->file_path) }}" alt="Team Member">
-                                <div class="team-social">
-                                    <a href="{{ $team->employee_linkedln ?: '#' }}"><i class="bi bi-linkedin"></i></a>
-                                    <a href="{{ $team->employee_twitter ?: '#' }}"><i class="bi bi-twitter-x"></i></a>
-                                    <a href="{{ $team->employee_facebook ?: '#' }}"><i class="bi bi-facebook"></i></a>
-                                    <a href="{{ $team->employee_instagram ?: '#' }}"><i class="bi bi-instagram"></i></a>
+        @if($milestones->isNotEmpty())
+            <section class="about-section-panel about-dark" aria-labelledby="about-journey">
+                <div class="container">
+                    <p class="about-kicker"><i class="bi bi-diamond-fill" aria-hidden="true"></i>  Our journey</p>
+                    <h2 id="about-journey">Every milestone.<br>A step forward.</h2>
+                    <ol class="about-timeline" role="list">
+                        @foreach($milestones as $milestone)
+                            <li>
+                                <time datetime="{{ $milestone['date'] }}">{{ \App\Services\Corporate\Media::dateLabel($milestone['date']) }}</time>
+                                <div class="about-timeline__entry">
+                                    <h3>{{ $milestone['title'] }}</h3>
+                                    <p>{{ $milestone['description'] }}</p>
+                                    @if($image = \App\Support\PublicImages::availableUrl($milestone['image_path'] ?? null))
+                                        <img src="{{ $image }}" alt="{{ $milestone['image_alt'] ?? '' }}" width="360" height="216" loading="lazy" decoding="async">
+                                    @endif
                                 </div>
-                            </div>
-                            <div class="team-info">
-                                <h4>{{ $team->employee_name ?: '#' }}</h4>
-                                <span>{{ $team->employee_designation ?: '#' }}</span>
-                            </div>
-                        </div>
+                            </li>
+                        @endforeach
+                    </ol>
+                </div>
+            </section>
+        @endif
+
+        @include('frontend.about.credibility')
+
+        @if($people->isNotEmpty() || $images['team'])
+            <section class="about-section-panel" aria-labelledby="about-people">
+                <div class="container">
+                    <p class="about-kicker"><i class="bi bi-diamond-fill" aria-hidden="true"></i> The people behind our work</p>
+                    <h2 id="about-people">Good technology starts with great people.</h2>
+                    @if($images['team'])
+                        <img class="about-story-image" src="{{ $images['team'] }}" alt="{{ $profile->team_image_alt }}" width="1280" height="565" loading="lazy" decoding="async">
+                    @endif
+                    @foreach(['Leadership' => $people->where('is_leadership', true), 'Meet our team' => $people->where('is_leadership', false)] as $title => $group)
+                        @if($group->isNotEmpty())
+                            <h3 class="about-people-title">{{ $title }}</h3>
+                            @include('frontend.about.people', ['group' => $group])
+                        @endif
                     @endforeach
-                    
                 </div>
+            </section>
+        @endif
 
+        <section class="about-section-panel about-neutral" aria-labelledby="about-careers">
+            <div class="container about-careers{{ $images['careers'] ? ' about-careers--image' : '' }}">
+                @if($images['careers'])
+                    <img src="{{ $images['careers'] }}" alt="{{ $profile->careers_image_alt }}" width="640" height="670" loading="lazy" decoding="async">
+                @endif
+                <div>
+                    <p class="about-kicker"><i class="bi bi-diamond-fill" aria-hidden="true"></i> Build your future</p>
+                    <h2 id="about-careers">Your potential.<br>Our possibilities.</h2>
+                    <p>Explore careers and learn more about working with Gold-Cheers.</p>
+                    <a class="about-button" href="{{ route('frontend.careers.index') }}">Explore Careers <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+                </div>
             </div>
         </section>
 
-        <section class="cta-career" >
+        <section class="about-section-panel about-dark about-final" aria-labelledby="about-connect">
             <div class="container">
-                <div class="cta-box">
-                    <div class="cta-section">
-                        <!-- Animated background elements -->
-                        <div class="cta-bg-elements">
-                            <span class="cta-circle circle-1"></span>
-                            <span class="cta-circle circle-2"></span>
-                            <span class="cta-circle circle-3"></span>
-                        </div>
-                        <div class="cta-content">
-                            <span class="cta-label"><i class="bi bi-lightning-charge-fill"></i> Careers</span>
-                            <h3>Want to Join Our Team?</h3>
-                            <p>We're always looking for talented individuals who are passionate about technology and want to make a real impact. Explore our open positions and become part of something great.</p>
-                            <div class="cta-buttons">
-                                <a href="/careers" class="btn-cta-primary">View Open Positions ></i></a>
-                                <a href="/contact-us" class="btn-cta-secondary"><i class="bi bi-cursor"></i> Submit Your Inquiry</a>
-                            </div>
-                        </div>
-                    </div>
+                <p class="about-kicker"><i class="bi bi-diamond-fill" aria-hidden="true"></i> Let’s build what’s next</p>
+                <h2 id="about-connect">Better possibilities begin together.</h2>
+                <p>Connect with us and discover what we can achieve through technology and collaboration.</p>
+                <div class="about-actions">
+                    <a class="about-button about-button--light" href="{{ url('/contact-us') }}#contact">Start a Conversation <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+                    <a class="about-button about-button--outline" href="{{ url('/software-solutions') }}">Explore Our Solutions</a>
                 </div>
             </div>
         </section>
-    </x-page-layout>
+    </div>
+</x-front-layout>

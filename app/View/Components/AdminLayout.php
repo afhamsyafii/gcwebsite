@@ -47,6 +47,7 @@ class AdminLayout extends Component
                 ['Menu Management', 'list-ul', 'menus.index', ['menus.view'], ['menus.*', 'menu.items.*']],
                 ['SEO Management', 'search', 'seo.index', ['settings.view'], ['seo.*']],
                 ['Company Profile & Branding', 'building', 'company_setting.index', ['settings.view']],
+                ['Corporate Profile', 'journal-richtext', 'corporate-profile.index', ['corporate_profile.view'], ['corporate-profile.*']],
             ]],
             'Administration & Security' => ['shield-lock', [
                 ['Users', 'people', 'users.index', ['users.view'], ['users.*']],

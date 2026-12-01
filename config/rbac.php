@@ -10,7 +10,7 @@ return [
         'menus' => ['view', 'create', 'update', 'delete'], 'media' => ['view', 'create', 'update', 'delete'],
         'insights' => ['view', 'create', 'update', 'delete', 'publish'],
         'careers' => ['view', 'create', 'update', 'delete'], 'applications' => ['view', 'update', 'delete', 'download'],
-        'contacts' => ['view', 'delete'], 'settings' => ['view', 'update'],
+        'contacts' => ['view', 'delete'], 'settings' => ['view', 'update'], 'corporate_profile' => ['view', 'update'],
         'partners' => ['view', 'create', 'update', 'delete'], 'clients' => ['view', 'create', 'update', 'delete'],
         'accomplishments' => ['view', 'create', 'update', 'delete'],
         'institutions' => ['view', 'create', 'update', 'delete'], 'employees' => ['view', 'create', 'update', 'delete'],
