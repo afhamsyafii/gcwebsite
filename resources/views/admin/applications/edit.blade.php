@@ -27,13 +27,11 @@
 </div>
 <div class="mb-3">
 <label class="form-label" for="resume_path">Replace resume</label>
-<input class="form-control" id="resume_path" name="resume_path" type="file" accept=".pdf,.doc,.docx">
-<div class="form-text">PDF, DOC or non-macro DOCX, maximum 4 MB. Blank retains the original.</div>
+<x-admin.upload-input id="resume_path" name="resume_path" policy="resume"/>
 </div>
 <div class="mb-3">
 <label class="form-label" for="additional_doc_path">Replace additional document</label>
-<input class="form-control" id="additional_doc_path" name="additional_doc_path" type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
-<div class="form-text">Approved documents/JPEG/PNG, maximum 4 MB. Combined uploads: 8 MB.</div>
+<x-admin.upload-input id="additional_doc_path" name="additional_doc_path" policy="supporting-document"/>
 </div>
 <button class="btn btn-primary">Update Application</button> <a class="btn btn-secondary" href="{{ route('applications.show',$application->id) }}">Back to details</a>
 </form>

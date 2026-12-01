@@ -29,7 +29,7 @@
 </div>
 @can('knowledge.media')<div class="mb-3">
 <label class="form-label" for="featured_image">New / replacement category image (5 MB)</label>
-<input type="file" class="form-control" id="featured_image" name="featured_image" accept=".jpg,.jpeg,.png,.webp">
+<x-admin.upload-input id="featured_image" name="featured_image" policy="knowledge-category" error-name="{{ $errors->has('featured_image') ? 'featured_image' : 'media' }}"/>
 </div>
 @endcan
 <p>Maximum three levels, with no cycles. Changes affecting approved articles or FAQs require their publishing permissions. Categories containing any retained content cannot be deleted.</p>

@@ -1,1 +1,1 @@
-<x-admin.business-form module="clients" singular="client" name-field="client_name"/>
+@include('admin.clients.form', ['client' => null])

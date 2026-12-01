@@ -48,7 +48,7 @@
         </div>
 
         <div><x-input-label for="profile-phone" value="Phone (optional)"/><x-text-input class="block w-full mt-1" id="profile-phone" name="phone" type="tel" maxlength="32" :value="old('phone',$user->phone)"/></div>
-        <div><x-input-label for="profile-photo" value="Profile photo (maximum 2 MB)"/><input id="profile-photo" name="profile_image" type="file" accept="image/jpeg,image/png,image/gif,image/webp"><label class="block mt-2"><input type="checkbox" name="remove_photo" value="1"> Remove current photo</label></div>
+        <div><x-input-label for="profile-photo" value="Profile photo (maximum 2 MB)"/><x-admin.upload-input id="profile-photo" name="profile_image" policy="staff"/><label class="block mt-2"><input type="checkbox" name="remove_photo" value="1"> Remove current photo</label></div>
         <p class="text-sm">Email changes require confirmation at the new address. Your current address remains usable until then.</p>
         @if($user->pending_email)<p class="text-sm">Awaiting verification of {{ $user->pending_email }}.</p>@endif
         <p><a href="{{ route('account.security') }}" class="underline">Account security, sessions and activity</a></p>

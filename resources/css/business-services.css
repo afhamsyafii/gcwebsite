@@ -317,3 +317,99 @@
 @media (prefers-reduced-motion: reduce) {
     .bs-card { transition: none; }
 }
+
+/* The static layout uses the same widths and card dimensions as the enhanced track. */
+.bs-clients-intro {
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid #d7e1f0;
+    margin-bottom: 1.25rem;
+}
+
+.bs-clients-intro .bs-eyebrow { color: #005ac8; }
+.bs-clients-intro > p:last-child { color: #535b73; margin-bottom: 0; }
+.bs-client-track { min-width: 0; }
+.bs-client-list { margin: 0; padding: 0; list-style: none; }
+
+.bs-client-track:not(.swiper-initialized) .bs-client-list {
+    display: grid;
+    grid-template-columns: repeat(var(--client-columns, 1), minmax(0, 1fr));
+    gap: 14px;
+}
+
+.bs-client-track .swiper-slide { height: auto; }
+
+.bs-client-card {
+    display: flex;
+    min-height: 128px;
+    height: 100%;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    padding: .75rem;
+    border: 1px solid #d7e1f0;
+    border-radius: 8px;
+    background: #fff;
+    color: #0b1b35;
+    text-align: center;
+    font-size: .875rem;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+    text-decoration: none;
+}
+
+.bs-client-card img { display: block; width: min(100%, 120px); height: 60px; object-fit: contain; }
+
+.bs-client-card:focus-visible {
+    outline: 2px solid #005ac8;
+    outline-offset: -3px;
+}
+
+.bs-client-controls,
+.bs-client-buttons,
+.bs-client-pages {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+}
+
+.bs-client-controls { justify-content: space-between; margin-top: 1rem; }
+.bs-client-controls[hidden], .bs-client-buttons button[hidden] { display: none; }
+.bs-client-pages { margin-bottom: 1.25rem; }
+.bs-client-controls .bs-client-indicator {
+    --swiper-pagination-bottom: auto;
+    --swiper-pagination-bullet-horizontal-gap: 3px;
+    position: relative;
+    width: auto;
+    pointer-events: none;
+}
+
+.bs-client-controls .bs-client-indicator.swiper-pagination-bullets-dynamic[data-client-pagination] {
+    left: auto;
+    transform: none;
+}
+.bs-client-indicator .swiper-pagination-bullet { background: #535b73; }
+.bs-client-indicator .swiper-pagination-bullet-active { background: #005ac8; }
+.business-services a.bs-client-card:hover { border-color: var(--bs-action); }
+
+@media (prefers-reduced-motion: reduce) {
+    .bs-client-indicator .swiper-pagination-bullet { transition: none; }
+}
+
+.bs-client-buttons button {
+    width: 44px;
+    height: 44px;
+    border: 1px solid #d7e1f0;
+    border-radius: 50%;
+    background: #fff;
+    color: #0b1b35;
+}
+
+.bs-client-buttons button:focus-visible { outline: 2px solid #005ac8; outline-offset: 2px; }
+.bs-client-buttons button:disabled { opacity: .45; }
+
+@media (min-width: 360px) { .bs-client-track { --client-columns: 2; } }
+@media (min-width: 768px) { .bs-client-track { --client-columns: 3; } }
+@media (min-width: 1024px) { .bs-client-track { --client-columns: 4; } }
+@media (min-width: 1280px) { .bs-client-track { --client-columns: 5; } }

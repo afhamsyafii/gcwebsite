@@ -21,6 +21,8 @@ use Illuminate\View\Middleware\ShareErrorsFromSession;
 Route::get('/', Frontend\HomeController::class);
 Route::get('/about-us', [Frontend\AboutController::class, 'index'])->name('about.index');
 Route::get('/about-us/captions.vtt', [Frontend\AboutController::class, 'captions'])->name('about.captions');
+Route::get('/client-branding/{client}/{asset}', Frontend\ClientBrandingController::class)
+    ->whereNumber('client')->where('asset', '[a-f0-9-]{36}\.(?:png|jpg|jpeg)')->name('clients.branding');
 Route::get('/contact-us', [Frontend\ContactController::class, 'index'])->name('contact.index');
 Route::get('/careers', [Frontend\CareerController::class, 'index'])->name('frontend.careers.index');
 Route::get('/careers/{slug}/apply', [Frontend\CareerApplicationController::class, 'create'])->name('frontend.careers.apply');
@@ -128,7 +130,15 @@ Route::middleware(['auth', 'can:admin', CmsPermission::class])->group(function (
     Route::get('admin/corporate-profile', [Admin\CorporateProfileController::class, 'index'])->name('corporate-profile.index');
     Route::put('admin/corporate-profile', [Admin\CorporateProfileController::class, 'update'])->name('corporate-profile.update');
     Route::get('admin/corporate-profile/preview', [Frontend\AboutController::class, 'preview'])->name('corporate-profile.preview');
-    Route::resource('admin/clients', Admin\ClientController::class);
+    Route::get('admin/clients/historical-files', [Admin\ClientController::class, 'history'])
+        ->middleware('can:clients.download')->name('clients.history.index');
+    Route::get('admin/clients/historical-files/{historical}/download', [Admin\ClientController::class, 'historicalDownload'])
+        ->middleware('can:clients.view')->whereNumber('historical')->name('clients.history.download');
+    Route::get('admin/clients/{client}/logo-preview', [Admin\ClientController::class, 'preview'])
+        ->whereNumber('client')->name('clients.logo-preview');
+    Route::get('admin/clients/{client}/document', [Admin\ClientController::class, 'download'])
+        ->middleware('can:clients.view')->whereNumber('client')->name('clients.document');
+    Route::resource('admin/clients', Admin\ClientController::class)->except('show');
     Route::resource('admin/careers', Admin\CareerController::class);
 
     Route::get('admin/products/{product}/pricing', [Admin\ProductPricingController::class, 'index'])->name('pricing.index');

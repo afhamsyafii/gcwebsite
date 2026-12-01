@@ -50,8 +50,7 @@
             <p class="form-text mb-0 mt-2">Historical personal links are retained for administration. Only explicitly approved HTTPS LinkedIn profile links appear on About Us.</p>
         </x-admin.form-section>
         <x-admin.form-section title="Portrait">
-            <x-admin.image-input id="file_path" name="file_path" label="Upload portrait" accept="image/jpeg,image/png,image/gif"
-                help="Optional. Upload a JPEG, PNG or GIF within 2 MB. Public storage is used for all uploads. Choose a portrait approved for public use. A missing portrait uses a neutral silhouette."
+            <x-admin.image-input id="file_path" name="file_path" label="Upload portrait" policy="employee"
                 :current="\App\Support\PublicImages::availableUrl($employee?->file_path)" />
         </x-admin.form-section>
         <div class="admin-form-actions">

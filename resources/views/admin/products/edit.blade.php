@@ -81,7 +81,7 @@
                                             <img src="{{ asset('storage/' . $product->file_path) }}" alt="Product Image" width="150">
                                         </div>
                                     @endif
-                                    <input type="file" id="file_path" name="file_path" class="form-control" accept="image/*">
+                                    <x-admin.upload-input id="file_path" name="file_path" policy="product"/>
                                     <small class="text-muted">Leave empty to keep current image</small>
                                 </div>
                             </div>

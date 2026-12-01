@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\PrivateSubmissionResponses;
 use App\Http\Middleware\ProtectApplicantStorage;
+use App\Http\Middleware\ProtectLegacyClientFiles;
 use App\Http\Middleware\SeoHeaders;
 use App\Http\Middleware\VerifyAuthVersion;
 use Illuminate\Foundation\Application;
@@ -15,7 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->append(ProtectApplicantStorage::class);
+        $middleware->append([ProtectApplicantStorage::class, ProtectLegacyClientFiles::class]);
         $middleware->web(prepend: [PrivateSubmissionResponses::class], append: [VerifyAuthVersion::class, SeoHeaders::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

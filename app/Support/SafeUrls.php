@@ -30,6 +30,13 @@ final class SafeUrls
         return filter_var($value, FILTER_VALIDATE_URL) && in_array(strtolower($parts['scheme'] ?? ''), ['http', 'https'], true) ? $value : null;
     }
 
+    public static function external(?string $value): ?string
+    {
+        $url = self::link($value);
+
+        return $url && preg_match('~^https?://~i', $url) ? $url : null;
+    }
+
     public static function map(?string $value): ?string
     {
         if (! self::link($value)) {

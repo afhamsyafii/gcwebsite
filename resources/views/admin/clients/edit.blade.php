@@ -1,1 +1,1 @@
-<x-admin.business-form module="clients" singular="client" name-field="client_name" :record="$client"/>
+@include('admin.clients.form', ['client' => $client])

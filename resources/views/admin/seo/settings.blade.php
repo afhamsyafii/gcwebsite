@@ -10,7 +10,8 @@
         @foreach(['site_name'=>'Website name','default_title'=>'Default SEO title','default_description'=>'Default meta description','canonical_domain'=>'Canonical website domain','default_image'=>'Default social sharing image','organization_name'=>'Organization name','organization_logo'=>'Organization logo','google_verification'=>'Google verification value','bing_verification'=>'Bing verification value'] as $field=>$label)
         <div class="mb-3"><label class="form-label" for="{{ $field }}">{{ $label }}</label>
             @if($field==='default_description')<textarea class="form-control" id="{{ $field }}" name="{{ $field }}" rows="3" maxlength="500" required>{{ old($field, $values[$field]) }}</textarea>
-            @else<input class="form-control" id="{{ $field }}" name="{{ $field }}" value="{{ old($field, $values[$field]) }}" @readonly($field==='canonical_domain') @required(in_array($field,['site_name','default_title','organization_name','canonical_domain'])) maxlength="{{ in_array($field,['default_image','organization_logo']) ? 2048 : 255 }}">@endif
+            @else<input class="form-control" id="{{ $field }}" name="{{ $field }}" @if($field === 'default_image') aria-describedby="social-image-help" @endif value="{{ old($field, $values[$field]) }}" @readonly($field==='canonical_domain') @required(in_array($field,['site_name','default_title','organization_name','canonical_domain'])) maxlength="{{ in_array($field,['default_image','organization_logo']) ? 2048 : 255 }}">@endif
+        @if($field === 'default_image')<p class="form-text" id="social-image-help">Enter the URL of an existing public image. Recommended 1200 × 630 px (1.91:1).</p>@endif
         </div>
         @endforeach
         <p class="form-text">Image URLs must point to existing public JPG, PNG, WebP, GIF or AVIF files under https://goldcheers.com.my/img/ or /storage/. Use the existing media workflow; private uploaded pages are excluded.</p>

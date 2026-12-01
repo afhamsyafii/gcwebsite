@@ -10,7 +10,8 @@
         @foreach(['title'=>'Meta title','description'=>'Meta description','canonical'=>'Canonical URL','og_title'=>'Open Graph title','og_description'=>'Open Graph description','image'=>'Social sharing image'] as $field=>$label)
         <div class="mb-3"><label class="form-label" for="{{ $field }}">{{ $label }}</label>
             @if(in_array($field,['description','og_description']))<textarea class="form-control" id="{{ $field }}" name="{{ $field }}" rows="3" maxlength="500">{{ old($field, $values[$field] ?? '') }}</textarea>
-            @else<input class="form-control" id="{{ $field }}" name="{{ $field }}" value="{{ old($field, $values[$field] ?? '') }}" maxlength="{{ in_array($field,['canonical','image']) ? 2048 : 200 }}">@endif
+            @else<input class="form-control" id="{{ $field }}" name="{{ $field }}" @if($field === 'image') aria-describedby="social-image-help" @endif value="{{ old($field, $values[$field] ?? '') }}" maxlength="{{ in_array($field,['canonical','image']) ? 2048 : 200 }}">@endif
+        @if($field === 'image')<p class="form-text" id="social-image-help">Enter the URL of an existing public image. Recommended 1200 × 630 px (1.91:1).</p>@endif
         </div>
         @endforeach
         <p class="form-text">Leave overrides blank to use defaults. Canonicals must use https://goldcheers.com.my. Social images must be existing public raster images on that domain.</p>

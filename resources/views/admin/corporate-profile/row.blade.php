@@ -32,8 +32,7 @@
                 <x-admin.field-error :name="$errorName.'.date'" :id="$entryId.'-date'" />
             </div>
             <div class="col-md-7">
-                <x-admin.image-input :id="$entryId.'-image'" :name="$entryName.'[image]'" label="Optional milestone image" accept="image/jpeg,image/png" :current="\App\Support\PublicImages::availableUrl($saved['image_path'] ?? null)" />
-                <x-admin.field-error :name="$errorName.'.image'" :id="$entryId.'-upload'" />
+                <x-admin.image-input :id="$entryId.'-image'" :name="$entryName.'[image]'" label="Optional milestone image" policy="corporate-milestone" :error-name="$errorName.'.image'" :current="\App\Support\PublicImages::availableUrl($saved['image_path'] ?? null)" />
                 <label class="form-label mt-2" for="{{ $entryId }}-alt">Alternative text</label>
                 <input class="form-control" id="{{ $entryId }}-alt" name="{{ $entryName }}[image_alt]" maxlength="180" value="{{ $scalar($row['image_alt'] ?? '') }}">
                 <x-admin.field-error :name="$errorName.'.image_alt'" :id="$entryId.'-alt'" />

@@ -4,110 +4,129 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Client;
+use App\Models\ClientHistoricalFile;
+use App\Services\Clients\ClientFiles;
+use App\Services\Clients\FileStorage;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Arr;
+use RuntimeException;
+use Symfony\Component\HttpFoundation\ResponseHeaderBag;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface as KernelHttpException;
 
 class ClientController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
     public function index()
     {
-        return view('admin.clients.index', [
-            'client' => Client::all(), // Replace with actual client data retrieval
-        ]);
+        return view('admin.clients.index', ['clients' => Client::orderBy('sort_order')->orderBy('id')->get()]);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
     public function create()
     {
         return view('admin.clients.create');
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
+    public function store(Request $request, ClientFiles $files)
     {
-        // Validate and store the new client
-        request()->validate([
-            'client_name' => 'required|string|max:255',
-            'file_path' => 'required|file|mimes:jpg,jpeg,png,pdf,doc,docx|extensions:jpg,jpeg,png,pdf,doc,docx|max:4096',
-        ]);
-
-        Client::create([
-            'client_name' => $request->input('client_name'),
-            'file_path' => $request->file('file_path')->store('clients_files', 'public'),
-        ]);
-
-        return redirect('admin/clients')->with('success', 'Client created successfully.');
+        return $this->save($request, $files);
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
+    public function edit(Client $client)
     {
-        //
+        return view('admin.clients.edit', compact('client'));
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(string $id)
+    public function update(Request $request, Client $client, ClientFiles $files)
     {
-        return view('admin.clients.edit', [
-            'client' => Client::findOrFail($id),
-        ]);
+        return $this->save($request, $files, $client);
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Client $client)
+    private function save(Request $request, ClientFiles $files, ?Client $client = null)
     {
-        // Validate and update the client
-        request()->validate([
-            'client_name' => 'required|string|max:255',
-            'file_path' => 'nullable|file|mimes:jpg,jpeg,png,pdf,doc,docx|extensions:jpg,jpeg,png,pdf,doc,docx|max:4096',
+        $data = $request->validate([
+            'client_name' => ['required', 'string', 'max:255'],
+            '_version' => [$client ? 'required' : 'prohibited', 'string', 'size:64'],
+            'website_url' => ['nullable', 'string', 'max:2048'],
+            'sort_order' => ['sometimes', 'required', 'integer', 'min:0', 'max:2147483647'],
+            'publication_status' => ['sometimes', 'required', 'in:hidden,published'],
+            'file_path' => [$client ? 'nullable' : 'required', 'file', 'max:'.FileStorage::MAX_KB],
         ]);
-
-        if (request()->hasFile('file_path')) {
-            // delete old file if exists
-            if ($client->file_path && Storage::disk('public')->exists($client->file_path)) {
-                Storage::disk('public')->delete($client->file_path);
+        $publish = isset($data['publication_status']) ? $data['publication_status'] === 'published' : null;
+        try {
+            $files->save($request->user(), (string) $request->session()->get('auth_version'), $client?->id,
+                $data['_version'] ?? null, $data['client_name'], $request->file('file_path'), $publish,
+                Arr::only($data, ['website_url', 'sort_order']));
+        } catch (RuntimeException $e) {
+            if ($e instanceof KernelHttpException || $e instanceof ModelNotFoundException) {
+                throw $e;
             }
 
-            $file_path = request('file_path')->store('clients_files', 'public');
-        } else {
-            $file_path = $client->file_path;
+            return back()->withInput($request->only(['client_name', 'website_url', 'sort_order', 'publication_status']))->withErrors(['file_path' => 'The Client record could not be saved. Please try again.']);
         }
 
-        $client->update([
-            'client_name' => request('client_name'),
-            'file_path' => $file_path,
-        ]);
-
-        return redirect('admin/clients')->with('success', 'Client updated successfully.');
+        return redirect()->route('clients.index')->with('success', $client ? 'Client updated successfully.' : 'Client created successfully.');
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
+    public function destroy(Request $request, Client $client, ClientFiles $files)
     {
-        $client = Client::findOrFail($id);
+        $data = $request->validate(['_version' => ['required', 'string', 'size:64']]);
+        try {
+            $files->delete($request->user(), (string) $request->session()->get('auth_version'), $client->id, $data['_version']);
+        } catch (RuntimeException $e) {
+            if ($e instanceof KernelHttpException || $e instanceof ModelNotFoundException) {
+                throw $e;
+            }
 
-        // Delete the associated file if it exists
-        if ($client->file_path && Storage::disk('public')->exists($client->file_path)) {
-            Storage::disk('public')->delete($client->file_path);
+            return back()->withErrors(['file_path' => 'The Client record could not be deleted. Please try again.']);
         }
 
-        $client->delete();
+        return redirect()->route('clients.index')->with('success', 'Client deleted successfully.');
+    }
 
-        return redirect('admin/clients')->with('success', 'Client deleted successfully.');
+    public function download(Request $request, Client $client, ClientFiles $files)
+    {
+        [$bytes, $name] = $files->download($request->user(), (string) $request->session()->get('auth_version'), $client->id);
+
+        return $this->fileResponse($bytes, 'application/octet-stream', $name);
+    }
+
+    public function preview(Request $request, Client $client, ClientFiles $files)
+    {
+        [$bytes, $type] = $files->preview($request->user(), (string) $request->session()->get('auth_version'), $client->id);
+
+        return $this->fileResponse($bytes, $type);
+    }
+
+    public function history()
+    {
+        return view('admin.clients.history', [
+            'current' => Client::where(fn ($q) => $q->whereNull('file_classification')->orWhere('file_classification', Client::PRIVATE_FILE))
+                ->orderBy('id')->paginate(20, ['*'], 'attached'),
+            'archive' => ClientHistoricalFile::orderBy('id')->paginate(20, ['*'], 'detached'),
+        ]);
+    }
+
+    public function historicalDownload(Request $request, ClientHistoricalFile $historical, ClientFiles $files)
+    {
+        [$bytes, $name] = $files->historicalDownload($request->user(), (string) $request->session()->get('auth_version'), $historical->id);
+
+        return $this->fileResponse($bytes, 'application/octet-stream', $name);
+    }
+
+    private function fileResponse(string $bytes, string $type, ?string $name = null)
+    {
+        $response = response($bytes, 200, [
+            'Content-Type' => $type,
+            'Cache-Control' => 'private, no-store',
+            'Content-Security-Policy' => "sandbox; default-src 'none'",
+            'X-Content-Type-Options' => 'nosniff',
+            'X-Robots-Tag' => 'noindex, nofollow',
+            'Referrer-Policy' => 'no-referrer',
+        ]);
+        if ($name !== null) {
+            $response->headers->set('Content-Disposition', $response->headers->makeDisposition(ResponseHeaderBag::DISPOSITION_ATTACHMENT, $name));
+        }
+
+        return $response;
     }
 }

@@ -78,7 +78,7 @@
                             $path = $file.'_path';
                         @endphp
                         <div class="col-lg-6">
-                            <x-admin.image-input :id="$file" :name="$file" :label="$label" accept="image/jpeg,image/png" :current="\App\Support\PublicImages::availableUrl($profile->$path)" />
+                            <x-admin.image-input :id="$file" :name="$file" :label="$label" :policy="'corporate-'.($key === 'introduction' ? 'intro' : $key)" :current="\App\Support\PublicImages::availableUrl($profile->$path)" />
                             <label class="form-label mt-2" for="{{ $alt }}">Alternative text for {{ strtolower($label) }}</label>
                             <input class="form-control" id="{{ $alt }}" name="{{ $alt }}" maxlength="180" value="{{ $fieldValue($alt) }}">
                             <x-admin.field-error :name="$alt" :id="$alt" />
