@@ -11,7 +11,8 @@ final class PrivateSubmissionResponses
     public function handle(Request $request, Closure $next): Response
     {
         $response = $next($request);
-        if ($request->routeIs('contact.store', 'frontend.careers.apply', 'frontend.careers.submit')) {
+        if ($request->routeIs('contact.store', 'frontend.careers.apply', 'frontend.careers.submit', 'forms.submit', 'services.quote',
+            'knowledge.feedback', 'faqs.feedback', 'login.attempt', 'password.email', 'password.store', 'staff.invitation.accept')) {
             $response->headers->set('Cache-Control', 'private, no-store');
             if (! $response->headers->has('X-Robots-Tag')) {
                 $response->headers->set('X-Robots-Tag', 'noindex, nofollow');

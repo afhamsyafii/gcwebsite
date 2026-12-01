@@ -10,5 +10,5 @@ class RecaptchaSetting extends Model
 
     protected $hidden = ['secret_key'];
 
-    protected $casts = ['version' => 'integer', 'enabled' => 'boolean', 'public_forms' => 'boolean', 'secret_key' => 'encrypted', 'hostnames' => 'array'];
+    protected $casts = ['version' => 'integer', 'enabled' => 'boolean', 'public_forms' => 'boolean', 'secret_key' => 'encrypted', 'hostnames' => 'array', 'protected_scopes' => 'array'];
 }

@@ -9,6 +9,7 @@ use App\Services\Careers\Applications;
 use App\Services\Careers\ProcessingFailure;
 use App\Services\Careers\SubmissionTokens;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 class CareerApplicationController extends Controller
 {
@@ -26,7 +27,9 @@ class CareerApplicationController extends Controller
         $data = $r->validated();
         $key = app(SubmissionTokens::class)->key($r, $career->id, $data['submission_token']);
         try {
-            $reference = app(Applications::class)->submit($career->id, $key, $data, array_filter(['resume_path' => $r->file('resume_path'), 'additional_doc_path' => $r->file('additional_doc_path')]));
+            $reference = app(Applications::class)->submit($career->id, $key, $data, array_filter(['resume_path' => $r->file('resume_path'), 'additional_doc_path' => $r->file('additional_doc_path')]), $r->input('g-recaptcha-response'));
+        } catch (ValidationException $failure) {
+            throw $failure->redirectTo(route('frontend.careers.apply', $slug));
         } catch (ProcessingFailure) {
             $r->session()->flashInput($r->only(['full_name', 'email', 'phone', 'address', 'other', 'start_date', 'consent']));
 

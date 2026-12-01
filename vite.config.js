@@ -22,6 +22,8 @@ export default defineConfig({
                 'resources/js/recruitment.js',
                 'resources/css/contact-centre.css',
                 'resources/js/contact-centre.js',
+                'resources/css/recaptcha.css',
+                'resources/js/recaptcha.js',
                 'resources/js/about.js',
                 'resources/js/corporate-profile.js',
             ],

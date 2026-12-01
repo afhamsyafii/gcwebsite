@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Security\Rbac;
+use App\Services\Forms\CaptchaScope;
+use App\Services\Forms\Recaptcha;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -41,18 +43,24 @@ class NewPasswordController extends Controller
         // Here we will attempt to reset the user's password. If it is successful we
         // will update the password on an actual user model and persist it to the
         // database. Otherwise we will parse the error and return the response.
-        $status = Rbac::mutate(fn () => Password::reset(
-            $request->only('email', 'password', 'password_confirmation', 'token'),
-            function (User $user) use ($request) {
-                $user->forceFill([
-                    'password' => Hash::make($request->password),
-                    'remember_token' => Str::random(60),
-                ])->save();
+        $captcha = app(Recaptcha::class);
+        $stamp = $captcha->verifyFor(CaptchaScope::ResetPassword, $request->input('g-recaptcha-response'), authRequest: $request);
+        $status = Rbac::mutate(function () use ($request, $captcha, $stamp) {
+            $captcha->assertCurrent(CaptchaScope::ResetPassword, $stamp);
 
-                Rbac::audit('auth.password_reset', 'user:'.$user->id, ['password_changed' => true], $user->id);
-                event(new PasswordReset($user));
-            }
-        ));
+            return Password::reset(
+                $request->only('email', 'password', 'password_confirmation', 'token'),
+                function (User $user) use ($request) {
+                    $user->forceFill([
+                        'password' => Hash::make($request->password),
+                        'remember_token' => Str::random(60),
+                    ])->save();
+
+                    Rbac::audit('auth.password_reset', 'user:'.$user->id, ['password_changed' => true], $user->id);
+                    event(new PasswordReset($user));
+                }
+            );
+        });
 
         // If the password was successfully reset, we will redirect the user back to
         // the application's home authenticated view. If there is an error we can

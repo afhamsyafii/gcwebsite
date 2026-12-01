@@ -33,7 +33,9 @@ class ContactController extends Controller
             throw $failure->redirectTo(route('contact.index'));
         }
         try {
-            app(ContactSubmissions::class)->accept($key, $r->validated());
+            app(ContactSubmissions::class)->accept($key, $r->validated(), captchaToken: $r->input('g-recaptcha-response'));
+        } catch (ValidationException $failure) {
+            throw $failure->redirectTo(route('contact.index'));
         } catch (ProcessingFailure) {
             $r->session()->flashInput($r->only(['full_name', 'email', 'phone', 'subject', 'message']));
 

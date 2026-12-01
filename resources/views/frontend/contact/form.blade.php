@@ -63,6 +63,7 @@
             @endforeach
         </div>
         <p id="contact-privacy" class="contact-guidance">We use your information to respond to your enquiry. Please avoid sharing unnecessary sensitive information.</p>
+        <x-security.recaptcha scope="contact" :company="$company" />
         <button class="contact-button contact-submit" type="submit">
             <span>Send message</span> <i class="bi bi-arrow-right" aria-hidden="true"></i>
         </button>

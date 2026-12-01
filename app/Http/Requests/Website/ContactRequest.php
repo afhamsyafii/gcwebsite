@@ -25,7 +25,7 @@ class ContactRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $allowed = ['_token', 'submission_token', 'full_name', 'email', 'phone', 'message'];
+        $allowed = ['_token', 'submission_token', 'full_name', 'email', 'phone', 'message', 'g-recaptcha-response'];
         if ($this->routeIs('contact.store')) {
             $allowed[] = 'subject';
         }

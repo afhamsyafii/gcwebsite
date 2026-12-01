@@ -8,13 +8,17 @@ use App\Jobs\SendContactNotification;
 use App\Models\Contact;
 use App\Models\ContactReceipt;
 use App\Models\CorporateProfile;
+use App\Models\CustomForm;
 use App\Models\Employee;
+use App\Models\FormSubmission;
 use App\Models\Notification;
 use App\Models\Product;
+use App\Models\RecaptchaSetting;
 use App\Models\Role;
 use App\Models\Service;
 use App\Models\User;
 use App\Security\Rbac;
+use App\Services\Forms\Submissions;
 use App\Services\RbacAdministration;
 use App\Services\Website\Administration;
 use App\Services\Website\ContactAdministration;
@@ -30,9 +34,11 @@ use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\Support\ConcurrencyFailure;
 use Tests\Support\ConcurrencyRunner;
@@ -73,6 +79,40 @@ $runner->run(function () use ($runner, $argv) {
     }
     if (($argv[1] ?? '') === '--worker') {
         [$mode,$serviceId,$contactId,$noteId,$productId,$actorId,$key,$reference,$employeeId] = array_slice($argv, 2);
+        if (str_starts_with($mode, 'captcha-')) {
+            Http::preventStrayRequests();
+            Http::fake(function () {
+                wcCheck(DB::transactionLevel() === 0, 'Provider verification held a transaction open');
+                wcSay('provider');
+                wcProceed();
+
+                return Http::response(['success' => true, 'hostname' => 'goldcheers.com.my', 'challenge_ts' => now()->toIso8601String()]);
+            });
+            try {
+                if ($mode === 'captcha-form') {
+                    $form = CustomForm::findOrFail((int) $key);
+                    $session = app('session')->driver();
+                    $session->start();
+                    $request = Request::create('/forms/'.$form->slug, 'POST', [
+                        'submission_token' => app(Submissions::class)->token($form),
+                        'g-recaptcha-response' => 'synthetic-challenge',
+                    ]);
+                    $request->setLaravelSession($session);
+                    app(Submissions::class)->submit($form, $request);
+                } else {
+                    app(ContactSubmissions::class)->accept($key, wcFields(), captchaToken: 'synthetic-challenge');
+                }
+                wcSay('ok');
+            } catch (ValidationException $failure) {
+                wcCheck(array_key_exists('g-recaptcha-response', $failure->errors()), 'Unexpected validation failure');
+                wcSay('blocked:captcha');
+            } catch (HttpException $failure) {
+                wcSay('blocked:'.$failure->getStatusCode());
+            }
+
+            return;
+        }
+
         $actor = User::findOrFail($actorId);
         $epoch = $actor->auth_version;
         $service = Service::find($serviceId);
@@ -214,6 +254,61 @@ $runner->run(function () use ($runner, $argv) {
         $staff->refresh();
         $s = Service::create(['service_title' => 'Synthetic service', 'service_slug' => 'concurrent-'.Str::uuid(), 'service_desc' => 'Existing description', 'service_content' => '<p>Existing formatting</p>', 'file_path' => '', 'service_icon' => 'bi bi-briefcase'])->fresh();
         $key = hash('sha256', $case.':'.$s->id);
+        if (str_starts_with($case, 'captcha.')) {
+            $settings = (new RecaptchaSetting)->forceFill(['id' => 1, 'enabled' => true, 'public_forms' => false,
+                'type' => 'v2_checkbox', 'site_key' => 'synthetic-site', 'secret_key' => 'synthetic-secret',
+                'hostnames' => ['goldcheers.com.my'], 'protected_scopes' => ['contact' => true], 'version' => 1]);
+            $settings->save();
+            $mode = 'captcha-contact';
+            $form = null;
+            if ($case === 'captcha.form-closure') {
+                $form = CustomForm::create(['title' => 'Synthetic protected form', 'slug' => 'protected-concurrency-form', 'status' => 'published', 'success_message' => 'Received', 'requires_recaptcha' => true]);
+                $mode = 'captcha-form';
+            }
+
+            $contacts = Contact::count();
+            $jobs = DB::table('jobs')->count();
+            $argument = $form ? (string) $form->id : $key;
+            $first = wcWorker($mode, $s, null, null, null, $root, $argument);
+            wcExpect($first, 'provider');
+            $second = null;
+            if ($case === 'captcha.settings-rotation') {
+                Rbac::mutate(fn () => $settings->update(['site_key' => 'synthetic-rotated-site', 'version' => 2]));
+            } elseif ($form) {
+                $form->update(['accepts_submissions' => false, 'version' => 2]);
+            } else {
+                $second = wcWorker($mode, $s, null, null, null, $root, $argument);
+                wcExpect($second, 'provider');
+            }
+            fwrite($first[1][0], 'continue
+');
+            fflush($first[1][0]);
+            wcExpect($first, match ($case) {
+                'captcha.settings-rotation' => 'blocked:captcha',
+                'captcha.form-closure' => 'blocked:409',
+                default => 'ok',
+            });
+            $runner->finish($first);
+            if ($second) {
+                fwrite($second[1][0], 'continue
+');
+                fflush($second[1][0]);
+                wcExpect($second, 'ok');
+                $runner->finish($second);
+                $accepted = ContactReceipt::whereKey($key)->firstOrFail();
+                wcCheck(Contact::count() === $contacts + 1 && DB::table('jobs')->count() === $jobs + 1, 'Protected race duplicated acceptance or queue admission');
+                wcCheck(Notification::where('link', '/admin/contacts/'.$accepted->contact_id)->count() === 1, 'Protected race duplicated notification');
+            } else {
+                wcCheck(Contact::count() === $contacts && DB::table('jobs')->count() === $jobs && ! ContactReceipt::whereKey($key)->exists(), 'Rejected preflight committed a side effect');
+                if ($form) {
+                    wcCheck(! FormSubmission::where('form_id', $form->id)->exists() && $form->fresh()->submission_count === 0, 'Closed form accepted feedback');
+                }
+            }
+            $settings->delete();
+            $runner->pass($case, 'Provider ran outside the write transaction; protected write invariants held');
+
+            continue;
+        }
         $r = null;
         $n = null;
         $p = null;

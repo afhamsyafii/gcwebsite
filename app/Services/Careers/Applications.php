@@ -9,6 +9,8 @@ use App\Models\Notification;
 use App\Models\User;
 use App\Security\Rbac;
 use App\Services\ApplicantDocuments;
+use App\Services\Forms\CaptchaScope;
+use App\Services\Forms\Recaptcha;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -28,7 +30,7 @@ class Applications
         throw new ProcessingFailure('Applicant processing temporarily unavailable.');
     }
 
-    public function submit(int $career, string $key, array $data, array $files): string
+    public function submit(int $career, string $key, array $data, array $files, #[\SensitiveParameter] mixed $captchaToken = null): string
     {
         $docs = app(ApplicantDocuments::class);
         $prepared = [];
@@ -41,13 +43,16 @@ class Applications
             if ($existing) {
                 return $existing;
             }
+            $captcha = app(Recaptcha::class);
+            $stamp = $captcha->verifyFor(CaptchaScope::CareerApplication, $captchaToken);
             $prepared = $docs->prepare($files, 2048);
-            $result = Rbac::mutate(function () use ($career, $key, $data, $prepared, $docs) {
+            $result = Rbac::mutate(function () use ($career, $key, $data, $prepared, $docs, $captcha, $stamp) {
                 $job = Career::open()->whereKey($career)->lockForUpdate()->firstOrFail();
                 $old = CareerSubmissionReceipt::whereKey($key)->lockForUpdate()->first();
                 if ($old) {
                     return $old->public_reference;
                 }
+                $captcha->assertCurrent(CaptchaScope::CareerApplication, $stamp);
                 $app = new CareerApplication(Arr::only($data, ['full_name', 'email', 'phone', 'address', 'start_date', 'other']));
                 $app->career_id = $job->id;
                 $app->status = CareerApplication::STATUS_PENDING;
