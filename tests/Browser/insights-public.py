@@ -42,6 +42,13 @@ try:
    visitor.set_viewport_size({'width':width,'height':900});visitor.goto(article);assert visitor.locator('.insights-public').evaluate('(e)=>e.scrollWidth<=e.clientWidth+1');visitor.screenshot(path=str(out/('insights-detail-'+label+'.png')),full_page=True)
    visitor.goto(base+'/insights');assert visitor.locator('.insights-public').evaluate('(e)=>e.scrollWidth<=e.clientWidth+1');visitor.screenshot(path=str(out/('insights-listing-'+label+'.png')),full_page=True)
   visitor.get_by_label('Search insights',exact=True).focus();visitor.keyboard.type('Company');visitor.keyboard.press('Tab');assert visitor.get_by_role('button',name='Search',exact=True).evaluate('(e)=>e===document.activeElement')
+  assert visitor.goto(base+'/insights/planning-connected-business-systems').status==200
+  for label in ('Scrollable table','Scrollable code block'):
+   region=visitor.get_by_role('region',name=label,exact=True)
+   assert region.evaluate('(e)=>e.scrollWidth>e.clientWidth')
+   region.focus();region.press('ArrowRight')
+   visitor.wait_for_function('(label)=>document.querySelector(`[aria-label="${label}"]`).scrollLeft>0',arg=label)
+  assert visitor.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
   results.append('PASS: desktop/tablet/mobile cards, rich content and filter controls fit; labelled controls remain keyboard accessible.')
   stage='existing CMS create draft publish and protected edit'
   c=context();admin=login(c,'root@phase2b.test');admin.goto(base+'/admin/insights/create');admin.get_by_label('Title',exact=True).fill('Browser CMS News');admin.get_by_label('Author',exact=True).fill('CMS Editorial Team');admin.get_by_label('Category',exact=True).select_option(label='Company News');admin.wait_for_function('window.tinymce && tinymce.get("content")?.initialized');admin.frame_locator('#content_ifr').locator('body').fill('Content from the existing CMS.');admin.get_by_label('Tags',exact=True).select_option(label='Digital Business');admin.locator('[name=meta_title]').fill('CMS News metadata');admin.get_by_role('button',name='Create',exact=True).click();admin.wait_for_url('**/admin/insights');row=admin.locator('tbody tr').filter(has_text='Browser CMS News');edit=base+urlparse(row.locator('a[href$="/edit"]').get_attribute('href')).path

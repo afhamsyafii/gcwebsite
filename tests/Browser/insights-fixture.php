@@ -86,6 +86,9 @@ foreach ($titles as $index => $title) {
         'published_at' => now()->subDays($index + 2),
         'featured_image' => isset($media[$index]) ? $photo('synthetic-news-'.($index + 1), $media[$index]) : null,
     ]);
+    if ($title === 'Planning connected business systems') {
+        $article->update(['content' => '<table style="width: 1400px"><caption>Example data</caption><tr><th scope="col">System</th><td>Example</td></tr></table><pre><code>'.str_repeat('example_value ', 80).'</code></pre>']);
+    }
 }
 $save('Technology perspective', $other->id)->update(['published_at' => now()->subDays(20)]);
 $save('Private draft sentinel', $c->id, 'draft');

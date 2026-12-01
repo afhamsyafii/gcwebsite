@@ -289,7 +289,15 @@
 .insight-rich img { max-width: 100%; height: auto; }
 .insight-rich blockquote { margin-inline: 0; padding: 4px 0 4px 16px; border-left: 3px solid var(--news-blue); color: var(--news-muted); }
 .insight-scroll-region { max-width: 100%; overflow-x: auto; }
-.insight-rich pre { margin: 0; padding: 14px; white-space: pre; background: var(--news-surface); }
+.insight-rich pre {
+    width: max-content;
+    min-width: 100%;
+    overflow: visible;
+    margin: 0;
+    padding: 14px;
+    white-space: pre;
+    background: var(--news-surface);
+}
 .insight-rich table { border-collapse: collapse; }
 .insight-rich :is(th, td) { padding: 8px; border: 1px solid var(--news-line); }
 .insight-tags { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 26px 0 12px; list-style: none; }
