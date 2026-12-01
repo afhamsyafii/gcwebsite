@@ -150,15 +150,20 @@ class ContentCatalog
     public function current(): ?array
     {
         $path = '/'.trim(request()->path(), '/');
-        if (isset($this->staticPages()[$path])) {
-            return $this->staticPages()[$path];
+        if ($page = $this->staticPages()[$path] ?? null) {
+            if ($path === '/careers' && request()->hasSession() && request()->session()->has('career_reference')) {
+                $page['indexable'] = false;
+            }
+
+            return $page;
         }
         $name = request()->route()?->getName();
         if ($name === 'frontend.careers.apply' || $name === 'frontend.careers.submit') {
             return ['reference' => 'career:application-form', 'path' => '/careers/'.request()->route('slug').'/apply', 'title' => 'Apply for an opportunity at Gold-Cheers', 'description' => 'Submit your application privately.', 'type' => 'career-form', 'model' => null, 'image' => null, 'lastmod' => null, 'indexable' => false];
         }
         if ($name === 'frontend.careers.show') {
-            $model = Career::open()->where('slug', request()->route('slug'))->first();
+            $model = request()->attributes->get(Career::class)
+                ?? Career::open()->where('slug', request()->route('slug'))->first();
 
             return $model && $this->isRenderable($model) ? $this->fromModel($model) : null;
         }

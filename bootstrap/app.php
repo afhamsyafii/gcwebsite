@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\CareerApplicationPrivacy;
 use App\Http\Middleware\ProtectApplicantStorage;
 use App\Http\Middleware\SeoHeaders;
 use App\Http\Middleware\VerifyAuthVersion;
@@ -15,7 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(ProtectApplicantStorage::class);
-        $middleware->web(append: [VerifyAuthVersion::class, SeoHeaders::class]);
+        $middleware->web(prepend: [CareerApplicationPrivacy::class], append: [VerifyAuthVersion::class, SeoHeaders::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->dontFlash(['password', 'password_confirmation', 'current_password', 'token', 'invitation_token', 'internal_notes', 'secret_key', 'g-recaptcha-response', 'submission_token']);

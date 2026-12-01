@@ -18,6 +18,8 @@ export default defineConfig({
                 'resources/css/about.css',
                 'resources/css/newsroom.css',
                 'resources/js/newsroom.js',
+                'resources/css/recruitment.css',
+                'resources/js/recruitment.js',
                 'resources/js/about.js',
                 'resources/js/corporate-profile.js',
             ],
