@@ -82,8 +82,8 @@
 
                 <!-- Featured Image -->
                 <div class="col-12">
-                  <label class="form-label">Featured Image</label>
-                  <input type="file" name="featured_image" class="form-control" onchange="previewImage(event)">
+                  <label class="form-label" for="featured_image">Featured Image</label>
+                  <x-admin.upload-input id="featured_image" name="featured_image" policy="insight" onchange="previewImage(event)"/>
                   @if($insight->featured_image)
                       <img id="imagePreview" src="{{ asset('storage/'.$insight->featured_image) }}"
                            class="mt-2 rounded" style="width: 300px;" />

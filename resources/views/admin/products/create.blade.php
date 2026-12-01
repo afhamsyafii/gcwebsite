@@ -74,7 +74,7 @@
                             <div class="row mb-3">
                                 <label for="file_path" class="col-sm-2 col-form-label">Cover Photo</label>
                                 <div class="col-sm-10">
-                                    <input type="file" id="file_path" name="file_path" class="form-control" accept="image/*" required>
+                                    <x-admin.upload-input id="file_path" name="file_path" policy="product" :required="true"/>
                                 </div>
                             </div>
 

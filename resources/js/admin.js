@@ -105,22 +105,24 @@ function enhanceForms() {
         pending.clear();
     });
 
-    document.querySelectorAll('[data-admin-image-preview]').forEach((input) => {
+    const imagePreviews = new WeakMap();
+    document.addEventListener('change', ({ target: input }) => {
+        if (!(input instanceof HTMLInputElement) || !input.dataset.adminImagePreview) return;
         const image = document.getElementById(input.dataset.adminImagePreview);
-        const original = image.getAttribute('src');
-        const originalAlt = image.alt;
-        let previewUrl = null;
-        input.addEventListener('change', () => {
-            if (previewUrl) URL.revokeObjectURL(previewUrl);
-            const file = input.files[0];
-            const previewable = file && /^image\/(?:jpeg|png|gif|webp|x-icon|vnd\.microsoft\.icon)$/.test(file.type);
-            previewUrl = previewable ? URL.createObjectURL(file) : null;
-            const source = previewUrl || original;
-            if (source) image.src = source;
-            else image.removeAttribute('src');
-            image.alt = previewUrl ? 'Selected image preview' : originalAlt;
-            image.hidden = !source;
-        });
+        if (!image) return;
+        if (!imagePreviews.has(input)) {
+            imagePreviews.set(input, { original: image.getAttribute('src'), originalAlt: image.alt, url: null });
+        }
+        const preview = imagePreviews.get(input);
+        if (preview.url) URL.revokeObjectURL(preview.url);
+        const file = input.files[0];
+        const previewable = file && /^image\/(?:jpeg|png|gif|webp|x-icon|vnd\.microsoft\.icon)$/.test(file.type);
+        preview.url = previewable ? URL.createObjectURL(file) : null;
+        const source = preview.url || preview.original;
+        if (source) image.src = source;
+        else image.removeAttribute('src');
+        image.alt = preview.url ? 'Selected image preview' : preview.originalAlt;
+        image.hidden = !source;
     });
 
     document.querySelectorAll('[data-admin-tag-filter]').forEach((filter) => {

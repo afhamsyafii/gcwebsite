@@ -62,8 +62,7 @@
                     <x-admin.field-error name="service_icon" id="service_icon"/>
                 </div>
                 <div class="col-12">
-                    <x-admin.image-input id="file_path" name="file_path" label="Cover photo" accept=".jpg,.jpeg,.png,.gif"
-                        help="Use a JPG, PNG or GIF up to 2 MB. The photo appears on the catalogue card and on the service page."
+                    <x-admin.image-input id="file_path" name="file_path" label="Cover photo" policy="service"
                         :current="\App\Support\PublicImages::availableUrl($service->file_path)"/>
                 </div>
             </div>

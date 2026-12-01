@@ -130,6 +130,12 @@ Route::middleware(['auth', 'can:admin', CmsPermission::class])->group(function (
     Route::get('admin/corporate-profile', [Admin\CorporateProfileController::class, 'index'])->name('corporate-profile.index');
     Route::put('admin/corporate-profile', [Admin\CorporateProfileController::class, 'update'])->name('corporate-profile.update');
     Route::get('admin/corporate-profile/preview', [Frontend\AboutController::class, 'preview'])->name('corporate-profile.preview');
+    Route::get('admin/clients/historical-files', [Admin\ClientController::class, 'history'])
+        ->middleware('can:clients.download')->name('clients.history.index');
+    Route::get('admin/clients/historical-files/{historical}/download', [Admin\ClientController::class, 'historicalDownload'])
+        ->middleware('can:clients.view')->whereNumber('historical')->name('clients.history.download');
+    Route::get('admin/clients/{client}/logo-preview', [Admin\ClientController::class, 'preview'])
+        ->whereNumber('client')->name('clients.logo-preview');
     Route::get('admin/clients/{client}/document', [Admin\ClientController::class, 'download'])
         ->middleware('can:clients.view')->whereNumber('client')->name('clients.document');
     Route::resource('admin/clients', Admin\ClientController::class)->except('show');

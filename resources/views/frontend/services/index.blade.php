@@ -1,5 +1,10 @@
 <x-front-layout>
-    <x-slot:head>@vite('resources/css/business-services.css')</x-slot:head>
+    <x-slot:head>
+        @vite('resources/css/business-services.css')
+        @if(count($clientLogos) > 1)
+            @vite('resources/js/business-services.js')
+        @endif
+    </x-slot:head>
     <div class="business-services">
         <x-breadcrumb compact title="Business Services" :links="[['label' => 'Business Services']]"/>
         <section class="container bs-hero">
@@ -75,6 +80,8 @@
                 @endforeach
             </ol>
         </section>
+
+        @include('frontend.services.client-logos')
 
         <section class="bs-dark bs-consult">
             <div class="container">

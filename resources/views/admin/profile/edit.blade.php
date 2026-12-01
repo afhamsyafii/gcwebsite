@@ -55,7 +55,7 @@
                     <div class="col-md-8 col-lg-9">
                         <x-staff-avatar :user="$user" :size="80"/>
                         <div class="pt-2">
-                            <input type="file" id="profileImage" name="profile_image" class="form-control mt-2" accept="image/jpeg,image/png,image/gif,image/webp">
+                            <x-admin.upload-input id="profileImage" name="profile_image" policy="staff" class="mt-2"/>
                         </div>
                     </div>
                 </div>

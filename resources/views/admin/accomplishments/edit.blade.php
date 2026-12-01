@@ -48,7 +48,7 @@
                                 <div class="row mb-3">
                                     <label for="file_path" class="col-sm-2 col-form-label">Accomplishment Image</label>
                                     <div class="col-sm-10">
-                                        <input type="file" id="file_path" name="file_path" class="form-control" accept="image/jpeg,image/png">
+                                        <x-admin.upload-input id="file_path" name="file_path" policy="accomplishment"/>
                                         @if ($imageUrl = \App\Support\PublicImages::availableUrl($accomplishment->file_path))
                                             <img id="imagePreview" src="{{ $imageUrl }}" alt="Current Image" style="max-width: 200px; max-height: 200px;">
                                         @endif

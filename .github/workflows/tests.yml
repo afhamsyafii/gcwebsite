@@ -494,7 +494,7 @@ jobs:
           php tests/Integration/clients-concurrency.php 2>&1 | tee "$CONCURRENCY_REPORT_DIR/clients.log"
       - name: Verify complete exact-commit scenario ledger
         if: ${{ always() }}
-        run: php tests/Integration/verify-concurrency-report.php clients 4 "$CONCURRENCY_REPORT_DIR/clients.json" "$CONCURRENCY_RUN_ID" "$CONCURRENCY_COMMIT_SHA"
+        run: php tests/Integration/verify-concurrency-report.php clients 5 "$CONCURRENCY_REPORT_DIR/clients.json" "$CONCURRENCY_RUN_ID" "$CONCURRENCY_COMMIT_SHA"
       - name: Verify legacy containment on Apache with a real static symlink
         shell: bash
         run: |
@@ -917,6 +917,20 @@ jobs:
         env:
           ABOUT_EXTRA_ENGINES: firefox,webkit
         run: bash tests/Browser/run-about.sh
+      - name: Verify the Client logo catalogue and upload guidance
+        run: |
+          temp="$RUNNER_TEMP/client-axe"
+          mkdir -p "$temp"
+          npm pack axe-core@4.10.3 --pack-destination "$temp" --silent
+          tar -xzf "$temp/axe-core-4.10.3.tgz" -C "$temp" package/axe.min.js
+          CLIENT_AXE_PATH="$temp/package/axe.min.js" bash tests/Browser/run-client-logos.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: client-logos-browser-evidence
+          path: /tmp/gc-client-logos-evidence
+          if-no-files-found: ignore
+          retention-days: 14
       - name: Verify protected forms in Chromium, Firefox and WebKit
         run: bash tests/Browser/run-recaptcha.sh
       - uses: actions/upload-artifact@v4

@@ -6,19 +6,30 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Website\ContactRequest;
 use App\Models\CompanyDetails;
 use App\Models\Service;
+use App\Services\Clients\ClientFiles;
 use App\Services\Website\ContactSubmissions;
 use App\Services\Website\ProcessingFailure;
 use App\Services\Website\SubmissionTokens;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\Cursor;
 use Illuminate\Validation\ValidationException;
 
 class ServiceController extends Controller
 {
-    public function index()
+    public function index(Request $request, ClientFiles $clients)
     {
+        $cursor = null;
+        if (($input = $request->query('client_logos')) !== null) {
+            abort_unless(is_string($input) && strlen($input) <= 160, 404);
+            $decoded = json_decode(base64_decode(strtr($input, '-_', '+/'), true) ?: '', true);
+            abort_unless(is_array($decoded) && is_int($decoded['sort_order'] ?? null)
+                && is_int($decoded['id'] ?? null) && is_bool($decoded['_pointsToNextItems'] ?? null), 404);
+            $cursor = new Cursor(['sort_order' => $decoded['sort_order'], 'id' => $decoded['id']], $decoded['_pointsToNextItems']);
+        }
+
         return view('frontend.services.index', [
             'services' => Service::inCatalogueOrder()->get(['id', 'service_slug', 'service_title', 'service_desc', 'service_icon', 'file_path']),
-        ]);
+        ] + $clients->catalogue($cursor));
     }
 
     public function show(Request $request, string $slug)

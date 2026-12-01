@@ -49,6 +49,7 @@
 
         <x-admin.form-section title="Image">
             <x-admin.image-input id="file_path" name="file_path" label="Upload image"
+                :policy="$module === 'partners' ? 'partner' : ($record ? 'institution-edit' : 'institution-create')" :required="! $record"
                 :current="\App\Support\PublicImages::path($record?->file_path) ? \App\Support\PublicImages::url($record->file_path) : null"/>
         </x-admin.form-section>
 

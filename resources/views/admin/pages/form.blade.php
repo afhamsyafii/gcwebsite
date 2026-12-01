@@ -92,7 +92,7 @@
                         <div class="form-text">Use the image dialog to choose existing public media or enter a public image URL. Put each form or FAQ marker in its own plain paragraph.</div>
                         <script type="application/json" id="custom-page-media">{!! $media->toJson(JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
                     </fieldset>
-                    @foreach(['html' => ['html_file', 'HTML file', '.html,.htm'], 'static' => ['static_zip', 'ZIP website package', '.zip']] as $uploadType => [$field, $label, $accept])
+                    @foreach(['html' => ['html_file', 'HTML file'], 'static' => ['static_zip', 'ZIP website package']] as $uploadType => [$field, $label])
                         <fieldset data-page-content="{{ $uploadType }}">
                             @if($page->file_path && $page->page_type === $uploadType)
                                 <div class="alert alert-light border">
@@ -108,15 +108,7 @@
                                 </div>
                             @endif
                             <label for="{{ $field }}" class="form-label">{{ $page->file_path && $page->page_type === $uploadType ? 'Replace '.strtolower($label) : $label }}</label>
-                            <input class="form-control" id="{{ $field }}" name="{{ $field }}" type="file" accept="{{ $accept }}" aria-describedby="{{ $field }}-help">
-                            <div class="form-text" id="{{ $field }}-help">
-                                @if($uploadType === 'html')
-                                    UTF-8 HTML or HTM, up to 5 MB. Include supported styles and scripts in the document.
-                                @else
-                                    Up to 50 MB compressed, 100 MB expanded, 1,000 entries and 10 MB per file. Place <code>index.html</code> at the root or inside one wrapper folder.
-                                @endif
-                                Leave the field empty to keep the existing upload of this type.
-                            </div>
+                            <x-admin.upload-input :id="$field" :name="$field" :policy="$uploadType === 'html' ? 'page-html' : 'page-zip'"/>
                             @if($uploadType === 'static')
                                 <details class="mt-3">
                                     <summary>Example package structure</summary>

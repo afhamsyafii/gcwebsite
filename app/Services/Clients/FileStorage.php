@@ -2,15 +2,11 @@
 
 namespace App\Services\Clients;
 
-use App\Services\ApplicantDocuments;
 use App\Services\Branding\Images;
-use DOMDocument;
-use DOMElement;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
-use ZipArchive;
 
 final class FileStorage
 {
@@ -20,86 +16,19 @@ final class FileStorage
 
     private const IMAGE_TYPES = ['png' => 'image/png', 'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg'];
 
-    public function upload(UploadedFile $file, bool $public): array
+    public function upload(UploadedFile $file): array
     {
         $ext = strtolower($file->getClientOriginalExtension());
-        if (! $file->isValid() || $file->getSize() < 1 || $file->getSize() > self::MAX_BYTES
-            || ! in_array($ext, ['pdf', 'docx', ...array_keys(self::IMAGE_TYPES)], true)
-            || ($public && ! isset(self::IMAGE_TYPES[$ext]))) {
-            $this->invalid('Use JPG, PNG, PDF or non-macro DOCX up to 4 MB. Public branding only accepts JPG or PNG.');
+        if (! $file->isValid() || $file->getSize() < 1 || $file->getSize() > self::MAX_BYTES || ! isset(self::IMAGE_TYPES[$ext])) {
+            $this->invalid('Use a JPG, JPEG or PNG logo up to 4 MB.');
         }
-
-        $path = $file->getRealPath();
-        $bytes = $this->read($path);
-        if (isset(self::IMAGE_TYPES[$ext])) {
-            try {
-                app(Images::class)->validate($file, 'logo_path', self::MAX_KB);
-            } catch (\InvalidArgumentException) {
-                $this->invalid('Use a complete, supported raster image within the allowed dimensions.');
-            }
-            if ($public) {
-                $bytes = $this->encodeLogo($bytes, $ext);
-            }
-        } else {
-            try {
-                app(ApplicantDocuments::class)->validate($file, 'client_file', self::MAX_KB);
-            } catch (ValidationException) {
-                $this->invalid('Use a valid PDF or bounded, non-macro DOCX.');
-            }
-            if ($ext === 'docx') {
-                $this->validateWordPackage($path);
-            }
-        }
-
-        return [$bytes, $ext];
-    }
-
-    private function validateWordPackage(string $path): void
-    {
-        $archive = new ZipArchive;
-        if ($archive->open($path) !== true) {
-            $this->invalid('Use a valid DOCX file.');
-        }
-
         try {
-            $types = $archive->getFromName('[Content_Types].xml', 65537);
-            $xml = new DOMDocument;
-            $namespace = 'http://schemas.openxmlformats.org/package/2006/content-types';
-            if (! is_string($types) || strlen($types) > 65536
-                || ! $xml->loadXML($types, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING)
-                || $xml->doctype || $xml->documentElement?->localName !== 'Types'
-                || $xml->documentElement->namespaceURI !== $namespace) {
-                $this->invalid('The DOCX content declaration is invalid.');
-            }
-            $main = 0;
-            foreach ($xml->documentElement->childNodes as $declaration) {
-                if (! $declaration instanceof DOMElement) {
-                    continue;
-                }
-                $type = $declaration->getAttribute('ContentType');
-                if ($declaration->namespaceURI !== $namespace || ! in_array($declaration->localName, ['Default', 'Override'], true)
-                    || preg_match('/macroenabled|vbaproject|activex|oleobject/i', $type)) {
-                    $this->invalid('Macro-enabled and embedded executable Office content is not allowed.');
-                }
-                if (strcasecmp($declaration->getAttribute('PartName'), '/word/document.xml') === 0) {
-                    if ($type !== 'application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml') {
-                        $this->invalid('Use a non-macro DOCX.');
-                    }
-                    $main++;
-                }
-            }
-            if ($main !== 1) {
-                $this->invalid('The DOCX main document declaration is invalid.');
-            }
-            for ($index = 0; $index < $archive->numFiles; $index++) {
-                $name = $archive->getNameIndex($index);
-                if (! is_string($name) || preg_match('~(?:^|/)(?:embeddings|activex|vba[^/]*)(?:/|$)|\.docm$~i', $name)) {
-                    $this->invalid('Embedded objects and macros are not allowed.');
-                }
-            }
-        } finally {
-            $archive->close();
+            app(Images::class)->validate($file, 'logo_path', self::MAX_KB);
+        } catch (\InvalidArgumentException) {
+            $this->invalid('Use a complete raster logo within the allowed dimensions.');
         }
+
+        return [$this->encodeLogo($this->read($file->getRealPath()), $ext), $ext];
     }
 
     private function encodeLogo(string $bytes, string $ext): string

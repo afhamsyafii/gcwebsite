@@ -3,12 +3,13 @@
 namespace App\Console\Commands;
 
 use App\Models\Client;
+use App\Models\ClientHistoricalFile;
 use App\Services\Clients\LegacyFiles;
 use Illuminate\Console\Command;
 
 class MigrateClientFiles extends Command
 {
-    protected $signature = 'clients:migrate-files {--apply} {--reviewed} {--after-id=0} {--limit=100}';
+    protected $signature = 'clients:migrate-files {--apply} {--reviewed} {--history} {--after-id=0} {--limit=100}';
 
     protected $description = 'Inventory legacy Client files and optionally copy reviewed batches into private storage';
 
@@ -27,15 +28,23 @@ class MigrateClientFiles extends Command
 
             return self::FAILURE;
         }
-        $batch = Client::whereNull('file_classification')->where('id', '>', $after)->orderBy('id')->limit($limit)->get();
+        $history = $this->option('history');
+        $source = $history ? ClientHistoricalFile::class : Client::class;
+        $batch = $source::whereNull('file_classification')->where('id', '>', $after)->orderBy('id')->limit($limit)->get();
 
         // Count references before the first mutation in this batch.
-        $counts = Client::whereNull('file_classification')->whereIn('file_path', $batch->pluck('file_path')->unique())
-            ->selectRaw('file_path, count(*) as references_count')->groupBy('file_path')->pluck('references_count', 'file_path');
+        $paths = $batch->pluck('file_path')->unique();
+        $counts = [];
+        foreach ([Client::class, ClientHistoricalFile::class] as $model) {
+            foreach ($model::whereNull('file_classification')->whereIn('file_path', $paths)
+                ->selectRaw('file_path, count(*) as references_count')->groupBy('file_path')->pluck('references_count', 'file_path') as $path => $count) {
+                $counts[$path] = ($counts[$path] ?? 0) + $count;
+            }
+        }
         $failures = 0;
         foreach ($batch as $client) {
             $status = $legacy->move($client, $apply);
-            $this->line('Client #'.$client->id.' '.$status.' legacy-references='.$counts->get($client->file_path, 0));
+            $this->line(($history ? 'Historical file #' : 'Client #').$client->id.' '.$status.' legacy-references='.($counts[$client->file_path] ?? 0));
             $after = $client->id;
             if (! in_array($status, ['ready-private', 'migrated-private', 'already-classified'], true)) {
                 $failures++;

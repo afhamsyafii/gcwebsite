@@ -56,14 +56,12 @@
                 <x-admin.form-section title="Brand assets" description="Choose new files only when replacing the current logo or favicon.">
                     <div class="row g-3">
                         <div class="col-sm-6">
-                            <x-admin.image-input id="company-logo_path" name="logo_path" label="Logo" accept=".jpg,.jpeg,.png,.gif"
-                                :disabled="!$canUpdate" :current="\App\Support\PublicImages::path($company?->logo_path) ? \App\Support\PublicImages::url($company->logo_path) : null"
-                                help="JPEG, PNG or GIF. Maximum 2 MB, 6,000 pixels per side and 20 million pixels."/>
+                            <x-admin.image-input id="company-logo_path" name="logo_path" label="Logo" policy="company-logo"
+                                :disabled="!$canUpdate" :current="\App\Support\PublicImages::path($company?->logo_path) ? \App\Support\PublicImages::url($company->logo_path) : null"/>
                         </div>
                         <div class="col-sm-6">
-                            <x-admin.image-input id="company-favicon_path" name="favicon_path" label="Favicon" accept=".ico,.png,.jpg,.gif"
-                                :disabled="!$canUpdate" :current="\App\Support\PublicImages::path($company?->favicon_path) ? \App\Support\PublicImages::url($company->favicon_path) : null"
-                                help="PNG, JPG, GIF or standard ICO, up to 1 MB. ICO accepts PNG-backed or uncompressed Windows DIB entries up to 256×256."/>
+                            <x-admin.image-input id="company-favicon_path" name="favicon_path" label="Favicon" policy="favicon"
+                                :disabled="!$canUpdate" :current="\App\Support\PublicImages::path($company?->favicon_path) ? \App\Support\PublicImages::url($company->favicon_path) : null"/>
                         </div>
                     </div>
                 </x-admin.form-section>

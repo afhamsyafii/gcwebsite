@@ -87,12 +87,13 @@
 </div>
 @endif
 @can('knowledge.media')@unless($faq)<div class="mb-3">
-<label class="form-label" for="featured_image">New / replacement featured image (5 MB)</label>
-<input type="file" class="form-control" id="featured_image" name="featured_image" accept=".jpg,.jpeg,.png,.webp">
+<label class="form-label" for="featured_image">New / replacement featured image</label>
+<x-admin.upload-input id="featured_image" name="featured_image" policy="knowledge-featured" error-name="{{ $errors->has('featured_image') ? 'featured_image' : 'media' }}"/>
 </div>
 @endunless<div class="mb-3">
-<label class="form-label" for="documents">Images or document attachments (five / 30 MB combined)</label>
-<input type="file" multiple class="form-control" id="documents" name="documents[]" accept=".jpg,.jpeg,.png,.webp,.pdf,.txt">
+<label class="form-label" for="documents">Images or document attachments</label>
+<x-admin.upload-input id="documents" name="documents[]" policy="knowledge-attachments" :multiple="true"
+    :error-name="$errors->has('documents') ? 'documents' : ($errors->has('documents.*') ? 'documents.*' : 'media')"/>
 </div>
 <input type="hidden" name="restricted_documents" value="0">
 <div class="form-check mb-3">

@@ -3,6 +3,7 @@
 namespace App\Services\Clients;
 
 use App\Models\Client;
+use App\Models\ClientHistoricalFile;
 use App\Security\Rbac;
 use RuntimeException;
 
@@ -10,7 +11,7 @@ final class LegacyFiles
 {
     public function __construct(private ClientFiles $files, private FileStorage $storage) {}
 
-    public function move(Client $snapshot, bool $apply): string
+    public function move(Client|ClientHistoricalFile $snapshot, bool $apply): string
     {
         if ($snapshot->file_classification !== null) {
             return 'already-classified';
@@ -31,7 +32,7 @@ final class LegacyFiles
             $prepared = $this->files->stage($bytes, $extension);
             try {
                 return Rbac::mutate(function () use ($snapshot, $prepared) {
-                    $client = Client::whereKey($snapshot->id)->lockForUpdate()->first();
+                    $client = $snapshot->newQuery()->whereKey($snapshot->id)->lockForUpdate()->first();
                     if (! $client || $client->file_classification !== null || $client->file_path !== $snapshot->file_path) {
                         return 'changed-retry-inventory';
                     }
@@ -41,7 +42,7 @@ final class LegacyFiles
                     }
                     $this->files->adopt($client, $prepared, Client::PRIVATE_FILE);
                     $client->save();
-                    Rbac::audit('client.legacy_file_migrated', 'client:'.$client->id, ['classification' => Client::PRIVATE_FILE]);
+                    Rbac::audit('client.legacy_file_migrated', 'client:'.($client instanceof Client ? $client->id : $client->client_id), ['classification' => Client::PRIVATE_FILE]);
 
                     return 'migrated-private';
                 });

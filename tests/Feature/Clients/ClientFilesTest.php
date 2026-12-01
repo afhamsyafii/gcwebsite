@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Client;
+use App\Models\ClientHistoricalFile;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Clients\ClientFiles;
@@ -46,7 +47,7 @@ function clientActor(User $root, array $permissions): User
 function saveClient(User $actor, ?Client $client = null, ?UploadedFile $file = null, bool $publish = false): Client
 {
     return app(ClientFiles::class)->save($actor, $actor->auth_version, $client?->id,
-        $client ? Administration::version($client) : null, 'Synthetic Client', $file ?? clientPdf(), $publish)->fresh();
+        $client ? Administration::version($client) : null, 'Synthetic Client', $file ?? UploadedFile::fake()->image('logo.png'), $publish)->fresh();
 }
 
 beforeEach(function () {
@@ -58,21 +59,21 @@ beforeEach(function () {
 });
 
 it('stores files privately by default and requires both reviewed download permissions', function () {
-    $this->actingAs($this->clientRoot)->post('/admin/clients', ['client_name' => 'Synthetic Client', 'file_path' => clientPdf()])->assertRedirect('/admin/clients');
+    $this->actingAs($this->clientRoot)->post('/admin/clients', ['client_name' => 'Synthetic Client', 'file_path' => UploadedFile::fake()->image('logo.png')])->assertRedirect('/admin/clients');
     $client = Client::sole();
     $path = '/admin/clients/'.$client->id.'/document';
-    expect($client->file_classification)->toBe(Client::PRIVATE_FILE);
+    expect($client->file_classification)->toBe(Client::HIDDEN_BRANDING);
     Storage::disk('client_files')->assertExists($client->file_path);
     expect(Storage::disk('public')->allFiles())->toBe([]);
     $this->get('/client-branding/'.$client->id.'/'.$client->file_path)->assertNotFound();
     $this->get('/storage/'.$client->file_path)->assertForbidden();
     $this->get($path)->assertOk()->assertHeader('Content-Type', 'application/octet-stream')
-        ->assertHeader('Content-Disposition', 'attachment; filename=client-document.pdf')
+        ->assertHeader('Content-Disposition', 'attachment; filename=client-document.png')
         ->assertHeader('X-Content-Type-Options', 'nosniff')->assertHeader('Cache-Control', 'no-store, private')
         ->assertHeader('Content-Security-Policy', "sandbox; default-src 'none'")
-        ->assertHeader('X-Robots-Tag', 'noindex, nofollow')->assertHeader('Referrer-Policy', 'no-referrer')
-        ->assertSee('Synthetic client material');
-    $this->assertDatabaseHas('security_audit_logs', ['action' => 'client.document_downloaded', 'subject' => 'client:'.$client->id, 'changes' => '[]']);
+        ->assertHeader('X-Robots-Tag', 'noindex, nofollow')->assertHeader('Referrer-Policy', 'no-referrer');
+    $this->assertSame(Storage::disk('client_files')->get($client->file_path), $this->get($path)->getContent());
+    $this->assertDatabaseHas('security_audit_logs', ['action' => 'client.logo_downloaded', 'subject' => 'client:'.$client->id, 'changes' => '[]']);
     $this->post('/logout')->assertRedirect();
     $this->get($path)->assertRedirect('/login');
 
@@ -94,10 +95,10 @@ it('rechecks stale sessions and revoked scope without returning private bytes', 
     $this->actingAs($reader->fresh())->get($url)->assertForbidden();
 });
 
-it('publishes only a newly uploaded approved raster through its record-bound route', function () {
+it('serves only approved processed imagery through its record-bound route', function () {
     $editor = clientActor($this->clientRoot, ['clients.create', 'clients.update', 'clients.view']);
     $this->actingAs($editor)->post('/admin/clients', [
-        'client_name' => 'Synthetic Client', 'file_path' => UploadedFile::fake()->image('logo.png'), 'publish_branding' => '1',
+        'client_name' => 'Synthetic Client', 'file_path' => UploadedFile::fake()->image('logo.png'), 'publication_status' => 'published',
     ])->assertForbidden();
     $this->assertDatabaseCount('clients', 0);
 
@@ -121,16 +122,17 @@ it('rejects unsupported, malformed, oversized and macro-enabled new attachments'
         UploadedFile::fake()->create('oversize.pdf', 4097, 'application/pdf'),
         UploadedFile::fake()->createWithContent('logo.svg', '<svg xmlns="http://www.w3.org/2000/svg"/>'),
         clientWord(true),
+        clientWord(false),
+        clientPdf(),
         UploadedFile::fake()->createWithContent('legacy.doc', 'Synthetic legacy container'),
         'clients_files/hidden.pdf',
     ] as $file) {
         $this->postJson('/admin/clients', ['client_name' => 'Synthetic', 'file_path' => $file])->assertUnprocessable()->assertJsonValidationErrors('file_path');
     }
-    $this->postJson('/admin/clients', ['client_name' => 'Synthetic', 'file_path' => clientPdf(), 'publish_branding' => true])
+    $this->postJson('/admin/clients', ['client_name' => 'Synthetic', 'file_path' => clientPdf(), 'publication_status' => 'published'])
         ->assertUnprocessable()->assertJsonValidationErrors('file_path');
     $this->assertDatabaseCount('clients', 0);
     expect(Storage::disk('client_files')->allFiles())->toBe([]);
-    expect(saveClient($this->clientRoot, file: clientWord(false))->file_classification)->toBe(Client::PRIVATE_FILE);
 });
 
 it('rejects malformed persisted paths, symlinks, tampered bytes and missing files', function () {
@@ -148,8 +150,8 @@ it('rejects malformed persisted paths, symlinks, tampered bytes and missing file
     Storage::disk('public')->put('synthetic.pdf', 'synthetic outside fixture');
     symlink(Storage::disk('public')->path('synthetic.pdf'), Storage::disk('client_files')->path($original));
     $this->get($url)->assertNotFound();
-    $this->get('/admin/clients/'.$client->id.'/edit')->assertOk()->assertSee('File unavailable');
-    $this->assertDatabaseMissing('security_audit_logs', ['action' => 'client.document_downloaded']);
+    $this->get('/admin/clients/'.$client->id.'/edit')->assertOk()->assertSee('Client logo');
+    $this->assertDatabaseMissing('security_audit_logs', ['action' => 'client.logo_downloaded']);
 });
 
 it('preserves the committed file on failed storage or database writes and retires it after a successful replacement', function () {
@@ -160,7 +162,7 @@ it('preserves the committed file on failed storage or database writes and retire
     $payload = ['client_name' => 'Changed Client', '_version' => Administration::version($client)];
     $this->actingAs($this->clientRoot);
     config(['filesystems.disks.client_files.serve' => true]);
-    $this->put($endpoint, $payload + ['file_path' => clientPdf('failed storage')])->assertSessionHasErrors('file_path');
+    $this->put($endpoint, $payload + ['file_path' => UploadedFile::fake()->image('replacement.png')])->assertSessionHasErrors('file_path');
     expect($client->fresh()->file_path)->toBe($old);
     $disk->assertExists($old);
     config(['filesystems.disks.client_files.serve' => false]);
@@ -172,13 +174,13 @@ it('preserves the committed file on failed storage or database writes and retire
             throw new RuntimeException('Synthetic persistence failure');
         }
     });
-    $this->put($endpoint, $payload + ['file_path' => clientPdf('failed database')])->assertSessionHasErrors('file_path');
+    $this->put($endpoint, $payload + ['file_path' => UploadedFile::fake()->image('replacement.png')])->assertSessionHasErrors('file_path');
     expect($client->fresh()->file_path)->toBe($old);
     expect($disk->allFiles())->toBe([$old]);
-    $this->put($endpoint, $payload + ['file_path' => clientPdf('successful replacement')])->assertRedirect('/admin/clients');
+    $this->put($endpoint, $payload + ['file_path' => UploadedFile::fake()->image('replacement.png')])->assertRedirect('/admin/clients');
     $disk->assertMissing($old);
     $disk->assertExists($client->fresh()->file_path);
-    $this->put($endpoint, $payload + ['file_path' => clientPdf('stale replacement')])->assertConflict();
+    $this->put($endpoint, $payload + ['file_path' => UploadedFile::fake()->image('replacement.png')])->assertConflict();
     expect($disk->allFiles())->toBe([$client->fresh()->file_path]);
 });
 
@@ -202,7 +204,7 @@ it('inventories shared legacy files, blocks old URLs, and performs idempotent re
     $second = Client::create(['client_name' => 'Synthetic legacy B', 'file_path' => $path]);
     $bytes = UploadedFile::fake()->image('old.png')->getContent();
     Storage::disk('public')->put($path, $bytes);
-    $this->actingAs($this->clientRoot)->get('/admin/clients')->assertOk()->assertSee('Legacy file pending private migration')->assertDontSee($path);
+    $this->actingAs($this->clientRoot)->get('/admin/clients')->assertOk()->assertSee('Awaiting logo')->assertDontSee($path);
     $this->get('/storage/'.$path)->assertNotFound();
     $this->get('/storage/CLIENTS_FILES/legacy.png')->assertNotFound();
     $this->get('/admin/clients/'.$first->id.'/document')->assertNotFound();
@@ -259,5 +261,82 @@ it('recovers interrupted private stages without touching recent, adopted or lega
     Storage::disk('public')->assertExists('clients_files/legacy.pdf');
     $migration = require database_path('migrations/2026_12_01_000002_classify_client_files.php');
     expect(fn () => $migration->down())->toThrow(RuntimeException::class);
-    $this->assertDatabaseHas('clients', ['id' => $active->id, 'file_classification' => Client::PRIVATE_FILE]);
+    $this->assertDatabaseHas('clients', ['id' => $active->id, 'file_classification' => Client::HIDDEN_BRANDING]);
+});
+
+it('updates details and changes logo publication in place with fresh permission and version checks', function () {
+    $client = saveClient($this->clientRoot);
+    $original = $client->file_path;
+    $public = route('clients.branding', [$client, $original]);
+    $endpoint = route('clients.update', $client);
+    $payload = ['client_name' => 'Edited synthetic client', '_version' => Administration::version($client)];
+    $editor = clientActor($this->clientRoot, ['clients.update', 'clients.view', 'clients.delete']);
+    $this->actingAs($editor)->put($endpoint, $payload + ['publication_status' => 'published'])->assertForbidden();
+    foreach (['javascript:alert(0)', '//example.com', 'ftp://example.com', 'https://example.com@elsewhere.test'] as $unsafe) {
+        $this->putJson($endpoint, $payload + ['website_url' => $unsafe])->assertUnprocessable()->assertJsonValidationErrors('website_url');
+    }
+    $this->put($endpoint, $payload + ['website_url' => 'https://example.com', 'sort_order' => 9])->assertRedirect('/admin/clients');
+    $client->refresh();
+    expect($client->file_path)->toBe($original)->and($client->sort_order)->toBe(9)->and($client->website_url)->toBe('https://example.com');
+    $publish = ['client_name' => $client->client_name, '_version' => Administration::version($client), 'publication_status' => 'published'];
+    $this->actingAs($this->clientRoot)->put($endpoint, $publish)->assertRedirect('/admin/clients');
+    $this->get($public)->assertOk()->assertHeader('Cache-Control', 'no-store, private');
+    $this->put($endpoint, array_replace($publish, ['publication_status' => 'hidden']))->assertConflict();
+    $edit = ['client_name' => $client->client_name, '_version' => Administration::version($client->fresh())];
+    $this->actingAs($editor)->put($endpoint, $edit)->assertForbidden();
+    $this->put($endpoint, $edit + ['publication_status' => 'hidden'])->assertForbidden();
+    $this->delete(route('clients.destroy', $client), $edit)->assertForbidden();
+    $this->actingAs($this->clientRoot)->put($endpoint, $edit + ['publication_status' => 'hidden'])->assertRedirect('/admin/clients');
+    $this->get($public)->assertNotFound();
+    Storage::disk('client_files')->assertExists($original);
+    $this->get(route('clients.logo-preview', $client))->assertOk();
+});
+
+it('retains historical documents after replacement or deletion and separates their authorised retrieval', function () {
+    $legacy = Client::create(['client_name' => 'Historical company', 'file_path' => 'clients_files/historical.pdf']);
+    $bytes = clientPdf()->getContent();
+    $legacy->refresh();
+    Storage::disk('public')->put($legacy->file_path, $bytes);
+    $this->actingAs($this->clientRoot)->put(route('clients.update', $legacy), [
+        'client_name' => $legacy->client_name, '_version' => Administration::version($legacy), 'publication_status' => 'published',
+    ])->assertSessionHasErrors('file_path');
+    $this->get(route('clients.logo-preview', $legacy))->assertNotFound();
+    $replacement = saveClient($this->clientRoot, $legacy);
+    $archive = ClientHistoricalFile::sole();
+    expect($archive->file_path)->toBe($legacy->file_path);
+    $this->artisan('clients:migrate-files', ['--history' => true, '--apply' => true, '--reviewed' => true])->assertSuccessful();
+    $url = route('clients.history.download', $archive);
+    $this->get($url)->assertOk()->assertHeader('Content-Disposition', 'attachment; filename=client-document.pdf')->assertSee('Synthetic client material');
+    $this->get('/storage/'.$legacy->file_path)->assertNotFound();
+    $this->actingAs(clientActor($this->clientRoot, ['clients.view']))->get($url)->assertForbidden();
+    $this->actingAs($this->clientRoot)->delete(route('clients.destroy', $replacement), ['_version' => Administration::version($replacement)])->assertRedirect();
+    Storage::disk('client_files')->assertMissing($replacement->file_path);
+    $this->get($url)->assertOk();
+    $this->assertDatabaseHas('security_audit_logs', ['action' => 'client.document_downloaded', 'subject' => 'client:'.$legacy->id]);
+});
+
+it('selects eligible sorted logos only on the services catalogue and bounds its continuation', function () {
+    $this->get('/services')->assertOk()->assertDontSee('Who we have served.');
+    $first = saveClient($this->clientRoot, publish: true);
+    $first->forceFill(['client_name' => 'Catalogue singleton', 'sort_order' => 12, 'website_url' => 'https://example.com/'])->save();
+    $this->get('/services')->assertOk()->assertSee('Catalogue singleton')->assertSee('href="https://example.com/"', false)->assertDontSee('data-client-next', false);
+    $this->get('/')->assertOk()->assertDontSee('Catalogue singleton');
+    $this->get('/about-us')->assertOk()->assertDontSee('Catalogue singleton');
+    $hidden = saveClient($this->clientRoot);
+    $hidden->update(['client_name' => 'Hidden synthetic brand']);
+    $corrupt = saveClient($this->clientRoot, publish: true);
+    $corrupt->update(['client_name' => 'Corrupt synthetic brand']);
+    Storage::disk('client_files')->put($corrupt->file_path, 'tampered');
+    $missing = saveClient($this->clientRoot, publish: true);
+    $missing->update(['client_name' => 'Missing synthetic brand']);
+    Storage::disk('client_files')->delete($missing->file_path);
+    foreach (range(1, 24) as $i) {
+        $copy = $first->replicate();
+        $copy->forceFill(['client_name' => 'Catalogue entry '.$i, 'sort_order' => $i, 'website_url' => 'javascript:void(0)'])->save();
+    }
+    $this->get('/services')->assertOk()->assertSeeInOrder(['Catalogue entry 1', 'Catalogue singleton', 'Catalogue entry 12'])
+        ->assertSee('More client logos')->assertDontSee('Hidden synthetic brand')->assertDontSee('Corrupt synthetic brand')
+        ->assertDontSee('Missing synthetic brand')->assertDontSee('javascript:void(0)');
+    $next = app(ClientFiles::class)->catalogue()['clientLogoNext'];
+    $this->get($next)->assertOk()->assertSee('Catalogue entry 24')->assertSee('Previous client page')->assertDontSee('Catalogue singleton');
 });

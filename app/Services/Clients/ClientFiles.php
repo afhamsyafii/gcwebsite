@@ -3,14 +3,18 @@
 namespace App\Services\Clients;
 
 use App\Models\Client;
+use App\Models\ClientHistoricalFile;
 use App\Models\User;
 use App\Security\Rbac;
 use App\Services\Website\Administration;
 use App\Services\Website\ProcessingFailure;
+use App\Support\SafeUrls;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Pagination\Cursor;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use RuntimeException;
 use Throwable;
 
@@ -18,30 +22,51 @@ final class ClientFiles
 {
     public function __construct(private FileStorage $storage) {}
 
-    public function save(User $actor, string $epoch, ?int $id, ?string $version, string $name, ?UploadedFile $file, bool $publish): Client
+    public function save(User $actor, string $epoch, ?int $id, ?string $version, string $name, ?UploadedFile $file, ?bool $publish, array $details = []): Client
     {
-        $permissions = [$id === null ? 'clients.create' : 'clients.update'];
-        if ($publish) {
-            $permissions[] = 'clients.publish';
+        if ($id === null && ! $file) {
+            throw ValidationException::withMessages(['file_path' => 'Upload a Client logo.']);
         }
-        foreach ($permissions as $permission) {
-            Gate::forUser($actor)->authorize($permission);
+        $permission = $id === null ? 'clients.create' : 'clients.update';
+        Gate::forUser($actor)->authorize($permission);
+        if ($publish === true) {
+            Gate::forUser($actor)->authorize('clients.publish');
+        }
+        if (array_key_exists('website_url', $details) && $details['website_url'] !== null && ! SafeUrls::external($details['website_url'])) {
+            throw ValidationException::withMessages(['website_url' => 'Enter a valid HTTP or HTTPS website URL.']);
         }
 
         $prepared = null;
         try {
             if ($file) {
-                [$bytes, $extension] = $this->storage->upload($file, $publish);
+                [$bytes, $extension] = $this->storage->upload($file);
                 $prepared = $this->stage($bytes, $extension);
             }
 
-            return Rbac::mutate(function () use ($actor, $epoch, $id, $version, $name, $publish, $prepared, $permissions) {
-                $actor = Administration::actor($actor, $epoch, ...$permissions);
+            return Rbac::mutate(function () use ($actor, $epoch, $id, $version, $name, $publish, $prepared, $permission, $details) {
+                $actor = Administration::actor($actor, $epoch, $permission);
                 $client = $id === null ? new Client : $this->current($id, $version);
-                $classification = $publish ? Client::PUBLIC_BRANDING : Client::PRIVATE_FILE;
+                $wasPublic = $client->file_classification === Client::PUBLIC_BRANDING;
+                $willPublish = $publish ?? $wasPublic;
+                if ($wasPublic || $willPublish) {
+                    Gate::forUser($actor)->authorize('clients.publish');
+                }
+                if ($willPublish && ! $prepared && (! $client->hasProcessedLogo() || $this->readVerified($client) === null)) {
+                    throw ValidationException::withMessages(['file_path' => 'Upload a new, valid logo before publishing this record.']);
+                }
+
                 $client->client_name = $name;
+                if (array_key_exists('website_url', $details)) {
+                    $client->website_url = $details['website_url'];
+                }
+                if (array_key_exists('sort_order', $details)) {
+                    $client->sort_order = $details['sort_order'];
+                }
+                $classification = $willPublish ? Client::PUBLIC_BRANDING : Client::HIDDEN_BRANDING;
                 if ($prepared) {
                     $this->adopt($client, $prepared, $classification);
+                } elseif ($client->hasProcessedLogo()) {
+                    $client->file_classification = $classification;
                 }
                 $client->save();
                 Rbac::audit($id === null ? 'client.created' : 'client.updated', 'client:'.$client->id, [
@@ -63,7 +88,10 @@ final class ClientFiles
         Rbac::mutate(function () use ($actor, $epoch, $id, $version) {
             $actor = Administration::actor($actor, $epoch, 'clients.delete');
             $client = $this->current($id, $version);
-            $this->retire($client);
+            if ($client->file_classification === Client::PUBLIC_BRANDING) {
+                Gate::forUser($actor)->authorize('clients.publish');
+            }
+            $this->preserveOrRetire($client);
             $client->delete();
             Rbac::audit('client.deleted', 'client:'.$id, [], $actor->id);
         });
@@ -74,9 +102,9 @@ final class ClientFiles
         return Rbac::mutate(function () use ($actor, $epoch, $id) {
             $actor = Administration::actor($actor, $epoch, 'clients.view', 'clients.download');
             $client = Client::whereKey($id)->lockForUpdate()->firstOrFail();
-            abort_unless($client->file_classification === Client::PRIVATE_FILE, 404);
+            abort_unless(in_array($client->file_classification, [Client::PRIVATE_FILE, Client::HIDDEN_BRANDING], true), 404);
             $bytes = $this->verifiedBytes($client);
-            Rbac::audit('client.document_downloaded', 'client:'.$id, [], $actor->id);
+            Rbac::audit($client->hasProcessedLogo() ? 'client.logo_downloaded' : 'client.document_downloaded', 'client:'.$id, [], $actor->id);
 
             return [$bytes, 'client-document.'.pathinfo($client->file_path, PATHINFO_EXTENSION)];
         });
@@ -91,9 +119,34 @@ final class ClientFiles
         return [$this->verifiedBytes($client), $type];
     }
 
-    public function available(Client $client): bool
+    public function historicalDownload(User $actor, string $epoch, int $id): array
     {
-        if (! in_array($client->file_classification, [Client::PRIVATE_FILE, Client::PUBLIC_BRANDING], true)) {
+        return Rbac::mutate(function () use ($actor, $epoch, $id) {
+            $actor = Administration::actor($actor, $epoch, 'clients.view', 'clients.download');
+            $record = ClientHistoricalFile::whereKey($id)->lockForUpdate()->firstOrFail();
+            abort_unless($record->file_classification === Client::PRIVATE_FILE, 404);
+            $bytes = $this->verifiedBytes($record);
+            Rbac::audit('client.document_downloaded', 'client:'.$record->client_id, ['historical_file_id' => $id], $actor->id);
+
+            return [$bytes, 'client-document.'.pathinfo($record->file_path, PATHINFO_EXTENSION)];
+        });
+    }
+
+    public function preview(User $actor, string $epoch, int $id): array
+    {
+        return Rbac::mutate(function () use ($actor, $epoch, $id) {
+            Administration::actor($actor, $epoch, 'clients.view');
+            $client = Client::whereKey($id)->lockForUpdate()->firstOrFail();
+            $type = $this->storage->imageType($client->file_path);
+            abort_unless($type && $client->hasProcessedLogo(), 404);
+
+            return [$this->verifiedBytes($client), $type];
+        });
+    }
+
+    public function available(Client|ClientHistoricalFile $client): bool
+    {
+        if (! in_array($client->file_classification, [Client::PRIVATE_FILE, Client::HIDDEN_BRANDING, Client::PUBLIC_BRANDING], true)) {
             return false;
         }
         try {
@@ -103,16 +156,49 @@ final class ClientFiles
         }
     }
 
-    private function verifiedBytes(Client $client): string
+    public function catalogue(?Cursor $cursor = null): array
     {
+        $rows = Client::query()->where('file_classification', Client::PUBLIC_BRANDING)
+            ->orderBy('sort_order')->orderBy('id')
+            ->cursorPaginate(24, ['id', 'sort_order', 'client_name', 'website_url', 'file_path', 'file_sha256'], 'client_logos', $cursor);
+        $logos = [];
+        foreach ($rows as $row) {
+            if ($this->storage->imageType($row->file_path) && $this->readVerified($row) !== null) {
+                $logos[] = [
+                    'name' => $row->client_name,
+                    'website' => SafeUrls::external($row->website_url),
+                    'image' => route('clients.branding', [$row->id, $row->file_path]),
+                ];
+            }
+        }
+
+        return [
+            'clientLogos' => $logos,
+            'clientLogoPrevious' => $rows->previousPageUrl(),
+            'clientLogoNext' => $rows->nextPageUrl(),
+        ];
+    }
+
+    private function verifiedBytes(Client|ClientHistoricalFile $client): string
+    {
+        $bytes = $this->readVerified($client);
+        abort_if($bytes === null, 404);
+
+        return $bytes;
+    }
+
+    private function readVerified(Client|ClientHistoricalFile $client): ?string
+    {
+        if (! is_string($client->file_sha256)) {
+            return null;
+        }
         try {
             $bytes = $this->storage->read($this->storage->path($client->file_path));
         } catch (RuntimeException) {
-            abort(404);
+            return null;
         }
-        abort_unless(is_string($client->file_sha256) && hash_equals($client->file_sha256, hash('sha256', $bytes)), 404);
 
-        return $bytes;
+        return hash_equals($client->file_sha256, hash('sha256', $bytes)) ? $bytes : null;
     }
 
     private function current(int $id, ?string $version): Client
@@ -165,14 +251,16 @@ final class ClientFiles
         }
     }
 
-    public function adopt(Client $client, array $prepared, string $classification): void
+    public function adopt(Client|ClientHistoricalFile $client, array $prepared, string $classification): void
     {
         $journal = DB::table('client_file_tasks')->where('path', $prepared['path']);
         if (! $journal->lockForUpdate()->first()) {
             throw new ProcessingFailure('Prepared Client file is unavailable.');
         }
         $this->verify($prepared);
-        $this->retire($client);
+        if ($client instanceof Client) {
+            $this->preserveOrRetire($client, migrating: $classification === Client::PRIVATE_FILE);
+        }
         $client->forceFill([
             'file_path' => $prepared['path'],
             'file_sha256' => $prepared['sha256'],
@@ -181,9 +269,16 @@ final class ClientFiles
         $journal->delete();
     }
 
-    private function retire(Client $client): void
+    private function preserveOrRetire(Client $client, bool $migrating = false): void
     {
-        if (! in_array($client->file_classification, [Client::PRIVATE_FILE, Client::PUBLIC_BRANDING], true)) {
+        if (! $client->exists || $migrating) {
+            return;
+        }
+        if (! $client->hasProcessedLogo()) {
+            if ($client->file_path !== '') {
+                ClientHistoricalFile::create(['client_id' => $client->id] + $client->only(['file_path', 'file_sha256', 'file_classification']));
+            }
+
             return;
         }
         $path = $client->file_path;
@@ -202,7 +297,7 @@ final class ClientFiles
                 if (! $journal->lockForUpdate()->first()) {
                     return true;
                 }
-                if (Client::where('file_path', $path)->exists()) {
+                if (Client::where('file_path', $path)->exists() || ClientHistoricalFile::where('file_path', $path)->exists()) {
                     return false;
                 }
                 $file = $this->storage->path($path, createRoot: true);

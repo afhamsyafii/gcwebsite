@@ -1,6 +1,9 @@
 <x-admin-layout>
-    <x-admin.page-heading description="Manage Client records, private supporting files and approved branding.">
+    <x-admin.page-heading description="Manage client logos displayed on the Business Services page.">
         <x-slot:title>Clients</x-slot:title>
+        @can('clients.download')
+            <a class="btn btn-outline-secondary" href="{{ route('clients.history.index') }}">Historical files</a>
+        @endcan
         @can('clients.create')
             <a href="{{ route('clients.create') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Add client</a>
         @endcan
@@ -14,20 +17,28 @@
                 <x-admin.table-region label="Clients">
                     <table class="table datatable align-middle">
                         <thead>
-                            <tr><th scope="col">Client name</th><th scope="col">File</th><th scope="col">Actions</th></tr>
+                            <tr><th scope="col">Logo</th><th scope="col">Client name</th><th scope="col">Order</th><th scope="col">Status</th><th scope="col">Actions</th></tr>
                         </thead>
                         <tbody>
                             @foreach($clients as $client)
                                 <tr>
-                                    <th scope="row">{{ $client->client_name }}</th>
                                     <td>@include('admin.clients.file-status', ['client' => $client])</td>
+                                    <th scope="row">{{ $client->client_name }}</th>
+                                    <td>{{ $client->sort_order }}</td>
+                                    <td>
+                                        @if($client->file_classification === \App\Models\Client::PUBLIC_BRANDING)
+                                            <span class="badge text-bg-success">Published</span>
+                                        @else
+                                            <span class="badge text-bg-light">Hidden</span>
+                                        @endif
+                                    </td>
                                     <td>
                                         @canany(['clients.update', 'clients.delete'])
                                             <x-admin.row-actions>
                                                 @can('clients.update')
                                                     <li><a href="{{ route('clients.edit', $client) }}" class="dropdown-item"><i class="bi bi-pencil me-2" aria-hidden="true"></i>Edit client</a></li>
                                                 @endcan
-                                                @can('clients.delete')
+                                                @if(Gate::allows('clients.delete') && ($client->file_classification !== \App\Models\Client::PUBLIC_BRANDING || Gate::allows('clients.publish')))
                                                     <li>
                                                         <form action="{{ route('clients.destroy', $client) }}" method="POST" onsubmit="return confirm('Delete this client?');">
                                                             @csrf @method('DELETE')
@@ -35,7 +46,7 @@
                                                             <button type="submit" class="dropdown-item text-danger"><i class="bi bi-trash me-2" aria-hidden="true"></i>Delete client</button>
                                                         </form>
                                                     </li>
-                                                @endcan
+                                                @endif
                                             </x-admin.row-actions>
                                         @else
                                             <span class="text-body-secondary">—</span>
