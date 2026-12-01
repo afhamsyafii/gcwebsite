@@ -206,12 +206,31 @@ final class FileStorage
 
     public function read(string $path): string
     {
-        $bytes = @file_get_contents($path, false, null, 0, self::MAX_BYTES + 1);
-        if (! is_string($bytes) || $bytes === '' || strlen($bytes) > self::MAX_BYTES) {
+        $stream = @fopen($path, 'rb');
+        if ($stream === false) {
             throw new RuntimeException('unreadable-empty-or-oversize');
         }
+        try {
+            // Validate the opened inode before reading. A renamed link or root
+            // between path validation and open must fail closed.
+            clearstatcache(true, $path);
+            $opened = fstat($stream);
+            $named = @lstat($path);
+            if (! $opened || ! $named || realpath($path) !== $path
+                || ($named['mode'] & 0170000) !== 0100000 || $named['nlink'] !== 1
+                || $named['dev'] !== $opened['dev'] || $named['ino'] !== $opened['ino']
+                || $opened['size'] < 1 || $opened['size'] > self::MAX_BYTES) {
+                throw new RuntimeException('unreadable-empty-or-oversize');
+            }
+            $bytes = stream_get_contents($stream, self::MAX_BYTES + 1);
+            if (! is_string($bytes) || strlen($bytes) !== $opened['size']) {
+                throw new RuntimeException('unreadable-empty-or-oversize');
+            }
 
-        return $bytes;
+            return $bytes;
+        } finally {
+            fclose($stream);
+        }
     }
 
     public function imageType(string $path): ?string
