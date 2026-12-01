@@ -10,8 +10,7 @@
         <p class="captcha-field__label">Security verification</p>
         @if($policy['siteKey'])
             <div class="captcha-field__slot" data-captcha-slot></div>
-            <p class="captcha-field__status" data-captcha-status role="status"></p>
-            <noscript><p>Enable JavaScript to complete the security check.@if($help) For assistance, <a href="{{ $help }}">contact Gold-Cheers</a>.@endif</p></noscript>
+            <p class="captcha-field__status" data-captcha-status role="status">Enable JavaScript to complete the security check.@if($help) For assistance, <a href="{{ $help }}">contact Gold-Cheers</a>.@endif</p>
             <p class="captcha-field__notice">Protected by Google reCAPTCHA. <a href="https://policies.google.com/privacy" rel="noreferrer">Privacy Policy</a> and <a href="https://policies.google.com/terms" rel="noreferrer">Terms of Service</a>.</p>
         @else
             <p role="status">Security verification is temporarily unavailable. Try again later.@if($help) For assistance, <a href="{{ $help }}">contact Gold-Cheers</a>.@endif</p>

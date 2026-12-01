@@ -1,9 +1,11 @@
-.captcha-field { margin-block: .9rem; max-inline-size: 100%; min-inline-size: 0; }
+.captcha-field { container-type: inline-size; margin-block: .9rem; max-inline-size: 100%; min-inline-size: 0; }
 .captcha-field__label { margin-block: 0 .3rem; font-weight: 700; }
 .captcha-field__slot { min-block-size: 78px; }
 .captcha-field[data-captcha-size="compact"] .captcha-field__slot { min-block-size: 144px; }
+@container (width < 310px) { .captcha-field__slot { min-block-size: 144px; } }
 .captcha-field__status, .captcha-field__notice, .captcha-field__error { margin-block: .32rem; font-size: .85rem; line-height: 1.5; }
-.captcha-field__status:empty { display: none; }
+.captcha-field__status { min-block-size: 1.5em; }
+.captcha-field__status:empty { visibility: hidden; }
 .captcha-field__error { color: #9b2637; }
 .captcha-field a { color: #005ac8; text-decoration: underline; text-underline-offset: .15em; }
 .captcha-field a:focus-visible { outline: 2px solid #005ac8; outline-offset: 3px; }
