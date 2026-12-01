@@ -27,7 +27,7 @@ final class AdminUploadPolicy
             'partner', 'institution-edit' => [$gif, 2048, "Recommended 600 × 300 px (2:1). $public"],
             'institution-create' => ["$jpg, $docs", 4096, 'For logos, 600 × 300 px (2:1) is recommended. Uploads use public storage. Use only files approved for public access.'],
             'company-logo' => [$gif, Images::LIMITS['logo_path'], "Recommended 600 × 200 px (3:1). $raster $public"],
-            'favicon' => ['ICO, PNG, JPG, GIF', Images::LIMITS['favicon_path'], "Recommended 64 × 64 px (1:1). $raster ICO accepts up to 64 validated PNG or uncompressed DIB frames, each at most 256 × 256 px. $public"],
+            'favicon' => ['ICO, PNG, JPG, GIF', Images::LIMITS['favicon_path'], "Recommended 64 × 64 px (1:1). $raster For a standard ICO, use up to 64 validated PNG or uncompressed DIB frames, each at most 256 × 256 px. $public"],
             'product' => [$gif, 2048, "Recommended 512 × 512 px (1:1). $raster $public"],
             'service' => [$gif, 2048, "Recommended 1600 × 1000 px (8:5). $raster $public"],
             'insight' => [$gif, 2048, "Recommended 1600 × 900 px (16:9). $public"],
