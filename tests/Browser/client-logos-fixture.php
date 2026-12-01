@@ -15,7 +15,7 @@ $root = getenv('CLIENT_BROWSER_STORAGE');
 if (getenv('APP_ENV') !== 'testing' || getenv('MAIL_MAILER') !== 'array' || getenv('DB_CONNECTION') !== 'sqlite'
     || ! str_starts_with((string) getenv('DB_DATABASE'), '/tmp/gc-phase2b-browser-client-')
     || ! preg_match('~^/tmp/gc-phase2b-browser-client-[A-Za-z0-9]+/storage/app/client-private$~D', (string) $root) || file_exists($root)
-    || Client::count() !== 0) {
+    || config('filesystems.disks.client_files.root') !== $root || Client::count() !== 0) {
     throw new RuntimeException('Isolated empty Client browser fixtures required.');
 }
 $staff = User::where('email', 'root@phase2b.test')->firstOrFail();
@@ -36,5 +36,8 @@ foreach (range(1, 28) as $i) {
     $files->save($staff, $staff->auth_version, null, null, sprintf('Synthetic client %02d', $i), $upload, $i !== 28, [
         'sort_order' => $i, 'website_url' => $i % 2 === 1 ? 'https://example.test/' : null,
     ]);
+}
+if (count(glob($root.'/*.png')) !== 28) {
+    throw new RuntimeException('Synthetic Client files were not stored in the fixture root.');
 }
 Institution::create(['institution_name' => 'Synthetic Institution', 'file_path' => '']);

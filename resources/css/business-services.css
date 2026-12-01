@@ -384,6 +384,7 @@
     left: auto;
     width: auto;
     transform: none;
+    pointer-events: none;
 }
 .bs-client-indicator .swiper-pagination-bullet { background: #535b73; }
 .bs-client-indicator .swiper-pagination-bullet-active { background: #005ac8; }

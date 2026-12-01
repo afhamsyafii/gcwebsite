@@ -917,6 +917,8 @@ jobs:
         env:
           ABOUT_EXTRA_ENGINES: firefox,webkit
         run: bash tests/Browser/run-about.sh
+      - name: Verify protected forms in Chromium, Firefox and WebKit
+        run: bash tests/Browser/run-recaptcha.sh
       - name: Verify the Client logo catalogue and upload guidance
         run: |
           temp="$RUNNER_TEMP/client-axe"
@@ -931,8 +933,6 @@ jobs:
           path: /tmp/gc-client-logos-evidence
           if-no-files-found: ignore
           retention-days: 14
-      - name: Verify protected forms in Chromium, Firefox and WebKit
-        run: bash tests/Browser/run-recaptcha.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:

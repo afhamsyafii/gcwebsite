@@ -17,11 +17,16 @@ touch "$DB_DATABASE"
 php artisan migrate --force > "$fixture/migrate.log"
 php tests/Browser/staff-fixture.php
 php tests/Browser/client-logos-fixture.php
-(cd public && exec php -S "127.0.0.1:$port" ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php > "$fixture/server.log" 2>&1) &
+(cd public && exec php -S "127.0.0.1:$port" ../tests/Browser/client-logos-server.php > "$fixture/server.log" 2>&1) &
 server=$!
 trap 'kill "$server" 2>/dev/null || true' EXIT
 for _ in {1..40}; do
-    if curl --silent --fail "$APP_URL/services" > /dev/null; then
+    if curl --silent --fail "$APP_URL/services" > "$fixture/catalogue.html"; then
+        if ! grep -q 'Who we have served.' "$fixture/catalogue.html"; then
+            echo "The web fixture did not render the seeded Client logos." >&2
+            tail -50 "$fixture/server.log" >&2
+            exit 1
+        fi
         echo "Client logo fixture logs at $fixture"
         python -u tests/Browser/client-logos.py
         exit

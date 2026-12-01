@@ -87,11 +87,11 @@
 </div>
 @endif
 @can('knowledge.media')@unless($faq)<div class="mb-3">
-<label class="form-label" for="featured_image">New / replacement featured image</label>
+<label class="form-label" for="featured_image">New / replacement featured image (5 MB)</label>
 <x-admin.upload-input id="featured_image" name="featured_image" policy="knowledge-featured" error-name="{{ $errors->has('featured_image') ? 'featured_image' : 'media' }}"/>
 </div>
 @endunless<div class="mb-3">
-<label class="form-label" for="documents">Images or document attachments</label>
+<label class="form-label" for="documents">Images or document attachments (five / 30 MB combined)</label>
 <x-admin.upload-input id="documents" name="documents[]" policy="knowledge-attachments" :multiple="true"
     :error-name="$errors->has('documents') ? 'documents' : ($errors->has('documents.*') ? 'documents.*' : 'media')"/>
 </div>
