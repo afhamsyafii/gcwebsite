@@ -381,10 +381,13 @@
     --swiper-pagination-bottom: auto;
     --swiper-pagination-bullet-horizontal-gap: 3px;
     position: relative;
-    left: auto;
     width: auto;
-    transform: none;
     pointer-events: none;
+}
+
+.bs-client-controls .bs-client-indicator.swiper-pagination-bullets-dynamic[data-client-pagination] {
+    left: auto;
+    transform: none;
 }
 .bs-client-indicator .swiper-pagination-bullet { background: #535b73; }
 .bs-client-indicator .swiper-pagination-bullet-active { background: #005ac8; }
