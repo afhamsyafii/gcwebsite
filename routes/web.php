@@ -21,7 +21,7 @@ use Illuminate\View\Middleware\ShareErrorsFromSession;
 Route::get('/', Frontend\HomeController::class);
 Route::get('/about-us', [Frontend\AboutController::class, 'index'])->name('about.index');
 Route::get('/about-us/captions.vtt', [Frontend\AboutController::class, 'captions'])->name('about.captions');
-Route::get('/contact-us', [Frontend\ContactController::class, 'index']);
+Route::get('/contact-us', [Frontend\ContactController::class, 'index'])->name('contact.index');
 Route::get('/careers', [Frontend\CareerController::class, 'index'])->name('frontend.careers.index');
 Route::get('/careers/{slug}/apply', [Frontend\CareerApplicationController::class, 'create'])->name('frontend.careers.apply');
 Route::post('/careers/{slug}/apply', [Frontend\CareerApplicationController::class, 'store'])->middleware('throttle:5,1,career-submit:')->name('frontend.careers.submit');

@@ -1,208 +1,116 @@
-<x-page-layout title="Contact Us" :links="[['label' => 'Contact Us']]">
+@php
+    $channels = [
+        'email' => ['Email', 'envelope', \App\Support\ContactLinks::email($company->email)],
+        'phone' => ['Telephone', 'telephone', \App\Support\ContactLinks::phone($company->phone)],
+        'address' => ['Office address', 'geo-alt', null],
+        'operating_hour' => ['Business hours', 'clock', null],
+    ];
+    $socials = [];
+    foreach (['facebook' => 'Facebook', 'instagram' => 'Instagram', 'youtube' => 'YouTube', 'tiktok' => 'TikTok'] as $channel => $label) {
+        if ($url = \App\Support\ContactLinks::social($channel, $company->{$channel})) {
+            $socials[$channel] = [$label, $url];
+        }
+    }
+    $map = $company->map_embed;
+    $directions = \App\Support\ContactLinks::directions($company->address);
+@endphp
+<x-front-layout :company="$company">
+    <x-slot:head>@vite(['resources/css/contact-centre.css', 'resources/js/contact-centre.js'])</x-slot:head>
+    <div class="contact-public">
+        <x-breadcrumb compact title="Contact Us" :links="[['label' => 'Contact Us']]" />
 
-  @php
-    $company = \App\Models\CompanyDetails::first() ?? new \App\Models\CompanyDetails;
-  @endphp
-
-    <section id="contact" class="contact-section">
-
-
-      <div class="container">
-
-        <div class="row gy-5 align-items-stretch">
-
-          <div class="col-lg-5" >
-            <div class="info-panel">
-              <div class="panel-header">
-                <span class="section-badge">
-                  <i class="bi bi-chat-dots-fill"></i>
-                  Get In Touch
-                </span>
-                <h3>Let's Bring Your Vision to Life</h3>
-              </div>
-
-              <div class="contact-methods">
-                <div class="method-item">
-                  <div class="method-icon">
-                    <i class="bi bi-envelope-paper-fill"></i>
-                  </div>
-                  <div class="method-details">
-                    <span class="method-label">Email Us</span>
-                    @if($emailLink = \App\Support\ContactLinks::email($company->email))<a href="{{ $emailLink }}">{{ $company->email }}</a>@else<span>{{ $company->email }}</span>@endif
-                  </div>
-                </div>
-
-                <div class="method-item">
-                  <div class="method-icon">
-                    <i class="bi bi-headset"></i>
-                  </div>
-                  <div class="method-details">
-                    <span class="method-label">Call Us</span>
-                    @if($phoneLink = \App\Support\ContactLinks::phone($company->phone))<a href="{{ $phoneLink }}">{{ $company->phone }}</a>@else<span>{{ $company->phone }}</span>@endif
-                  </div>
-                </div>
-
-                <div class="method-item">
-                  <div class="method-icon">
-                    <i class="bi bi-pin-map-fill"></i>
-                  </div>
-                  <div class="method-details">
-                    <span class="method-label">Visit Us</span>
-                    <span>{{ $company->address }}</span>
-                  </div>
-                </div>
-              </div>
-
-              <div class="stats-strip">
-                <div class="stat-item">
-                  <span class="stat-number">98%</span>
-                  <span class="stat-text">Satisfaction</span>
-                </div>
-                <div class="stat-item">
-                  <span class="stat-number">24/7</span>
-                  <span class="stat-text">Support</span>
-                </div>
-                <div class="stat-item">
-                  <span class="stat-number">3.2k</span>
-                  <span class="stat-text">Projects</span>
-                </div>
-              </div>
-
-              <div class="social-connect">
-                <span>Follow Us</span>
-                <div class="social-icons">
-                  <a href="{{ $company->facebook ?: '#' }}" aria-label="Facebook"><i class="bi bi-facebook"></i></a>
-                  <a href="{{ $company->tiktok ?: '#' }}" aria-label="Tiktok"><i class="bi bi-tiktok"></i></a>
-                  <a href="{{ $company->instagram ?: '#' }}" aria-label="Instagram"><i class="bi bi-instagram"></i></a>
-                  <a href="{{ $company->youtube ?: '#' }}" aria-label="Youtube"><i class="bi bi-youtube"></i></a>
-                </div>
-              </div>
+        <header class="container contact-intro">
+            <p class="contact-eyebrow"><i class="bi bi-diamond-fill" aria-hidden="true"></i> Contact Gold-Cheers</p>
+            <div class="contact-intro__content">
+                <h1>Let's start a conversation.</h1>
+                <p>Have a business challenge, a project in mind or a question about our solutions? We'd like to hear from you.</p>
             </div>
-          </div><!-- End Info Panel -->
+            <a class="contact-intro__jump" href="#contact"><i class="bi bi-arrow-down" aria-hidden="true"></i> Get in touch with our team</a>
+        </header>
 
-          <div class="col-lg-7" >
-            <div class="form-card">
-              <div class="form-card-header">
-                <div class="header-icon">
-                  <i class="bi bi-send-fill"></i>
+        <section id="contact" class="container contact-workspace" aria-label="Contact information and enquiry form" tabindex="-1">
+            <section class="contact-details" aria-labelledby="contact-details-title">
+                <p class="contact-eyebrow"><i class="bi bi-diamond-fill" aria-hidden="true"></i> Get in touch</p>
+                <h2 id="contact-details-title">We're here to help.</h2>
+                @if(collect($channels)->keys()->contains(fn ($field) => filled($company->{$field})))
+                    <p class="contact-supporting">Connect with our team through your preferred communication channel.</p>
+                    <dl class="contact-methods">
+                        @foreach($channels as $field => [$label, $icon, $link])
+                            @if(filled($company->{$field}))
+                                <div>
+                                    <dt><i class="bi bi-{{ $icon }}" aria-hidden="true"></i> {{ $label }}</dt>
+                                    <dd>
+                                        @if($link)
+                                            <a href="{{ $link }}">{{ $company->{$field} }}</a>
+                                        @else
+                                            <span>{{ $company->{$field} }}</span>
+                                        @endif
+                                    </dd>
+                                </div>
+                            @endif
+                        @endforeach
+                    </dl>
+                @else
+                    <p class="contact-supporting">Use the enquiry form to get in touch with our team.</p>
+                @endif
+
+                @if($socials !== [])
+                    <div class="contact-social">
+                        <h3>Follow our journey</h3>
+                        <ul role="list">
+                            @foreach($socials as $channel => [$label, $url])
+                                <li><a href="{{ $url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ $label }}"><i class="bi bi-{{ $channel }}" aria-hidden="true"></i></a></li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+            </section>
+
+            @include('frontend.contact.form')
+        </section>
+
+        @if($directions || $map)
+            <section class="container contact-location" aria-labelledby="contact-location-title">
+                <p class="contact-eyebrow"><i class="bi bi-diamond-fill" aria-hidden="true"></i> Find us</p>
+                <h2 id="contact-location-title">Visit our office.</h2>
+
+                <div class="contact-location__layout">
+                    <div class="contact-location__details">
+                        @if(filled($company->company_name))<h3>{{ $company->company_name }}</h3>@endif
+                        @if($directions)<address>{{ $company->address }}</address>@endif
+                        @if(filled($company->operating_hour))
+                            <dl class="contact-office-hours">
+                                <dt><i class="bi bi-clock" aria-hidden="true"></i> Operating hours</dt>
+                                <dd>{{ $company->operating_hour }}</dd>
+                            </dl>
+                        @endif
+
+                        @if($directions)
+                            <a class="contact-button contact-button--outline" href="{{ $directions }}" target="_blank" rel="noopener noreferrer">
+                                <i class="bi bi-sign-turn-right" aria-hidden="true"></i> Get directions
+                            </a>
+                        @endif
+                    </div>
+
+                    @if($map)
+                        <div class="contact-map" data-office-map="{{ $map }}">
+                            <div class="contact-map__surface" id="contact-map-surface" tabindex="-1" role="group" aria-label="Office map">
+                                <div class="contact-map__placeholder">
+                                    <i class="bi bi-geo-alt-fill" aria-hidden="true"></i>
+                                    <button class="contact-button contact-map__load" type="button" aria-controls="contact-map-surface" hidden>Load office map</button>
+                                    <noscript><p>Enable JavaScript to load the map on this page.</p></noscript>
+                                </div>
+                            </div>
+                            <p class="contact-map__status" role="status">Loading the map connects to Google Maps.</p>
+                        </div>
+                    @else
+                        <div class="contact-map__surface contact-map__placeholder contact-map__fallback">
+                            <i class="bi bi-geo-alt" aria-hidden="true"></i>
+                            <p>Use Get directions to find the office.</p>
+                        </div>
+                    @endif
                 </div>
-                <div class="header-text">
-                  <h4>Send Us a Message</h4>
-                  <p>Fill out the form and our team will respond within 24 hours.</p>
-                </div>
-              </div>
-
-              <form action="{{ route('contact.store') }}" method="post" class="php-email-form" data-website-message>
-                @csrf
-                <input type="hidden" name="submission_token" value="{{ $submissionToken }}">
-                @if(isset($submissionError))<div class="alert alert-danger" role="alert">{{ $submissionError }}</div>@endif
-                @if($errors->any())<div class="alert alert-danger" role="alert"><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
-                <div class="row g-4">
-                  <div class="col-md-6">
-                    <div class="input-group-custom">
-                      <label for="contact-full_name">Your Name</label>
-                      <div class="input-wrapper">
-                        <i class="bi bi-person"></i>
-                        <input type="text" id="contact-full_name" name="full_name" maxlength="255" placeholder="John Doe" value="{{ old('full_name') }}" required="">
-                        @error('full_name')
-                          <div class="error-txt">{{ $message }}</div>
-                        @enderror
-                      </div>
-                    </div>
-                  </div>
-
-                  <div class="col-md-6">
-                    <div class="input-group-custom">
-                      <label for="contact-email">Email Address</label>
-                      <div class="input-wrapper">
-                        <i class="bi bi-envelope"></i>
-                        <input type="email" id="contact-email" name="email" maxlength="254" placeholder="john@example.com" value="{{ old('email') }}" required="">
-                        @error('email')
-                          <div class="error-txt">{{ $message }}</div>
-                        @enderror
-                      </div>
-                    </div>
-                  </div>
-
-                  <div class="col-6">
-                    <div class="input-group-custom">
-                      <label for="contact-phone">Phone Number</label>
-                      <div class="input-wrapper">
-                        <i class="bi bi-telephone"></i>
-                        <input type="text" id="contact-phone" name="phone" maxlength="20" placeholder="Enter your phone number" value="{{ old('phone') }}" required="">
-                        @error('phone')
-                          <div class="error-txt">{{ $message }}</div>
-                        @enderror
-                      </div>
-                    </div>
-                  </div>
-
-                  <div class="col-6">
-                    <div class="input-group-custom">
-                      <label for="contact-subject">Subject</label>
-                      <div class="input-wrapper">
-                        <i class="bi bi-chat-square-text"></i>
-                        <input type="text" id="contact-subject" name="subject" maxlength="255" placeholder="How can we help?" value="{{ old('subject') }}" required="">
-                        @error('subject')
-                          <div class="error-txt">{{ $message }}</div>
-                        @enderror
-                      </div>
-                    </div>
-                  </div>
-
-                  <div class="col-12">
-                    <div class="input-group-custom">
-                      <label for="contact-message">Your Message</label>
-                      <div class="input-wrapper textarea-wrapper">
-                        <i class="bi bi-pencil-square"></i>
-                        <textarea id="contact-message" name="message" maxlength="10000" rows="5" placeholder="Tell us about your project..." required="">{{ old('message') }}</textarea>
-                        @error('message')
-                          <div class="error-txt">{{ $message }}</div>
-                        @enderror
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="form-actions">
-                  
-
-                  <button type="submit" class="btn-submit" aria-label="Send Message">
-                    <span>Send Message</span>
-                    <i class="bi bi-arrow-right-circle-fill" aria-hidden="true"></i>
-                  </button>
-
-                  @if (session('success'))
-                    <div class="alert alert-success mt-3" role="status">{{ session('success') }}</div>
-                  @endif
-
-                  <div class="secure-note">
-                    <i class="bi bi-lock-fill"></i>
-                    <span>Your message is reviewed by authorized staff</span>
-                  </div>
-                </div>
-              </form>
-            </div>
-          </div><!-- End Form Card -->
-
-        </div>
-
-
-      </div>
-
-    </section><!-- /Contact Section -->
-
-    <script src="{{ asset('js/website-messages.js') }}" defer></script>
-
-    <section class="map-section">
-      <div class="container">
-        <div class="map_link">
-          @if($company->map_embed)
-          <iframe src="{{ $company->map_embed }}" sandbox="allow-scripts allow-same-origin allow-popups" referrerpolicy="no-referrer" frameborder="0" allowfullscreen></iframe>
-          @endif
-        </div>
-      </div>
-    </section>
-
-    
-</x-page-layout>
+            </section>
+        @endif
+    </div>
+</x-front-layout>

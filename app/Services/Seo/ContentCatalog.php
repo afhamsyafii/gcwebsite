@@ -2,6 +2,7 @@
 
 namespace App\Services\Seo;
 
+use App\Http\Controllers\Frontend\ContactController;
 use App\Models\Career;
 use App\Models\CustomForm;
 use App\Models\Faq;
@@ -152,6 +153,10 @@ class ContentCatalog
         $path = '/'.trim(request()->path(), '/');
         if ($page = $this->staticPages()[$path] ?? null) {
             if ($path === '/careers' && request()->hasSession() && request()->session()->has('career_reference')) {
+                $page['indexable'] = false;
+            }
+            if ($path === '/contact-us' && (request()->routeIs('contact.store') || (request()->hasSession()
+                && (request()->session()->get(ContactController::CONFIRMATION) === true || request()->session()->has('errors'))))) {
                 $page['indexable'] = false;
             }
 

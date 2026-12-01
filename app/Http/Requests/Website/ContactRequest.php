@@ -30,7 +30,13 @@ class ContactRequest extends FormRequest
             $allowed[] = 'subject';
         }
         if (array_diff(array_keys($this->all()), $allowed) || $this->allFiles()) {
-            throw ValidationException::withMessages(['form' => 'Unexpected submission fields. Reload the form and try again.']);
+            $failure = ValidationException::withMessages(['form' => 'Unexpected submission fields. Reload the form and try again.']);
+            throw $this->routeIs('contact.store') ? $failure->redirectTo($this->getRedirectUrl()) : $failure;
         }
+    }
+
+    protected function getRedirectUrl(): string
+    {
+        return $this->routeIs('contact.store') ? route('contact.index') : parent::getRedirectUrl();
     }
 }
