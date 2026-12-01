@@ -4,6 +4,7 @@ use App\Models\Career;
 use App\Models\CareerApplication;
 use App\Models\CareerSubmissionReceipt;
 use App\Models\CompanyDetails;
+use App\Models\CorporateProfile;
 use App\Models\Notification;
 use App\Models\Role;
 use App\Models\User;
@@ -78,7 +79,7 @@ it('lists only open vacancies with safe filters pagination and empty states', fu
         careersJob(['career_title' => 'Developer '.$i]);
     }careersJob(['career_title' => 'Hidden closed job', 'status' => 'closed']);
     careersJob(['career_title' => 'Remote designer', 'work_type' => 'Remote', 'employment_type' => 'Contract']);
-    $this->get('/careers')->assertOk()->assertDontSee('Hidden closed job')->assertSee('Open positions');
+    $this->get('/careers')->assertOk()->assertDontSee('Hidden closed job')->assertSee('Find your next opportunity.');
     $this->get('/careers?q=designer&work_type=Remote')->assertOk()->assertSee('Remote designer')->assertDontSee('Developer 0');
     $this->get('/careers?page=2')->assertOk();
     $this->getJson('/careers?work_type[]=bad')->assertUnprocessable();
@@ -92,16 +93,98 @@ it('renders sanitized job details without inventing job attributes and denies cl
     $this->get('/careers/'.$j->slug.'/apply')->assertNotFound();
     $this->get('/careers/missing')->assertNotFound();
 });
+
+it('uses only eligible vacancy filters and paginates literal matching titles with recognised parameters', function () {
+    $legacy = careersJob(['career_title' => 'Legacy role', 'employment_type' => null, 'work_type' => null]);
+    $this->get('/careers')->assertOk()->assertSee('1 open position')->assertSee($legacy->career_title)->assertDontSee('Employment type available on enquiry');
+    foreach (range(1, 11) as $number) {
+        careersJob(['career_title' => 'Hybrid 100%_ edition '.$number]);
+    }
+    careersJob(['career_title' => 'Hybrid 100XY edition']);
+    careersJob(['career_title' => 'Private 100%_ edition', 'status' => 'closed', 'employment_type' => 'Closed option']);
+    careersJob(['career_title' => 'Unsafe 100%_ edition', 'slug' => 'unsafe?slug', 'work_type' => 'Unsafe option']);
+    $url = '/careers?'.http_build_query(['q' => '%_', 'employment_type' => 'Full-Time', 'work_type' => 'Hybrid', 'unrecognised' => 'discard-me']);
+    $first = $this->get($url)->assertOk()->assertHeader('X-Robots-Tag', 'noindex,follow')->assertSee('11 open positions')
+        ->assertDontSee('Closed option')->assertDontSee('Unsafe option')->assertDontSee('discard-me');
+    $second = $this->get($url.'&page=2')->assertOk();
+    expect($first->viewData('jobs')->pluck('id')->all())->toHaveCount(9);
+    expect($second->viewData('jobs')->pluck('id')->all())->toHaveCount(2);
+    expect($first->viewData('jobs')->pluck('id')->intersect($second->viewData('jobs')->pluck('id')))->toBeEmpty();
+    expect($first->viewData('jobs')->nextPageUrl())->toContain('q=%25_', 'work_type=Hybrid', 'employment_type=Full-Time', '#open-positions');
+    $this->get('/careers?work_type[]=bad')->assertStatus(400);
+    $this->get('/careers?page=100001')->assertStatus(400);
+    $this->get($url.'&page=3')->assertNotFound();
+    $this->get('/careers?work_type=Unknown')->assertOk()->assertSee('No matching vacancies')->assertSee('Clear filters');
+});
+
+it('uses safe Corporate Profile images once with original dimensions and permits an image-free hero', function () {
+    Storage::fake('public');
+    $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aS1sAAAAASUVORK5CYII=');
+    Storage::disk('public')->put('corporate/careers.png', $png);
+    Storage::disk('public')->put('corporate/culture.png', $png);
+    $profile = CorporateProfile::current();
+    $profile->profile_key = CorporateProfile::KEY;
+    $profile->fill(['careers_image_path' => 'corporate/careers.png', 'careers_image_alt' => 'Approved workplace photo', 'team_image_path' => 'corporate/careers.png', 'introduction_image_path' => 'corporate/culture.png']);
+    $profile->save();
+
+    $page = $this->get('/careers')->assertOk()->assertSee('alt="Approved workplace photo" width="1" height="1" fetchpriority="high"', false)->assertSee('corporate/culture.png');
+    expect(substr_count($page->getContent(), 'corporate/careers.png'))->toBe(1);
+    $profile->update(['careers_image_path' => '../unsafe.png']);
+    $this->get('/careers')->assertOk()->assertSee('Build your future. Make an impact.')->assertDontSee('career-hero__photo')->assertDontSee('unsafe.png');
+});
+
+it('normalises vacancy headings and wraps rich content without altering its stored source', function () {
+    $job = careersJob(['career_title' => str_repeat('A long vacancy title ', 8), 'employment_type' => null, 'work_type' => null]);
+    $markup = '<h1>Legacy role heading</h1><h5>Responsibilities</h5><table style="width:1200px"><tr><td>Figures</td></tr></table><pre>'.str_repeat('sample_code ', 80).'</pre>';
+    DB::table('careers')->where('id', $job->id)->update(['career_description' => $markup]);
+    $page = $this->get('/careers/'.$job->slug)->assertOk()->assertSee('<h3>Legacy role heading</h3>', false)->assertSee('<h4>Responsibilities</h4>', false)
+        ->assertSee('aria-label="Scrollable table"', false)->assertSee('aria-label="Scrollable code block"', false)
+        ->assertDontSee('JobPosting')->assertSee('Apply now');
+    expect(preg_match_all('/<h1\b/i', $page->getContent()))->toBe(1);
+    expect($job->fresh()->getRawOriginal('career_description'))->toBe($markup);
+});
+
+it('links field errors and restores only safely printable inputs after a rejected application', function () {
+    $job = careersJob();
+    $url = '/careers/'.$job->slug.'/apply';
+    $token = careersToken($this, $job);
+    $this->from($url)->post($url, careersPayload(['submission_token' => $token, 'email' => 'bad-email', 'full_name' => ['unexpected'], 'consent' => '0']))
+        ->assertRedirect($url)->assertSessionHasErrors(['email', 'full_name', 'consent'])->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+    $response = $this->get($url)->assertOk()->assertHeader('X-Robots-Tag', 'noindex,follow')
+        ->assertSee('href="#email"', false)->assertSee('aria-describedby="email-error"', false)->assertSee('id="email-error"', false)
+        ->assertSee('aria-describedby="career-privacy-help consent-error"', false)->assertSee('Select your files again')
+        ->assertSee('value="bad-email"', false)->assertDontSee('value="unexpected"', false);
+    expect($response->headers->get('Cache-Control'))->toContain('no-store', 'private');
+    expect(CareerApplication::count())->toBe(0);
+});
+
+it('never shows a confirmation or accepts a token for a different vacancy or session', function () {
+    $first = careersJob();
+    $second = careersJob();
+    $token = careersToken($this, $first);
+    $invalid = $this->postJson('/careers/'.$second->slug.'/apply', careersPayload(['submission_token' => $token]))
+        ->assertUnprocessable()->assertJsonValidationErrors('submission_token')->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+    expect($invalid->headers->get('Cache-Control'))->toContain('no-store', 'private');
+    $this->withSession(['careers.tokens' => []])->postJson('/careers/'.$first->slug.'/apply', careersPayload(['submission_token' => $token]))->assertUnprocessable()->assertJsonValidationErrors('submission_token');
+    $this->get('/careers')->assertOk()->assertDontSee('Application received');
+    expect(CareerApplication::count())->toBe(0);
+});
+
 it('accepts a private application with one notification receipt and consent evidence without public PII', function () {
     $j = careersJob();
-    careersSend($this, $j)->assertRedirect('/careers');
+    $redirect = careersSend($this, $j)->assertRedirect('/careers')->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+    expect($redirect->headers->get('Cache-Control'))->toContain('no-store', 'private');
     $a = CareerApplication::firstOrFail();
     expect($a->status)->toBe('pending');
     Storage::disk('local')->assertExists($a->resume_path);
     expect(Notification::count())->toBe(1);
     expect(Notification::first()->message)->toContain($j->career_title)->not->toContain('Synthetic Applicant', 'applicant@example.test');
     expect(CareerSubmissionReceipt::first()->consent_version)->toBe('careers-v1');
-    $this->get('/careers')->assertOk()->assertSee('Application received')->assertDontSee('applicant@example.test')->assertDontSee('Synthetic Applicant');
+    $confirmation = $this->get('/careers')->assertOk()->assertHeader('X-Robots-Tag', 'noindex,follow')
+        ->assertSee('Application received')->assertSee(CareerSubmissionReceipt::first()->public_reference)
+        ->assertDontSee('applicant@example.test')->assertDontSee('Synthetic Applicant');
+    expect($confirmation->headers->get('Cache-Control'))->toContain('no-store', 'private');
+    $this->get('/careers')->assertOk()->assertDontSee(CareerSubmissionReceipt::first()->public_reference);
     $this->get('/admin/applications/'.$a->id)->assertRedirect('/login');
     $this->get('/storage/'.$a->resume_path)->assertNotFound();
 });
@@ -134,7 +217,9 @@ it('rejects expired session form tokens and malformed or executable uploads', fu
     $j = careersJob();
     $token = careersToken($this, $j);
     $this->travel(61)->minutes();
-    $this->post('/careers/'.$j->slug.'/apply', careersPayload(['submission_token' => $token]))->assertSessionHasErrors('submission_token');
+    $expired = $this->post('/careers/'.$j->slug.'/apply', careersPayload(['submission_token' => $token]))
+        ->assertSessionHasErrors('submission_token')->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+    expect($expired->headers->get('Cache-Control'))->toContain('no-store', 'private');
     $token = careersToken($this, $j);
     foreach (['shell.php', 'fake.pdf', 'macro.docx'] as $file) {
         $this->post('/careers/'.$j->slug.'/apply', careersPayload(['submission_token' => $token, 'resume_path' => UploadedFile::fake()->createWithContent($file, '<?php inert ?>')]))->assertStatus(302)->assertSessionHasErrors('resume_path');
@@ -162,7 +247,10 @@ it('rolls back acceptance and files on notification failure without leaking appl
     $token = careersToken($this, $j);
     DB::statement("CREATE TRIGGER career_notification_fail BEFORE INSERT ON notifications BEGIN SELECT RAISE(ABORT, 'synthetic notification failure'); END");
     try {
-        $this->post('/careers/'.$j->slug.'/apply', careersPayload(['submission_token' => $token]))->assertStatus(503)->assertDontSee('SQLSTATE')->assertSee('not accepted');
+        $response = $this->post('/careers/'.$j->slug.'/apply', careersPayload(['submission_token' => $token]))
+            ->assertStatus(503)->assertHeader('X-Robots-Tag', 'noindex, nofollow')->assertDontSee('SQLSTATE')->assertSee('not accepted')
+            ->assertSee('value="Synthetic Applicant"', false)->assertSee('value="'.$token.'"', false);
+        expect($response->headers->get('Cache-Control'))->toContain('no-store', 'private');
     } finally {
         DB::statement('DROP TRIGGER career_notification_fail');
     }expect(CareerApplication::count())->toBe(0);

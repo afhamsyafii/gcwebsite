@@ -1,14 +1,16 @@
+@php($action = ($compact ?? false) ? 'View role' : 'View position')
 <article class="career-card">
-<span class="career-badge">Open position</span>
-<h2 class="h4">
-<a href="{{ route('frontend.careers.show',$job->slug) }}">{{ $job->career_title }}</a>
-</h2>
-<p class="career-meta">{{ $job->employment_type ?: 'Employment type available on enquiry' }} @if($job->work_type) · {{ $job->work_type }} @endif</p>
-<p>{{ \App\Services\Seo\MetadataText::plain($job->career_description,200) }}</p>
-<div class="career-actions">
-<a href="{{ route('frontend.careers.show',$job->slug) }}">Job details<span class="visually-hidden">: {{ $job->career_title }}</span>
-</a>
-<a class="btn btn-primary" href="{{ route('frontend.careers.apply',$job->slug) }}">Apply now<span class="visually-hidden">: {{ $job->career_title }}</span>
-</a>
-</div>
+    <div>
+        <h3>{{ $job->career_title }}</h3>
+        @include('frontend.careers.meta', ['job' => $job])
+        @unless($compact ?? false)
+            @if($excerpt = \App\Services\Seo\MetadataText::plain($job->getRawOriginal('career_description'), 145))
+                <p class="career-excerpt">{{ $excerpt }}</p>
+            @endif
+        @endunless
+    </div>
+    <a class="career-button career-button--outline" href="{{ route('frontend.careers.show', $job->slug) }}" aria-label="{{ $action.': '.$job->career_title }}">
+        {{ $action }}
+        <i class="bi bi-arrow-up-right" aria-hidden="true"></i>
+    </a>
 </article>

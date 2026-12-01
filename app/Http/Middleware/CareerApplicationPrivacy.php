@@ -1,0 +1,23 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use Closure;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
+
+final class CareerApplicationPrivacy
+{
+    public function handle(Request $request, Closure $next): Response
+    {
+        $response = $next($request);
+        if ($request->routeIs('frontend.careers.apply', 'frontend.careers.submit')) {
+            $response->headers->set('Cache-Control', 'private, no-store');
+            if (! $response->headers->has('X-Robots-Tag')) {
+                $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
+            }
+        }
+
+        return $response;
+    }
+}
