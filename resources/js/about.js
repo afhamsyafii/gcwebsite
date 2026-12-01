@@ -12,7 +12,8 @@ function enhanceFilm(link) {
     const trigger = document.createElement('button');
     trigger.type = 'button';
     trigger.className = link.className;
-    trigger.ariaLabel = link.ariaLabel;
+    const label = link.getAttribute('aria-label');
+    if (label) trigger.setAttribute('aria-label', label);
     trigger.setAttribute('aria-haspopup', 'dialog');
     trigger.setAttribute('aria-controls', dialog.id);
     trigger.append(...link.childNodes);
