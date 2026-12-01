@@ -35,7 +35,7 @@ async function enhanceClientLogos(section) {
             prevEl: section.querySelector('[data-client-previous]'),
             nextEl: section.querySelector('[data-client-next]'),
         },
-        pagination: { el: section.querySelector('[data-client-pagination]'), dynamicBullets: true },
+        pagination: { el: section.querySelector('[data-client-pagination]'), dynamicBullets: true, dynamicMainBullets: 3 },
         autoplay: { enabled: false, delay: 5400, disableOnInteraction: false },
         a11y: {
             slideRole: 'listitem',

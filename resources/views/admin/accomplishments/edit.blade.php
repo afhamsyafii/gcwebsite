@@ -52,9 +52,6 @@
                                         @if ($imageUrl = \App\Support\PublicImages::availableUrl($accomplishment->file_path))
                                             <img id="imagePreview" src="{{ $imageUrl }}" alt="Current Image" style="max-width: 200px; max-height: 200px;">
                                         @endif
-                                        @error('file_path')
-                                            <small class="text-danger">{{ $message }}</small>
-                                        @enderror
                                     </div>
                                 </div>
                                 <div class="row mb-3">

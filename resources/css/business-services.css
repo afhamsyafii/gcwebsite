@@ -377,9 +377,21 @@
 .bs-client-controls { justify-content: space-between; margin-top: 1rem; }
 .bs-client-controls[hidden], .bs-client-buttons button[hidden] { display: none; }
 .bs-client-pages { margin-bottom: 1.25rem; }
-.bs-client-indicator { position: relative; width: auto; }
+.bs-client-controls .bs-client-indicator {
+    --swiper-pagination-bottom: auto;
+    --swiper-pagination-bullet-horizontal-gap: 3px;
+    position: relative;
+    left: auto;
+    width: auto;
+    transform: none;
+}
 .bs-client-indicator .swiper-pagination-bullet { background: #535b73; }
 .bs-client-indicator .swiper-pagination-bullet-active { background: #005ac8; }
+.business-services a.bs-client-card:hover { border-color: var(--bs-action); }
+
+@media (prefers-reduced-motion: reduce) {
+    .bs-client-indicator .swiper-pagination-bullet { transition: none; }
+}
 
 .bs-client-buttons button {
     width: 44px;

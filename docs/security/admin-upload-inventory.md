@@ -10,7 +10,7 @@ This inventory maps active forms and their server rules. Pixel recommendations a
 | Corporate Profile introduction | Same policy as Corporate Profile hero. | 1200 × 900, 4:3 |
 | Corporate Profile team | Same policy as Corporate Profile hero. | 1600 × 900, 16:9 |
 | Corporate Profile Careers | Same policy as Corporate Profile hero, reused on Careers. | 1600 × 1000, 8:5 |
-| Corporate Profile repeatable milestone images | Same image policy as Corporate Profile hero. Up to 40 milestone rows. | 1040 × 560, 13:7, matching the 208 × 112 timeline thumbnail and leaving space for wide thumbnail crops |
+| Corporate Profile repeatable milestone images | Same image policy as Corporate Profile hero. Up to 40 milestone rows. | 1080 × 648, 5:3, matching the 360 × 216 timeline image |
 | Services cover | `ServiceController` and `PublicImageUploads`. JPG, JPEG, PNG, GIF, 2 MB and raster bounds. Public disk. The icon control selects a CSS icon class. | 1600 × 1000, 8:5 |
 | Products logo, create and edit | `ProductController` and `PublicImageUploads`. JPG, JPEG, PNG, GIF, 2 MB and raster bounds. Required on create. Public disk. | 512 × 512, 1:1 |
 | Partner logo, create and edit | `PartnerController`. JPG, JPEG, PNG, GIF, 2 MB. Required on create. Public disk. | 600 × 300, 2:1 |
@@ -24,13 +24,13 @@ This inventory maps active forms and their server rules. Pixel recommendations a
 | Applicant admin resume replacement | `CareerApplicationController` and `ApplicantDocuments`. PDF, DOC, DOCX, 4 MB. DOCX limits below. Private staff retrieval. Public applications separately enforce 2 MB per field. | N/A |
 | Applicant admin supporting document replacement | Same validators and 4 MB. PDF, DOC, DOCX, JPG, JPEG or PNG. Raster and DOCX bounds. Private staff retrieval. | N/A |
 | Custom Pages conditional HTML | Page request and `CustomPageAssets`. UTF-8 HTML or HTM, 5 MB. Private storage with controlled page rendering and sandbox. | N/A |
-| Custom Pages conditional ZIP | Same service. ZIP, 50 MB compressed, 100 MB expanded, at most 1,000 entries, 10 MB per entry, expansion at most 100:1. Filtered paths and types with an index.html entry. Private storage with controlled sandbox rendering. | N/A |
+| Custom Pages conditional ZIP | Same service. ZIP, 50 MB compressed, 100 MB expanded, at most 1,000 entries, 10 MB per entry, expansion at most 100:1 per entry. Filtered paths and types with an index.html entry. Private storage with controlled sandbox rendering. | N/A |
 | Knowledge Centre category and article featured images | `CategoryRequest`, `ContentRequest` and `Knowledge\\Media`. JPG, JPEG, PNG, WebP, 5 MB and raster bounds. Private with eligibility-gated public access. Replacing an image demotes the previous featured asset to attachment. | 1600 × 900, 16:9 |
 | Knowledge Centre article and FAQ documents | `ContentRequest`, `Knowledge\\Publishing` and `Media`. JPG, JPEG, PNG, WebP (5 MB each, raster bounds), PDF, TXT (10 MB each). Maximum five per submission and 30 MB combined. Added to existing attachments. Private by default with publication-gated delivery unless staff-restricted. | N/A |
 | Global and per-page SEO images | `Seo\\AdminController` and SEO URL rules. Existing public URL or supported path only. Raster JPG/JPEG, PNG, WebP, GIF, AVIF and permitted first-party asset directories. No binary upload. | 1200 × 630, 1.91:1 for social sharing |
 | Custom Forms file field builder | `Forms\\FieldSchema` and `Submissions`. One file per field, configurable PDF, TXT, JPG, JPEG, PNG, WebP, DOC, DOCX. Default PDF/2 MB; up to 10 MB per field, five and 20 MB per submission. Limited to authorised reviewers. Disabled builder preview. | N/A |
 
-Raster bounds in this table are 6,000 px per side and 20 million pixels. Applicant DOCX requires Word content declarations, at most 300 entries and 20 MB expanded, and excludes unsafe paths, links and selected executable extensions. Actual transport limits depend on PHP and hosting settings.
+Raster bounds in this table are 6,000 px per side and 20 million pixels. Applicant DOCX requires a Word document and content-types declaration, at most 300 entries and 20 MB expanded, and excludes unsafe paths, links and selected executable extensions. Actual transport limits depend on PHP and hosting settings.
 
 The registered Custom Pages rich-text picker uses existing public media and image URLs. Other active rich-text editors do not upload binary files. The unfinished Media Library has no registered admin routes. Legacy news views were not enabled. The lightweight account profile partial is active for the alternate profile layout, so it receives matching guidance. The Bootstrap file picker shows filenames. Client, company and other existing previews handle image data through DOM APIs, with no filename interpolation into HTML.
 

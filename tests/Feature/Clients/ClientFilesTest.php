@@ -317,6 +317,8 @@ it('retains historical documents after replacement or deletion and separates the
 
 it('selects eligible sorted logos only on the services catalogue and bounds its continuation', function () {
     $this->get('/services')->assertOk()->assertDontSee('Who we have served.');
+    $this->get('/services?client_logos[]=invalid')->assertNotFound();
+    $this->get('/services?client_logos='.base64_encode('{"sort_order":4}'))->assertNotFound();
     $first = saveClient($this->clientRoot, publish: true);
     $first->forceFill(['client_name' => 'Catalogue singleton', 'sort_order' => 12, 'website_url' => 'https://example.com/'])->save();
     $this->get('/services')->assertOk()->assertSee('Catalogue singleton')->assertSee('href="https://example.com/"', false)->assertDontSee('data-client-next', false);
@@ -339,4 +341,20 @@ it('selects eligible sorted logos only on the services catalogue and bounds its 
         ->assertDontSee('Missing synthetic brand')->assertDontSee('javascript:void(0)');
     $next = app(ClientFiles::class)->catalogue()['clientLogoNext'];
     $this->get($next)->assertOk()->assertSee('Catalogue entry 24')->assertSee('Previous client page')->assertDontSee('Catalogue singleton');
+});
+
+it('links upload requirements and server validation to the same accessible control', function () {
+    $this->actingAs($this->clientRoot)->from(route('clients.create'))
+        ->post(route('clients.store'), ['client_name' => 'Synthetic client', 'file_path' => clientPdf()])
+        ->assertRedirect(route('clients.create'))
+        ->assertSessionHasErrors('file_path');
+
+    $this->get(route('clients.create'))->assertOk()
+        ->assertSee('aria-describedby="file_path-help file_path-error"', false)
+        ->assertSee('aria-invalid="true"', false)
+        ->assertSee('id="file_path-help"', false)
+        ->assertSee('id="file_path-error"', false)
+        ->assertSee('accept=".jpg,.jpeg,.png"', false)
+        ->assertSee('Maximum 4 MB')
+        ->assertSee('Recommended 600 × 300 px');
 });

@@ -48,9 +48,6 @@
                                     <label for="file_path" class="col-sm-2 col-form-label">Accomplishment Image</label>
                                     <div class="col-sm-10">
                                         <x-admin.upload-input id="file_path" name="file_path" policy="accomplishment" :required="true"/>
-                                        @error('file_path')
-                                            <small class="text-danger">{{ $message }}</small>
-                                        @enderror
                                     </div>
                                 </div>
                                 <div class="row mb-3">
