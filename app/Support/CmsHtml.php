@@ -19,7 +19,12 @@ final class CmsHtml
         return $this->purifier(false, true)->purify($html ?? '');
     }
 
-    private function purifier(bool $page, bool $profile = false): \HTMLPurifier
+    public function cleanArticle(?string $html): string
+    {
+        return $this->purifier(false, article: true)->purify($html ?? '');
+    }
+
+    private function purifier(bool $page, bool $profile = false, bool $article = false): \HTMLPurifier
     {
         $config = \HTMLPurifier_Config::createDefault();
         $config->set('Core.Encoding', 'UTF-8');
@@ -37,6 +42,11 @@ final class CmsHtml
 
         if ($profile) {
             $elements = 'p,br,strong,b,em,i,ul,ol,li,blockquote,a[href|title]';
+        }
+
+        if ($article) {
+            $config->set('Attr.EnableID', true);
+            $elements .= ',*[id]';
         }
 
         $config->set('HTML.Allowed', $elements);

@@ -40,8 +40,8 @@ it('lists and renders eligible existing Insights with author categories and tags
     $r = insightsPublicRecord(['slug' => 'existing_company-update']);
     $tag = InsightTag::create(['name' => 'Digital Business']);
     $r->tags()->attach($tag);
-    $this->get('/insights')->assertOk()->assertSee('Insights &amp; Company News', false)->assertSee('Latest insight')->assertSee('Gold-Cheers Team')->assertSee('Digital Business')->assertSee('/insights/existing_company-update', false);
-    $this->get('/insights/'.$r->slug)->assertOk()->assertSee('Useful company information.')->assertSee('Company News')->assertSee('Digital Business')->assertSee('Back to Insights');
+    $this->get('/insights')->assertOk()->assertSee('Insights &amp; Company News', false)->assertSee('Latest stories')->assertSee('Gold-Cheers Team')->assertDontSee('Digital Business')->assertSee('/insights/existing_company-update', false);
+    $this->get('/insights/'.$r->slug)->assertOk()->assertSee('Useful company information.')->assertSee('Company News')->assertSee('Digital Business')->assertSee('/insights?tag='.$tag->id, false)->assertSee('Back to Insights');
 });
 
 it('excludes nonpublic Insight states from details listing search related and discovery', function (string $status, ?string $time) {
@@ -93,13 +93,13 @@ it('paginates with stable ordering query preservation and eager loaded card rela
     $this->get('/insights?q=News&page=2')->assertOk()->assertSee('News 12')->assertDontSee('News 00')->assertSee('q=News', false);
     $queries = DB::getQueryLog();
     DB::disableQueryLog();
-    // Category/tag eager loading stays bounded rather than one query per card.
+    // Listing cards do not load tag pivots unless a tag filter is active.
     $relations = array_filter($queries, fn ($q) => str_contains($q['query'], 'insight_pivot_tags'));
-    expect(count($relations))->toBe(1);
+    expect(count($relations))->toBe(0);
 });
 
 it('renders a friendly empty state without manufacturing sample or featured records', function () {
-    $this->get('/insights')->assertOk()->assertSee('Updates are on the way')->assertDontSee('Latest insight');
+    $this->get('/insights')->assertOk()->assertSee('Updates are on the way')->assertDontSee('Latest stories');
     expect(Insight::count())->toBe(0);
 });
 
@@ -130,7 +130,7 @@ it('renders verified current and legacy corporate image paths and rejects unsafe
         unlink($link);
         $r->featured_image = 'insights/missing.png';
         $r->save();
-        $this->get('/insights/'.$r->slug)->assertOk()->assertSee('Gold-Cheers Insights illustration');
+        $this->get('/insights/'.$r->slug)->assertOk()->assertSee($r->title)->assertDontSee('class="insight-featured"', false)->assertDontSee('Gold-Cheers Insights illustration');
     } finally {
         if (file_exists($file)) {
             unlink($file);
@@ -232,4 +232,104 @@ it('preserves current admin publication tags URLs stale checks and ordinary user
     $this->actingAs(User::factory()->create())->patch('/admin/insights/'.$r->id, ['status' => 'draft'])->assertForbidden();
     $this->actingAs($root)->patch('/admin/insights/'.$r->id, ['status' => 'archived'])->assertRedirect();
     $this->get('/insights/'.$r->slug)->assertNotFound();
+});
+
+it('uses each of the twelve page records once and uses the id to break publication date ties', function () {
+    $newRecords = collect();
+    $publishedAt = now()->subDay();
+    for ($i = 0; $i < 14; $i++) {
+        $newRecords->push(insightsPublicRecord(['title' => 'Edition '.$i, 'published_at' => $publishedAt]));
+    }
+    $expected = $newRecords->reverse()->pluck('id')->values();
+    $first = $this->get('/insights')->assertOk();
+    $second = $this->get('/insights?page=2')->assertOk();
+    expect($first->viewData('stories')->pluck('id')->values()->all())->toBe($expected->take(4)->all());
+    expect($first->viewData('catalogue')->pluck('id')->values()->all())->toBe($expected->slice(4, 8)->values()->all());
+    expect($second->viewData('stories'))->toBeEmpty();
+    expect($second->viewData('catalogue')->pluck('id')->values()->all())->toBe($expected->slice(12)->values()->all());
+    foreach ($newRecords->reverse()->take(12) as $record) {
+        expect(substr_count($first->getContent(), '/insights/'.$record->slug.'"'))->toBe(1);
+    }
+    $this->get('/insights?page=3')->assertNotFound();
+    $this->get('/insights?page=100001')->assertStatus(400);
+});
+
+it('uses only available editorial slots when there are a few eligible records', function (int $count) {
+    $title = str_repeat('Long publication title ', 8).'ends here';
+    foreach (range(1, $count) as $number) {
+        insightsPublicRecord(['title' => $title.' '.$number, 'author' => null]);
+    }
+
+    $page = $this->get('/insights')->assertOk()->assertSee($title.' '.$count)->assertDontSee('Gold-Cheers Team');
+    expect($page->viewData('stories'))->toHaveCount($count);
+    expect($page->viewData('catalogue'))->toBeEmpty();
+    expect(str_contains($page->getContent(), 'Latest updates'))->toBe($count > 1);
+})->with([1, 2, 3]);
+
+it('renders a text-led card when the legacy category relation and tags are absent', function () {
+    $record = insightsPublicRecord(['author' => null]);
+    $record->setRelation('category', null);
+
+    $card = $this->view('frontend.insights.card', ['item' => $record, 'presentation' => app(Presentation::class)]);
+    $card->assertSee($record->title)->assertSee('insight-card--text')->assertDontSee('Company News')->assertDontSee('Article tags');
+});
+
+it('combines literal keyword, category and topic filters without exposing private content or retaining unrecognised input', function () {
+    $topic = InsightTag::create(['name' => 'Synthetic topic']);
+    $other = InsightCategory::create(['name' => 'Other category']);
+    $eligible = insightsPublicRecord(['title' => 'Literal %_ edition']);
+    $private = insightsPublicRecord(['title' => 'Private %_ edition', 'status' => 'draft']);
+    $different = insightsPublicRecord(['title' => 'Other %_ edition', 'category_id' => $other->id]);
+    foreach ([$eligible, $private, $different] as $record) {
+        $record->tags()->attach($topic);
+    }
+    insightsPublicRecord(['title' => 'Untagged %_ edition']);
+
+    $url = '/insights?'.http_build_query(['category' => $eligible->category_id, 'tag' => $topic->id, 'q' => '%_']);
+    $this->get($url)->assertOk()->assertHeader('X-Robots-Tag', 'noindex,follow')
+        ->assertSee('Literal %_ edition')->assertSee('Topic: Synthetic topic')->assertDontSee('Latest stories')
+        ->assertDontSee('Private %_ edition')->assertDontSee('Other %_ edition')->assertDontSee('Untagged %_ edition');
+    $this->get('/insights?tag=')->assertOk()->assertSee('Latest stories');
+    $this->get('/insights?tag=99999')->assertOk()->assertSee('No matching insights')->assertSee('Clear filters');
+    $this->getJson('/insights?tag[]=x')->assertUnprocessable();
+    $this->get('/insights?tag[]=x')->assertStatus(400);
+});
+
+it('generates unique safe article anchors and normalises legacy headings in the rendered copy', function () {
+    $record = insightsPublicRecord(['author' => null]);
+    $original = '<h1 id="legacy-anchor">Editorial heading</h1><p>'.str_repeat('Digital systems support a practical workflow. ', 36)
+        .'</p><h2>重复标题</h2><h3>重复标题</h3><h2 id="header">Reserved heading</h2>'
+        .'<table><caption>Synthetic figures</caption><tr><th scope="col">Column</th><td>Value</td></tr></table><pre>Long data</pre>';
+    DB::table('insights')->where('id', $record->id)->update(['content' => $original]);
+    $page = $this->get('/insights/'.$record->slug)->assertOk()->assertSee('In this article')->assertSee('href="#legacy-anchor"', false)
+        ->assertSee('id="legacy-anchor"', false)->assertSee('Scrollable table')->assertSee('Scrollable code block')->assertSee('2 min read')
+        ->assertDontSee('class="consult-hero"', false);
+    $outline = $page->viewData('reading')['toc'];
+    expect(array_column($outline, 'id'))->toBe(['legacy-anchor', 'insight-section-重复标题', 'insight-section-重复标题-2', 'insight-section-reserved-heading']);
+    expect(preg_match_all('/<h1\b/i', $page->getContent()))->toBe(1);
+    expect(substr_count($page->getContent(), 'id="header"'))->toBe(1);
+    expect($record->fresh()->getRawOriginal('content'))->toBe($original);
+    $brief = insightsPublicRecord(['title' => 'Brief note']);
+    $this->get('/insights/'.$brief->slug)->assertOk()->assertDontSee('In this article');
+});
+
+it('shares the same verified canonical URL as the article head and ranks related records by category before topic', function () {
+    $insight = insightsPublicRecord(['slug' => 'canonical-news']);
+    $topic = InsightTag::create(['name' => 'Shared topic']);
+    $other = InsightCategory::create(['name' => 'Other']);
+    $insight->tags()->attach($topic);
+    $older = insightsPublicRecord(['title' => 'Older same category', 'published_at' => now()->subDays(4)]);
+    $tagged = insightsPublicRecord(['title' => 'Newer shared topic', 'category_id' => $other->id]);
+    $tagged->tags()->attach($topic);
+    $withdrawn = insightsPublicRecord(['title' => 'Related archived sentinel', 'category_id' => $other->id, 'status' => 'archived']);
+    $withdrawn->tags()->attach($topic);
+    $canonical = 'https://goldcheers.com.my/insights/preferred';
+    SeoEntry::create(['reference' => 'insight:'.$insight->id, 'values' => ['canonical' => $canonical]]);
+    $page = $this->get('/insights/canonical-news')->assertOk()->assertSee('rel="canonical" href="'.$canonical.'"', false)
+        ->assertSee('https://www.linkedin.com/sharing/share-offsite/?url='.rawurlencode($canonical), false)
+        ->assertSee('https://www.facebook.com/sharer/sharer.php?u='.rawurlencode($canonical), false)
+        ->assertSee('https://api.whatsapp.com/send?text='.rawurlencode($canonical), false)
+        ->assertDontSee($withdrawn->title);
+    expect($page->viewData('related')->modelKeys())->toBe([$older->id, $tagged->id]);
+    expect(substr_count($page->getContent(), '"BlogPosting"'))->toBe(1);
 });

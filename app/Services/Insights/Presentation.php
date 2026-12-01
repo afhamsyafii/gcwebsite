@@ -6,6 +6,7 @@ use App\Models\Insight;
 use App\Services\Seo\MetadataText;
 use App\Services\Seo\SeoManager;
 use App\Services\Seo\SocialImage;
+use Illuminate\Support\Str;
 
 class Presentation
 {
@@ -38,6 +39,19 @@ class Presentation
         }
 
         return app(SocialImage::class)->resolve(['/storage/'.$path], SeoManager::ORIGIN);
+    }
+
+    public function summary(Insight $insight, int $length = 155): array
+    {
+        $text = MetadataText::plain($insight->getRawOriginal('content'));
+        $words = preg_match_all('/[\p{Han}\p{Hiragana}\p{Katakana}]|[\p{L}\p{N}]+/u', $text) ?: 0;
+
+        // Reading time is an estimate based on 220 words per minute.
+        return [
+            'excerpt' => Str::limit($text, $length, '…'),
+            'words' => $words,
+            'minutes' => $words > 0 ? (int) ceil($words / 220) : null,
+        ];
     }
 
     public function excerpt(Insight $insight, int $length = 220): string
