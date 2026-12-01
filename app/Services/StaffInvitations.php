@@ -8,6 +8,8 @@ use App\Models\Role;
 use App\Models\StaffInvitation;
 use App\Models\User;
 use App\Security\Rbac;
+use App\Services\Forms\CaptchaScope;
+use App\Services\Forms\Recaptcha;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -102,9 +104,10 @@ final class StaffInvitations
         });
     }
 
-    public function accept(StaffInvitation $invite, #[\SensitiveParameter] string $token, string $email, #[\SensitiveParameter] string $password): User
+    public function accept(StaffInvitation $invite, #[\SensitiveParameter] string $token, string $email, #[\SensitiveParameter] string $password, ?string $captchaStamp = null): User
     {
-        return Rbac::mutate(function () use ($invite, $token, $email, $password) {
+        return Rbac::mutate(function () use ($invite, $token, $email, $password, $captchaStamp) {
+            app(Recaptcha::class)->assertCurrent(CaptchaScope::StaffInvitation, $captchaStamp);
             $invite = StaffInvitation::whereKey($invite->id)->lockForUpdate()->firstOrFail();
             $invalid = fn () => ValidationException::withMessages(['invitation' => 'This invitation is unavailable. Ask your administrator for a new invitation.']);
             if (! $invite->pending() || ! hash_equals($invite->token_hash, hash('sha256', $token)) || ! hash_equals($invite->email, Str::lower(trim($email)))) {

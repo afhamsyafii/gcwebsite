@@ -10,6 +10,7 @@ use App\Services\Website\ContactSubmissions;
 use App\Services\Website\ProcessingFailure;
 use App\Services\Website\SubmissionTokens;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 class ServiceController extends Controller
 {
@@ -32,7 +33,9 @@ class ServiceController extends Controller
         $service = Service::where('service_slug', $slug)->firstOrFail();
         $key = app(SubmissionTokens::class)->key($request, 'quote:'.$service->id);
         try {
-            app(ContactSubmissions::class)->accept($key, $request->validated(), $service->id);
+            app(ContactSubmissions::class)->accept($key, $request->validated(), $service->id, $request->input('g-recaptcha-response'));
+        } catch (ValidationException $failure) {
+            throw $failure->redirectTo(route('services.show', $service->service_slug));
         } catch (ProcessingFailure) {
             $request->session()->flashInput($request->only(['full_name', 'email', 'phone', 'message']));
 

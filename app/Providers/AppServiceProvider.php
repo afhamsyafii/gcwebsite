@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Policies\UserPolicy;
 use App\Security\Rbac;
 use App\Services\AuthenticationActivity;
+use App\Services\Forms\Recaptcha;
 use App\Support\SecureMail;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
@@ -26,7 +27,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->scoped(Recaptcha::class);
     }
 
     /**

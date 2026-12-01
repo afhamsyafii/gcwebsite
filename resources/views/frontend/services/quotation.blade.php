@@ -49,6 +49,7 @@
                     @error($field)<p class="bs-field-error" id="quote-{{ $field }}-error">{{ $message }}</p>@enderror
                 </div>
             @endforeach
+            <x-security.recaptcha scope="service_quote" />
             <button class="bs-button" type="submit">Submit Request <i class="bi bi-arrow-right" aria-hidden="true"></i></button>
         </form>
     </div>

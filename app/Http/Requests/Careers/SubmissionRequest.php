@@ -14,8 +14,8 @@ class SubmissionRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $allowed = ['_token', 'submission_token', 'consent', 'full_name', 'email', 'phone', 'address', 'start_date', 'resume_path', 'additional_doc_path', 'other'];
-        if (array_diff(array_keys($this->all()), $allowed)) {
+        $allowed = ['_token', 'submission_token', 'consent', 'full_name', 'email', 'phone', 'address', 'start_date', 'resume_path', 'additional_doc_path', 'other', 'g-recaptcha-response'];
+        if (array_diff(array_keys($this->all()), $allowed) || $this->file('g-recaptcha-response') !== null) {
             throw ValidationException::withMessages(['form' => 'Unexpected application fields. Reload the form and try again.']);
         }
     }

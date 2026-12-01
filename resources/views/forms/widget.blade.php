@@ -1,9 +1,7 @@
 @php
     $preview=$preview??false;
-    $captcha=app(\App\Services\Forms\Recaptcha::class);
-    $requiresCaptcha=$captcha->required($form->requires_recaptcha);
-    $captchaSettings=$captcha->settings();
-    $sameForm=(string)old('form_context')===(string)$form->id;
+    $context=old('form_context');
+    $sameForm=is_scalar($context) && (string)$context===(string)$form->id;
     $prefix='form-'.$form->id.'-'.\Illuminate\Support\Str::lower(\Illuminate\Support\Str::random(6));
 @endphp
 <div class="custom-form-widget border rounded p-3 my-3">
@@ -39,11 +37,10 @@
 @if(!empty($field['help']))<div class="form-text">{{ $field['help'] }}</div>@endif
 </div>
 @endforeach
-@if($requiresCaptcha && !$preview)
-@if($captchaSettings->enabled && $captchaSettings->site_key)<div class="g-recaptcha mb-3" data-sitekey="{{ $captchaSettings->site_key }}"></div>@once<script src="https://www.google.com/recaptcha/api.js" async defer></script>@endonce
-@else<div class="alert alert-warning">Security verification is unavailable. Please contact Gold-Cheers or try again later.</div>@endif
-@endif
-<button class="btn btn-primary" type="submit" @disabled($preview||($requiresCaptcha&&(!$captchaSettings->enabled||!$captchaSettings->site_key)))>{{ $form->submit_button_text }}</button>
+@unless($preview)
+<x-security.recaptcha scope="custom_forms" :form-required="$form->requires_recaptcha" :show-error="$sameForm" />
+@endunless
+<button class="btn btn-primary" type="submit" @disabled($preview)>{{ $form->submit_button_text }}</button>
 <p class="small text-muted mt-3">Up to {{ config('forms.max_files') }} private attachments, {{ (int)(config('forms.max_upload_bytes')/1024/1024) }} MB combined. Files must meet each field's configured limits.</p>
 </form>
 @else<div class="alert alert-secondary">This form is not currently accepting submissions.</div>@endif

@@ -3,10 +3,12 @@
 use App\Models\CareerApplication;
 use App\Models\Contact;
 use App\Models\ContactReceipt;
+use App\Models\RecaptchaSetting;
 use App\Models\User;
 use App\Security\Rbac;
 use App\Services\ApplicantDocuments;
 use App\Services\EmailReservations;
+use App\Services\Forms\CaptchaScope;
 use App\Services\StaffInvitations;
 use App\Services\Website\ContactMail;
 use Illuminate\Foundation\Inspiring;
@@ -262,3 +264,29 @@ Artisan::command('contacts:mail-retry {reference?} {--apply} {--confirm-uncertai
     }
     $this->info($this->option('apply') ? 'Eligible mail queued; inspect delivery state. Ambiguous outcomes require separate reconciliation.' : 'Dry run only. Pending delivery may be applied; sending/uncertain requires a specific reviewed reference and stopped workers.');
 })->purpose('Inspect/retry contact notification delivery without duplicating accepted messages');
+
+Artisan::command('recaptcha:recover-auth {--reviewed}', function () {
+    if (! $this->option('reviewed')) {
+        $this->error('Confirm the authorised incident procedure with --reviewed.');
+
+        return 1;
+    }
+
+    Rbac::mutate(function () {
+        $settings = RecaptchaSetting::whereKey(1)->lockForUpdate()->first();
+        if ($settings === null) {
+            return;
+        }
+        $scopes = $settings->protected_scopes ?? [];
+        foreach (CaptchaScope::cases() as $scope) {
+            if ($scope->authentication()) {
+                unset($scopes[$scope->value]);
+            }
+        }
+        $settings->forceFill(['protected_scopes' => $scopes, 'version' => $settings->version + 1, 'updated_by' => null])->save();
+        Rbac::audit('forms.captcha.auth_recovery', 'captcha:global', []);
+    });
+    $this->info('Authentication CAPTCHA scopes are disabled. Existing account controls and public form settings are in effect.');
+
+    return 0;
+})->purpose('Restore access during a reviewed CAPTCHA incident through trusted CLI access');

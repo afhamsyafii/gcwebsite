@@ -2,10 +2,13 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Services\Forms\CaptchaScope;
+use App\Services\Forms\Recaptcha;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -42,12 +45,26 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
+        $captcha = app(Recaptcha::class);
+        $stamp = $captcha->verifyFor(CaptchaScope::Login, $this->input('g-recaptcha-response'), authRequest: $this);
+        $check = fn () => DB::transaction(fn () => $captcha->assertCurrent(CaptchaScope::Login, $stamp));
+        $check();
+        // Keep independent password recovery and auth-version writes outside the
+        // CAPTCHA transaction. The existing auth guard owns credential validation.
         if (! Auth::attempt(array_merge($this->only('email', 'password'), ['is_active' => true]), $this->boolean('remember'))) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
                 'email' => trans('auth.failed'),
             ]);
+        }
+        try {
+            $check();
+        } catch (ValidationException $failure) {
+            Auth::logout();
+            $this->session()->invalidate();
+            $this->session()->regenerateToken();
+            throw $failure;
         }
 
         RateLimiter::clear($this->throttleKey());

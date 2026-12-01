@@ -102,6 +102,7 @@
                     </div>
                 </section>
 
+                <x-security.recaptcha scope="career_application" />
                 <button class="career-button career-submit" type="submit" data-submit-application>
                     <span>Submit application</span> <i class="bi bi-arrow-right" aria-hidden="true"></i>
                 </button>
