@@ -1,5 +1,5 @@
 from pathlib import Path
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 from urllib.parse import urlparse
 import json,os,subprocess,traceback
 base=os.environ.get('STAFF_UI_BASE_URL','http://127.0.0.1:8778');out=Path(os.environ.get('STAFF_UI_ARTIFACTS','/tmp/gc-phase2b-ui-evidence'));out.mkdir(parents=True,exist_ok=True)
@@ -33,7 +33,7 @@ try:
   assert visitor.locator('[data-career-filename]').first.inner_text()=='resume.pdf'
   payload=visitor.locator('form[data-career-application]').evaluate('(f)=>Object.fromEntries([...new FormData(f)].filter(([k,v])=>typeof v==="string"))');visitor.get_by_role('button',name='Submit application',exact=True).click();visitor.wait_for_url('**/careers');assert visitor.get_by_role('status').is_visible();assert 'Synthetic Browser Applicant' not in visitor.get_by_role('status').inner_text();assert 'synthetic-applicant@example.test' not in visitor.get_by_role('status').inner_text()
   assert visitor.locator('meta[name=robots]').get_attribute('content')=='noindex,follow';assert visitor.locator('.career-reference strong').inner_text().strip()
-  visitor.get_by_role('link',name='Explore other opportunities',exact=True).click();assert visitor.locator('.career-card').count()==9;assert visitor.locator('.career-reference').count()==0
+  visitor.get_by_role('link',name='Explore other opportunities',exact=True).click();visitor.wait_for_url('**/careers?page=1#open-positions');expect(visitor.locator('.career-card')).to_have_count(9);expect(visitor.locator('.career-reference')).to_have_count(0)
   replay=visitor.context.request.post(apply,multipart={**payload,'resume_path':{'name':'resume.pdf','mimeType':'application/pdf','buffer':b'%PDF-1.4 synthetic applicant resume'}},max_redirects=0);assert replay.status==302
   subprocess.check_call(['php','tests/Browser/careers-fixture.php','--assert-submitted']);results.append('PASS: accepted private uploads produce one opaque confirmation and durable receipt; exact replay produces no duplicate application/notification.')
   stage='admin application review status notes and download authorization'

@@ -847,6 +847,15 @@ jobs:
         env:
           ABOUT_EXTRA_ENGINES: firefox,webkit
         run: bash tests/Browser/run-about.sh
+      - name: Verify protected forms in Chromium, Firefox and WebKit
+        run: bash tests/Browser/run-recaptcha.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: recaptcha-browser-evidence
+          path: /tmp/gc-phase2b-browser-captcha-*/evidence
+          if-no-files-found: error
+          retention-days: 14
       - uses: actions/upload-artifact@v4
         if: always()
         with:
