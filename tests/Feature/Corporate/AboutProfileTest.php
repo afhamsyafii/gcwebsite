@@ -148,12 +148,14 @@ it('validates structured dates, icons and allowlisted captioned media', function
     ])->assertSessionHasNoErrors()->assertRedirect();
     $this->get('/about-us')->assertSee('preload="none"', false)->assertSee('kind="captions"', false)
         ->assertSee('Transcript fixture.')->assertDontSee(' autoplay', false)
-        ->assertSee('Watch our corporate film')->assertSee('Digital@GC company signage')
+        ->assertSee('aria-label="Watch our corporate film"', false)->assertDontSeeText('Watch our corporate film')
+        ->assertSee('Digital@GC company signage')
         ->assertSee('corporate_film=1#about-film-player', false)
-        ->assertDontSee('Corporate media')->assertSeeInOrder(['Who we are', 'Watch our corporate film', 'Explore Careers']);
+        ->assertDontSee('Corporate media')->assertSeeInOrder(['Who we are', 'aria-label="Watch our corporate film"', 'Explore Careers'], false);
     $this->get('/about-us?corporate_film=1')->assertOk()->assertSee('id="about-film-player"', false)
         ->assertSee('Close the film')->assertDontSee('<template data-about-film-sources>', false);
-    $this->get('/admin/corporate-profile/preview')->assertOk()->assertSee('Watch our corporate film')
+    $this->get('/admin/corporate-profile/preview')->assertOk()
+        ->assertSee('aria-label="Watch our corporate film"', false)->assertDontSeeText('Watch our corporate film')
         ->assertHeader('Cache-Control', 'no-store, private')->assertHeader('X-Robots-Tag', 'noindex, nofollow');
     $this->get('/about-us/captions.vtt')->assertOk()->assertHeader('Content-Type', 'text/vtt; charset=UTF-8')
         ->assertHeader('X-Content-Type-Options', 'nosniff')->assertSee('&lt;fixture&gt;', false);
@@ -166,9 +168,11 @@ it('keeps the company photograph and hides film controls for disabled or invalid
     $profile->profile_key = CorporateProfile::KEY;
     $profile->fill(['introduction_image_path' => 'corporate_images/fixture.png', 'introduction_image_alt' => 'Synthetic company photograph',
         'show_video' => false, 'video_captions' => "00:00:00.000 --> 00:00:01.000\nCaption."])->save();
-    $this->get('/about-us')->assertOk()->assertSee('Synthetic company photograph')->assertDontSee('Watch our corporate film');
+    $this->get('/about-us')->assertOk()->assertSee('Synthetic company photograph')->assertDontSee('data-about-film-link', false)
+        ->assertDontSee('Watch our corporate film');
     $profile->update(['show_video' => true, 'video_captions' => 'Invalid caption']);
-    $this->get('/about-us')->assertOk()->assertSee('Synthetic company photograph')->assertDontSee('Watch our corporate film');
+    $this->get('/about-us')->assertOk()->assertSee('Synthetic company photograph')->assertDontSee('data-about-film-link', false)
+        ->assertDontSee('Watch our corporate film');
     $this->get('/about-us/captions.vtt')->assertNotFound();
 });
 

@@ -46,7 +46,7 @@
 
         <section class="about-section-panel" id="company-story" aria-labelledby="company-story-heading">
             <div class="container">
-                <p class="about-kicker about-kicker--rule"><i class="bi bi-diamond-fill"></i> Who we are</p>
+                <p class="about-kicker about-kicker--rule"><i class="bi bi-diamond-fill" aria-hidden="true"></i> Who we are</p>
                 <div class="about-introduction">
                     <h2 id="company-story-heading">{{ $profile->introduction_heading ?: 'Get to know '.$brand }}</h2>
                     <div>
@@ -68,7 +68,7 @@
         @if($statementCount)
             <section class="about-section-panel about-neutral" aria-labelledby="about-purpose">
                 <div class="container">
-                    <p class="about-kicker"><i class="bi bi-diamond-fill"></i> Our purpose</p>
+                    <p class="about-kicker"><i class="bi bi-diamond-fill" aria-hidden="true"></i> Our purpose</p>
                     <h2 id="about-purpose">A shared direction.<br>A meaningful impact.</h2>
                     <div class="about-purpose-grid{{ $statementCount === 1 ? ' about-single' : '' }}">
                         @if(filled($profile->vision))
@@ -93,7 +93,7 @@
         @if($values->isNotEmpty())
             <section class="about-section-panel" aria-labelledby="about-values">
                 <div class="container">
-                    <p class="about-kicker"><i class="bi bi-diamond-fill"></i> What guides us</p>
+                    <p class="about-kicker"><i class="bi bi-diamond-fill" aria-hidden="true"></i> What guides us</p>
                     <h2 id="about-values">Our values define<br>how we move forward.</h2>
                     <ul class="about-values" role="list">
                         @foreach($values as $value)
@@ -111,7 +111,7 @@
         @if($milestones->isNotEmpty())
             <section class="about-section-panel about-dark" aria-labelledby="about-journey">
                 <div class="container">
-                    <p class="about-kicker"><i class="bi bi-diamond-fill"></i>  Our journey</p>
+                    <p class="about-kicker"><i class="bi bi-diamond-fill" aria-hidden="true"></i>  Our journey</p>
                     <h2 id="about-journey">Every milestone.<br>A step forward.</h2>
                     <ol class="about-timeline" role="list">
                         @foreach($milestones as $milestone)
@@ -136,7 +136,7 @@
         @if($people->isNotEmpty() || $images['team'])
             <section class="about-section-panel" aria-labelledby="about-people">
                 <div class="container">
-                    <p class="about-kicker"><i class="bi bi-diamond-fill"></i> The people behind our work</p>
+                    <p class="about-kicker"><i class="bi bi-diamond-fill" aria-hidden="true"></i> The people behind our work</p>
                     <h2 id="about-people">Good technology starts with great people.</h2>
                     @if($images['team'])
                         <img class="about-story-image" src="{{ $images['team'] }}" alt="{{ $profile->team_image_alt }}" width="1280" height="565" loading="lazy" decoding="async">
@@ -157,7 +157,7 @@
                     <img src="{{ $images['careers'] }}" alt="{{ $profile->careers_image_alt }}" width="640" height="670" loading="lazy" decoding="async">
                 @endif
                 <div>
-                    <p class="about-kicker"><i class="bi bi-diamond-fill"></i> Build your future</p>
+                    <p class="about-kicker"><i class="bi bi-diamond-fill" aria-hidden="true"></i> Build your future</p>
                     <h2 id="about-careers">Your potential.<br>Our possibilities.</h2>
                     <p>Explore careers and learn more about working with Gold-Cheers.</p>
                     <a class="about-button" href="{{ route('frontend.careers.index') }}">Explore Careers <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
@@ -167,7 +167,7 @@
 
         <section class="about-section-panel about-dark about-final" aria-labelledby="about-connect">
             <div class="container">
-                <p class="about-kicker"><i class="bi bi-diamond-fill"></i> Let’s build what’s next</p>
+                <p class="about-kicker"><i class="bi bi-diamond-fill" aria-hidden="true"></i> Let’s build what’s next</p>
                 <h2 id="about-connect">Better possibilities begin together.</h2>
                 <p>Connect with us and discover what we can achieve through technology and collaboration.</p>
                 <div class="about-actions">

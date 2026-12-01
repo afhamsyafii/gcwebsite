@@ -1,7 +1,7 @@
 @if($awards->isNotEmpty())
     <section class="about-section-panel" aria-labelledby="about-recognition">
         <div class="container">
-            <p class="about-kicker"><i class="bi bi-diamond-fill"></i> Recognition and achievements</p>
+            <p class="about-kicker"><i class="bi bi-diamond-fill" aria-hidden="true"></i> Recognition and achievements</p>
             <h2 id="about-recognition">Recognised for our journey.</h2>
             <p class="about-awards-intro">Recognition of our work and milestones.</p>
             <ul class="about-awards" role="list">
@@ -34,7 +34,7 @@
 @if(collect($partnerGroups)->contains(fn ($group) => $group[1]->isNotEmpty() || $group[1]->cursor()))
     <section class="about-section-panel about-neutral" aria-labelledby="about-partnerships">
         <div class="container">
-            <p class="about-kicker"><i class="bi bi-diamond-fill"></i> Stronger through collaboration</p>
+            <p class="about-kicker"><i class="bi bi-diamond-fill" aria-hidden="true"></i> Stronger through collaboration</p>
             <div class="about-partner-heading">
                 <h2 id="about-partnerships">Trusted relationships.<br>Shared ambitions.</h2>
                 <p>Working with organisations and institutions to advance digital capabilities.</p>

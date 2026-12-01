@@ -101,7 +101,11 @@ with sync_playwright() as playwright:
         expect(page.locator(".about-awards > li").first.locator("img, i")).to_have_count(0)
         assert page.locator(".about-awards img").first.evaluate("img => getComputedStyle(img).objectFit") == "contain"
         expect(page.locator(".about-partners > li")).to_have_count(10)
-        expect(page.get_by_role("button", name="Watch our corporate film")).to_be_visible()
+        trigger = page.get_by_role("button", name="Watch our corporate film", exact=True)
+        expect(trigger).to_be_visible()
+        expect(trigger).to_have_attribute("aria-label", "Watch our corporate film")
+        expect(trigger).to_have_text("")
+        expect(page.locator(".about-kicker i.bi-diamond-fill:not([aria-hidden='true'])")).to_have_count(0)
         visible = 1 if width < 360 else 2 if width < 768 else 3
         for group in page.locator("[data-about-partners]").all():
             expect(group.locator(".swiper-initialized")).to_have_count(1)
@@ -152,6 +156,7 @@ with sync_playwright() as playwright:
     expect(page.locator(".about-purpose-grid.about-single")).to_be_visible()
     expect(page.get_by_alt_text("Digital@GC company signage fixture")).to_be_visible()
     expect(page.get_by_text("Watch our corporate film")).to_have_count(0)
+    expect(page.locator(".about-film-trigger")).to_have_count(0)
     capture(page, "optional-vision-only.png")
     about(page, 2)
     expect(page.locator(".about-awards, .about-partners, .about-people, .about-timeline")).to_have_count(0)
@@ -165,8 +170,10 @@ with sync_playwright() as playwright:
     about(page, 3)
     expect(page.locator(".about-award")).to_have_count(1)
     expect(page.get_by_alt_text("Digital@GC company signage", exact=True).last).to_be_visible()
-    fallback = page.get_by_role("link", name="Watch our corporate film")
+    fallback = page.get_by_role("link", name="Watch our corporate film", exact=True)
     expect(fallback).to_be_visible()
+    expect(fallback).to_have_attribute("aria-label", "Watch our corporate film")
+    expect(fallback).to_have_text("")
     expect(page.locator("video source, video track")).to_have_count(0)
     assert not media
     fallback.press("Enter")
