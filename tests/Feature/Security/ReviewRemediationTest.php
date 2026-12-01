@@ -137,7 +137,7 @@ it('accepts only approved map embed URLs', function () {
     }
     $this->actingAs(securityAdmin())->postJson('/admin/company-setting', ['_version' => CompanyProfile::version(CompanyDetails::first()), 'company_name' => 'Fixture', 'map_embed' => 'javascript:/*inert*/'])->assertUnprocessable();
     $this->post('/admin/company-setting', ['_version' => CompanyProfile::version(CompanyDetails::first()), 'company_name' => 'Fixture', 'map_embed' => 'https://www.google.com/maps/embed?pb=example'])->assertSessionHasNoErrors();
-    $this->get('/contact-us')->assertOk()->assertSee('https://www.google.com/maps/embed?pb=example', false);
+    $this->get('/contact-us')->assertOk()->assertSee('data-office-map="https://www.google.com/maps/embed?pb=example"', false)->assertDontSee('<iframe', false);
 });
 it('does not render dangerous legacy attributes and preserves raw evidence', function () {
     CompanyDetails::create(['company_name' => 'Fixture', 'brand_name' => 'Fixture', 'map_embed' => 'javascript:/*legacy*/', 'facebook' => 'data:text/html,inert']);

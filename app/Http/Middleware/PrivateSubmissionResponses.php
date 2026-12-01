@@ -6,12 +6,12 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-final class CareerApplicationPrivacy
+final class PrivateSubmissionResponses
 {
     public function handle(Request $request, Closure $next): Response
     {
         $response = $next($request);
-        if ($request->routeIs('frontend.careers.apply', 'frontend.careers.submit')) {
+        if ($request->routeIs('contact.store', 'frontend.careers.apply', 'frontend.careers.submit')) {
             $response->headers->set('Cache-Control', 'private, no-store');
             if (! $response->headers->has('X-Robots-Tag')) {
                 $response->headers->set('X-Robots-Tag', 'noindex, nofollow');

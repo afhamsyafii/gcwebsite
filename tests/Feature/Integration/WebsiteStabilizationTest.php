@@ -78,7 +78,9 @@ beforeEach(function () {
 
 it('atomically accepts contact messages with one private notification and a durable receipt', function () {
     $token = wiToken($this);
-    $this->post('/contact-us', wiFields(['submission_token' => $token]))->assertRedirect('/contact-us')->assertSessionHas('success');
+    $redirect = $this->post('/contact-us', wiFields(['submission_token' => $token]))
+        ->assertRedirect('/contact-us')->assertSessionHas('contact_enquiry_accepted', true)->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+    expect($redirect->headers->get('Cache-Control'))->toContain('private', 'no-store');
     $this->assertDatabaseCount('contacts', 1);
     $this->assertDatabaseCount('contact_receipts', 1);
     $note = Notification::sole();
@@ -87,7 +89,10 @@ it('atomically accepts contact messages with one private notification and a dura
     expect($note->getRawOriginal('link'))->toBe('/admin/contacts/'.Contact::sole()->id);
     expect($r->contact_id)->toBe(Contact::sole()->id);
     expect($r->mail_status)->toBe('pending');
-    $this->get('/contact-us')->assertSee('has been received')->assertDontSee('Synthetic private message')->assertDontSee('inert@example.test');
+    $confirmation = $this->get('/contact-us')->assertHeader('X-Robots-Tag', 'noindex,follow')->assertSee('has been received')
+        ->assertDontSee('Synthetic private message')->assertDontSee('inert@example.test')->assertDontSee($r->reference);
+    expect($confirmation->headers->get('Cache-Control'))->toContain('private', 'no-store');
+    $this->get('/contact-us')->assertHeader('X-Robots-Tag', 'index,follow')->assertDontSee('Thank you for reaching out.');
     $this->get('/admin/contacts')->assertRedirect('/login');
 });
 it('retains accepted contact and notification after SMTP failure without duplicate retry records', function () {
@@ -170,7 +175,11 @@ it('rejects log and log-fallback mail transports before claiming delivery', func
 it('rolls back contact and receipt if notification persistence fails and returns sanitized feedback', function () {
     Notification::creating(fn () => throw new RuntimeException('synthetic private failure'));
     try {
-        $this->post('/contact-us', wiFields(['submission_token' => wiToken($this)]))->assertStatus(503)->assertSee('not accepted')->assertDontSee('synthetic private failure')->assertSee('Synthetic Contact');
+        $token = wiToken($this);
+        $response = $this->post('/contact-us', wiFields(['submission_token' => $token]))->assertStatus(503)
+            ->assertHeader('X-Robots-Tag', 'noindex, nofollow')->assertSee('not accepted')->assertDontSee('synthetic private failure')->assertSee('Synthetic Contact')
+            ->assertViewHas('submissionToken', $token)->assertDontSee('Thank you for reaching out.');
+        expect($response->headers->get('Cache-Control'))->toContain('private', 'no-store');
         $this->assertDatabaseCount('contacts', 0);
         $this->assertDatabaseCount('contact_receipts', 0);
     } finally {
@@ -187,7 +196,8 @@ it('rejects unknown fields files invalid values expired and cross-scope submissi
     $quoteToken = wiToken($this, '/services/'.$service->service_slug);
     $this->postJson('/contact-us', wiFields(['submission_token' => $quoteToken]))->assertUnprocessable();
     $this->travel(61)->minutes();
-    $this->postJson('/contact-us', wiFields(['submission_token' => $t]))->assertUnprocessable();
+    $expired = $this->postJson('/contact-us', wiFields(['submission_token' => $t]))->assertUnprocessable()->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+    expect($expired->headers->get('Cache-Control'))->toContain('private', 'no-store');
     $this->assertDatabaseCount('contacts', 0);
 });
 it('requires a current service associates quotes and bounds the existing subject column', function () {
@@ -207,12 +217,52 @@ it('requires a current service associates quotes and bounds the existing subject
 it('protects CSRF and rate limits Contact and quote requests', function () {
     $t = wiToken($this);
     $this->app->instance('env', 'staging');
-    $this->post('/contact-us', wiFields(['submission_token' => $t]))->assertStatus(419);
+    $csrf = $this->post('/contact-us', wiFields(['submission_token' => $t]))->assertStatus(419)->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+    expect($csrf->headers->get('Cache-Control'))->toContain('private', 'no-store');
     $this->app->instance('env', 'testing');
     for ($i = 0; $i < 5; $i++) {
         $this->postJson('/contact-us', ['submission_token' => $t])->assertUnprocessable();
     }
-    $this->postJson('/contact-us', ['submission_token' => $t])->assertStatus(429);
+    $throttled = $this->postJson('/contact-us', ['submission_token' => $t])->assertStatus(429)->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+    expect($throttled->headers->get('Cache-Control'))->toContain('private', 'no-store');
+});
+
+it('shows configured contact data safely and keeps the validated map inert until activation', function () {
+    CompanyDetails::first()->update([
+        'email' => 'office@example.test', 'phone' => '+60 12-3456789', 'address' => "Suite 5 & 6\nSynthetic Street", 'operating_hour' => "Monday to Friday\n9 am to 5 pm",
+        'facebook' => 'https://www.facebook.com/synthetic-company', 'instagram' => '/internal-profile',
+        'youtube' => 'https://example.test/channel', 'tiktok' => 'https://www.tiktok.com/', 'map_embed' => 'https://www.google.com/maps/embed?pb=synthetic',
+    ]);
+    $page = $this->withSession(['success' => 'Unrelated success'])->get('/contact-us')->assertOk()->assertHeader('X-Robots-Tag', 'index,follow')
+        ->assertSee('mailto:office%40example.test', false)->assertSee('tel:+60123456789', false)
+        ->assertSee('destination=Suite%205%20%26%206%20Synthetic%20Street', false)->assertSee('Monday to Friday')->assertSee('9 am to 5 pm')
+        ->assertSee('data-office-map="https://www.google.com/maps/embed?pb=synthetic"', false)->assertDontSee('<iframe', false)
+        ->assertDontSee('98%')->assertDontSee('24/7')->assertDontSee('3.2k')->assertDontSee('within 24 hours')->assertDontSee('Thank you for reaching out.');
+    $html = $page->getContent();
+    expect(preg_match_all('/<h1\b/i', $html))->toBe(1);
+    $social = Str::between($html, '<div class="contact-social">', '</ul>');
+    expect($social)->toContain('https://www.facebook.com/synthetic-company')->not->toContain('/internal-profile', 'https://example.test/channel', 'https://www.tiktok.com/', 'href="#"');
+});
+
+it('handles absent settings, empty channels and invalid legacy values without generating actions', function () {
+    $company = CompanyDetails::first();
+    $company->update(['email' => 'not an email', 'phone' => ' ()---', 'address' => 'Synthetic office', 'operating_hour' => null,
+        'facebook' => '#', 'map_embed' => 'https://www.google.com.example.test/maps/embed']);
+    $this->get('/contact-us')->assertOk()->assertSee('not an email')->assertSee('Use Get directions to find the office.')
+        ->assertDontSee('mailto:')->assertDontSee('tel:')->assertDontSee('Business hours')->assertDontSee('Follow our journey')->assertDontSee('data-office-map');
+    $company->delete();
+    $this->get('/contact-us')->assertOk()->assertSee('Send us an enquiry.')->assertDontSee('Office address')->assertDontSee('Find us')->assertDontSee('Get directions');
+});
+
+it('returns to the contact form with linked errors and safely retains other input after malformed fields', function () {
+    $token = wiToken($this);
+    $response = $this->post('/contact-us', wiFields(['submission_token' => $token, 'full_name' => ['malformed'], 'phone' => '', 'message' => '<b>Synthetic message</b>']))
+        ->assertRedirect('/contact-us')->assertSessionHasErrors(['full_name', 'phone'])->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+    expect($response->headers->get('Cache-Control'))->toContain('private', 'no-store');
+    $this->get('/contact-us')->assertOk()->assertHeader('X-Robots-Tag', 'noindex,follow')->assertSee('href="#contact-full_name"', false)->assertSee('aria-describedby="contact-full_name-error"', false)
+        ->assertSee('id="contact-phone-error"', false)->assertSee('aria-invalid="true"', false)->assertSee('&lt;b&gt;Synthetic message&lt;/b&gt;', false)
+        ->assertDontSee('value="malformed"', false)->assertDontSee('Thank you for reaching out.');
+    $this->assertDatabaseCount('contacts', 0);
 });
 it('rechecks current notification access and audits read mutations atomically', function () {
     $root = wiRoot();
@@ -377,7 +427,7 @@ it('uses safe image fallbacks for missing traversal symlink and invalid product 
     $this->get('/software-solutions')->assertOk()->assertDontSee('javascript:', false)->assertDontSee('Visit Product')->assertSee('/img/default-logo.png', false);
 });
 it('renders accurate contact actions navigation footer and shared destination headings', function () {
-    $this->get('/contact-us')->assertOk()->assertSee('mailto:company%40example.test', false)->assertSee('tel:+60123456789', false)->assertDontSee('smtpjs.com')->assertDontSee('index.html')->assertSee('aria-label="Open navigation menu"', false)->assertSee('class="page-title">Contact Us', false);
+    $this->get('/contact-us')->assertOk()->assertSee('mailto:company%40example.test', false)->assertSee('tel:+60123456789', false)->assertDontSee('smtpjs.com')->assertDontSee('index.html')->assertSee('aria-label="Open navigation menu"', false)->assertSee('aria-label="Breadcrumb"', false)->assertSeeText("Let's start a conversation.", false);
     expect(ContactLinks::email("bad@example.test\r\n"))->toBeNull();
     expect(ContactLinks::phone('javascript:bad'))->toBeNull();
     foreach (['/', '/about-us', '/services', '/software-solutions', '/insights', '/careers', '/contact-us', '/knowledge-center', '/faqs', '/robots.txt', '/sitemap.xml'] as $url) {
