@@ -73,7 +73,7 @@ class CmsPermission
             'destroy' => 'delete',
             default => null
         };
-        if ($route->getName() === 'applications.document') {
+        if (in_array($route->getName(), ['applications.document', 'clients.document'], true)) {
             $verb = 'download';
         }
 

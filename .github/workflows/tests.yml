@@ -440,6 +440,76 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  clients-concurrency:
+    name: MariaDB Client file concurrency
+    timeout-minutes: 8
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: '1'
+          MARIADB_DATABASE: gc_rbac_clients_ci
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      APP_ENV: testing
+      MAIL_MAILER: array
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: '3306'
+      DB_DATABASE: gc_rbac_clients_ci
+      DB_USERNAME: root
+      DB_PASSWORD: ''
+      BCRYPT_ROUNDS: '4'
+      CACHE_STORE: array
+      SESSION_DRIVER: array
+      QUEUE_CONNECTION: database
+      CLIENT_CONCURRENCY_STORAGE: /tmp/gc-clients-concurrency-${{ github.run_id }}-${{ github.run_attempt }}
+      RBAC_CONCURRENCY_TEST: '1'
+      CONCURRENCY_REPORT_DIR: storage/logs/concurrency-clients
+      CONCURRENCY_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}-clients
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: gd, mbstring, dom, pdo_mysql, pcntl
+          coverage: none
+      - run: composer install --prefer-dist --no-interaction --no-progress
+      - run: cp .env.example .env && php artisan key:generate
+      - run: php artisan migrate --force
+      - name: Run mandatory concurrency scenarios
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$CONCURRENCY_REPORT_DIR"
+          php tests/Integration/clients-concurrency.php 2>&1 | tee "$CONCURRENCY_REPORT_DIR/clients.log"
+      - name: Verify complete exact-commit scenario ledger
+        if: ${{ always() }}
+        run: php tests/Integration/verify-concurrency-report.php clients 4 "$CONCURRENCY_REPORT_DIR/clients.json" "$CONCURRENCY_RUN_ID" "$CONCURRENCY_COMMIT_SHA"
+      - name: Verify legacy containment on Apache with a real static symlink
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! test -x /usr/sbin/apache2; then sudo apt-get update && sudo apt-get install -y apache2; fi
+          bash tests/Integration/client-storage-containment.sh | tee "$CONCURRENCY_REPORT_DIR/client-storage-containment.log"
+      - name: Retain concurrency ledger and logs
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: concurrency-clients-${{ github.run_attempt }}
+          path: ${{ env.CONCURRENCY_REPORT_DIR }}
+          if-no-files-found: error
+          retention-days: 14
+
   careers-concurrency:
     name: MariaDB careers concurrency
     timeout-minutes: 5

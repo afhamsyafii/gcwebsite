@@ -17,6 +17,8 @@ final class Rbac
 {
     public static bool $bootstrap = false;
 
+    private const CLIENT_FILE_PERMISSIONS = ['clients.download', 'clients.publish'];
+
     private static int $mutationDepth = 0;
 
     public static function state(bool $lock = false): object
@@ -120,7 +122,8 @@ final class Rbac
             return true;
         }
         // RBAC administration and new CMS module capabilities always require explicit grants.
-        if (in_array(explode('.', $permission)[0], ['roles', 'permissions', 'audit', 'forms', 'submissions', 'recaptcha', 'knowledge', 'faqs', 'accomplishments', 'corporate_profile'])) {
+        if (in_array($permission, self::CLIENT_FILE_PERMISSIONS, true)
+            || in_array(explode('.', $permission)[0], ['roles', 'permissions', 'audit', 'forms', 'submissions', 'recaptcha', 'knowledge', 'faqs', 'accomplishments', 'corporate_profile'])) {
             return self::assigned($user, $permission);
         }
         if (! $user->rbac_managed && ! self::state()->enforced) {
@@ -190,7 +193,7 @@ final class Rbac
                 'Author' => ['dashboard.view', 'pages.view', 'pages.create', 'insights.view', 'insights.create', 'notifications.view'],
                 default => ['dashboard.view', 'pages.view', 'services.view', 'products.view', 'insights.view'],
             };
-            $role->syncPermissions($permissions);
+            $role->syncPermissions($name === 'Super Admin' ? $permissions : array_values(array_diff($permissions, self::CLIENT_FILE_PERMISSIONS)));
         }
     }
 }

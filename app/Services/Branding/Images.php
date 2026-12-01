@@ -12,22 +12,23 @@ final class Images
 
     private const PIXELS = 20000000;
 
-    public function validate(UploadedFile $file, string $field): void
+    public function validate(UploadedFile $file, string $field, ?int $maxKilobytes = null): void
     {
+        $limit = $maxKilobytes ?? self::LIMITS[$field] ?? 0;
         $ext = strtolower($file->getClientOriginalExtension());
         $types = ['png' => ['image/png'], 'jpg' => ['image/jpeg'], 'jpeg' => ['image/jpeg'], 'gif' => ['image/gif']];
         if ($field === 'favicon_path') {
             unset($types['jpeg']);
             $types['ico'] = ['image/vnd.microsoft.icon', 'image/x-icon'];
         }
-        if (! isset(self::LIMITS[$field], $types[$ext]) || ! $file->isValid() || $file->getSize() < 1 || $file->getSize() > self::LIMITS[$field] * 1024) {
+        if (! isset(self::LIMITS[$field], $types[$ext]) || ! $file->isValid() || $file->getSize() < 1 || $file->getSize() > $limit * 1024) {
             $this->invalid();
         }
-        $data = @file_get_contents($file->getRealPath(), false, null, 0, self::LIMITS[$field] * 1024 + 1);
+        $data = @file_get_contents($file->getRealPath(), false, null, 0, $limit * 1024 + 1);
         if ($data === false) {
             throw new ProcessingFailure('Branding source could not be read.');
         }
-        if (strlen($data) > self::LIMITS[$field] * 1024 || strlen($data) !== $file->getSize()) {
+        if (strlen($data) > $limit * 1024 || strlen($data) !== $file->getSize()) {
             $this->invalid();
         }
         if (! in_array((new \finfo(FILEINFO_MIME_TYPE))->buffer($data), $types[$ext], true)) {

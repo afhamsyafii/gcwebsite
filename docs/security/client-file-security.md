@@ -1,0 +1,43 @@
+# Client file security and legacy migration
+
+Phase 4B.1 addresses Phase 4A **SEC-02 (P2, production blocker)** and the **Client portion of DB-02 (P2)**. **OPS-01 (P1)** remains the independent hosting integrity and recovery gate. Review baseline: 93e192019180f2703c46ca78cea9d51e8f55d948.
+
+## Existing references and policy
+
+The old controller accepted JPG/JPEG/PNG/PDF/DOC/DOCX up to 4 MB, placed every file in clients_files on the public disk, and deleted the old file before replacing it. Admin reused an image-only directory widget. The clients table stored one path without classification. The tracked route, model and template inventory found only Client admin CRUD, sidebar, audit documentation and fixtures. No active public Client feed, export, controller preview or repository-backed CMS link to Client files was found. Owner-configured HTML, menus, third-party links, storage aliases, cached URLs and deployment-specific references are outside the tracked inventory.
+
+One Client file remains per record. New uploads default to private, including raster images. New private uploads accept JPEG/PNG, PDF and bounded non-macro DOCX, with a 4 MB cap. New binary DOC is deliberately declined because MIME detection cannot establish the absence of macros. Historical DOC bytes can be retained privately through operator-reviewed migration; they are not certified safe. DOCX requires a matching type, a well-formed content declaration and bounded ZIP metadata, with macro/binary and embedded object checks. Approved public branding is limited to complete JPG/PNG and re-encoded with GD before adoption. Review the resulting image appearance before using its public URL.
+
+Existing unclassified rows remain pending; the admin shows no preview or download for these. Legacy images are imported privately, just like legacy documents. To publish a reviewed logo, an authorized editor must upload a new raster and tick explicit publication approval. Saving only the Client name preserves its current file. To withdraw an approved image, replace it with a new private file or delete the Client record. The dedicated branding route serves only the current explicitly approved image and disables shared caching. It supplies an asset URL, with no public Client directory or discovery entry.
+
+## Permissions and storage
+
+- Private assets use the local client_files disk rooted at storage/app/client-private with serve=false, outside public symlinks. Managed paths are server-generated UUID filenames, checked against type, real paths, symlinks, hardlinks and exposed roots. Reads are bounded and bytes must match the recorded SHA-256. No generic path or download URL is registered for this disk.
+- Download uses an authenticated Client ID route. Existing clients.view alone is insufficient. Both clients.view and the new clients.download are required at routing and again with a fresh actor/session epoch inside the RBAC transaction. The response is a generic named attachment, octet-stream, nosniff, private/no-store, noindex/nofollow, no-referrer and sandbox policy. Audit records identify the actor and Client row without recording the filename or contents.
+- clients.publish is also explicit, in addition to create/update. The additive migration creates both permission definitions. Administrator, Editor and legacy bypass mode receive neither grant automatically. Existing Super Admin authority covers both. Grant to other roles through reviewed Role Management. Remove grants normally to revoke access.
+- File bytes are staged and verified independently of the Client write. Adoption rechecks row version, actor/permissions and file checksum. The prior managed file is retired only after commit, with shared-reference checks. A journal records staged and retired files; a failed change leaves the original DB row and bytes intact. Aged abandoned/failed tasks can be inventoried and cleaned explicitly. The current application never auto-deletes legacy public copies.
+
+## Staging and production containment procedure
+
+Execute on staging first. Production access, classification, file processing and cutover require separate owner approval.
+
+1. Inventory the Client rows, actual public disk root, legacy files/aliases and CMS HTML references read-only. Establish an approved private/public classification policy, retention, audience, recovery owner and reviewed evidence location. Check historical web/cache logs with privacy controls. Previously downloaded or externally cached bytes may remain outside operator control.
+2. Take a coordinated database and storage snapshot with private permissions, including migration metadata, permissions, source files and filesystem mapping. Verify the ability to restore to a disposable isolated instance. Pause legacy web/worker code and maintain containment throughout.
+3. Block /storage/clients_files and every alternate mount/CDN/alias before cutover. The tracked public/.htaccess contains an Apache rewrite before static file handling. Verify AllowOverride and mod_rewrite actually apply. For Nginx or Hostinger static/CDN delivery, install an equivalent early static deny for both the exact prefix and descendants, then purge permitted CDN caches. An example Nginx policy uses an exact location and a ^~ prefix location returning 403. Review aliases and case/encoded URL normalization and test without opening real confidential bytes. The Laravel denial is a secondary layer and cannot replace this step.
+4. Apply the additive migration 2026_12_01_000002_classify_client_files through the normal reviewed deployment. Confirm the private disk root is owned by the application, writable by its runtime, detached from public/storage, and absent from static-server mappings. Keep normal CSP, auth and RBAC controls. Prepare the storage root with private permissions; grant permissions separately only as approved.
+5. Run php artisan clients:migrate-files --limit=100 for dry-run. The command reports numeric IDs, statuses and outstanding shared references, with no names, URLs, content or hashes. Example:
+
+   ~~~text
+   Client #12 ready-private legacy-references=2
+   Client #15 missing-source legacy-references=1
+   Dry run processed 2; review 1; next --after-id=15.
+   ~~~
+
+6. After review, run php artisan clients:migrate-files --apply --reviewed --limit=100. For the next batch add the reported --after-id. Limit is 1–250. Each reference adopts its own independently verified private copy, even when multiple records originally shared one file. Source and destination checksums are compared and original bytes remain. Successful rows are excluded on re-run. For errors, preserve backup and static denial, review missing, unsafe, oversize or checksum-changed IDs, then repeat a reviewed batch from an earlier cursor. An interrupted operation is safe to re-run; aged unreferenced stages are listed by php artisan clients:cleanup-files. After review, use --apply --reviewed with the same bounded cursor options. There is no automated legacy deletion.
+7. Verify authorized download and audit events, invalid and revoked roles, missing states and scoped publication. Confirm real legacy URLs deny access even while old bytes remain behind the symlink, ordinary public assets still load, and only newly approved branding is readable anonymously. Retire legacy copies only through a separately approved process after validating private copies and reconciling every remaining DB/CMS/alias or external reference. If a destination or byte source is uncertain, retain it inaccessible.
+
+## Recovery and rollback
+
+Keep the private disk, migration and static containment in place during any application rollback. Prefer roll-forward with Client editing temporarily disabled during incident recovery. Older code cannot correctly read/adopt the classified private files and may accept new files into publicly served storage. Keep legacy Client writers disabled if older code must temporarily run. Schema down is blocked when classified files or journal entries remain. Restoring a previous backup must use isolated storage and preserve public deny rules; never restore confidential bytes to a web-served directory. If a legacy source is absent or changes, reconcile that ID from an approved backup into private storage. Do not overwrite winning Client references, recreate old public URLs or run destructive database reset commands.
+
+The operator must still verify Hostinger static delivery, existing configured references, sensitive historical file classification and the independent incident-recovery gate. This implementation and its automated fixtures perform none of those production operations.

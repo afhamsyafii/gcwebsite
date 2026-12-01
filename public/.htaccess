@@ -10,6 +10,8 @@
 
     # Legacy applicant URLs must never bypass authorized private downloads.
     RewriteRule ^storage/(resumes|additional_docs)(/|$) - [F,L,NC]
+    # Existing Client attachments stay contained even when served as static files.
+    RewriteRule ^storage/clients_files(/|$) - [F,L,NC]
     # Defense in depth: uploaded files must never reach a PHP/script handler.
     RewriteRule ^storage/.*\.(php[0-9]*|phtml|phar|cgi|pl|py|sh)([./]|$) - [F,L,NC]
 

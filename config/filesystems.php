@@ -40,6 +40,10 @@ return [
 
         'knowledge_uploads' => ['driver' => 'local', 'root' => storage_path('app/knowledge-private'), 'visibility' => 'private', 'serve' => false, 'throw' => true, 'report' => false],
 
+        'client_files' => [
+            'driver' => 'local', 'root' => storage_path('app/client-private'),
+            'visibility' => 'private', 'serve' => false, 'throw' => true,
+        ],
         'form_uploads' => [
             'driver' => 'local',
             'root' => storage_path('app/form-private'),
