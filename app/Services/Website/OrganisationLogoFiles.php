@@ -3,9 +3,7 @@
 namespace App\Services\Website;
 
 use App\Services\Branding\Images;
-use App\Support\PublicImages;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
@@ -29,8 +27,8 @@ final class OrganisationLogoFiles
 
     public static function url(?string $path): ?string
     {
-        return PublicImages::path($path) && app(self::class)->inspect($path)['status'] === 'verified-logo'
-            ? PublicImages::availableUrl($path) : null;
+        return $path !== null && app(self::class)->inspect($path)['status'] === 'verified-logo'
+            ? asset('storage/'.implode('/', array_map('rawurlencode', explode('/', $path)))) : null;
     }
 
     public function prepare(UploadedFile $file, string $folder, string $field): string
@@ -58,7 +56,7 @@ final class OrganisationLogoFiles
 
         $relative = $folder.'/'.Str::uuid().'.'.$extension;
         try {
-            $absolute = $this->absolute($relative, createFolder: true);
+            $absolute = OrganisationLogoPaths::absolute($relative, createFolder: true);
         } catch (RuntimeException $error) {
             throw new ProcessingFailure('The logo destination is unavailable.', previous: $error);
         }
@@ -97,10 +95,10 @@ final class OrganisationLogoFiles
         }
 
         try {
-            $path = $this->absolute($relative);
-            clearstatcache(true, $path);
+            $path = OrganisationLogoPaths::absolute($relative);
+            clearstatcache(true);
             $named = @lstat($path);
-            if ($named && ($named['mode'] & 0170000) === 0100000 && $named['nlink'] === 1 && ($stream = @fopen($path, 'rb'))) {
+            if ($this->regularSingleLink($named) && ($stream = @fopen($path, 'rb'))) {
                 try {
                     $this->assertInode($stream, $path);
                     @unlink($path);
@@ -116,7 +114,7 @@ final class OrganisationLogoFiles
     public function inspect(string $relative, bool $includeBytes = false): array
     {
         try {
-            $path = $this->absolute($relative);
+            $path = OrganisationLogoPaths::absolute($relative);
             $bytes = $this->read($path, self::LEGACY_KB);
         } catch (RuntimeException $e) {
             return ['status' => $e->getMessage()];
@@ -152,50 +150,14 @@ final class OrganisationLogoFiles
         return ['status' => 'verified-logo', 'type' => $type] + $source + ($includeBytes ? ['bytes' => $bytes] : []);
     }
 
-    private function absolute(string $relative, bool $createFolder = false): string
-    {
-        if (config('filesystems.disks.public.driver') !== 'local'
-            || $relative === '' || preg_match('~[\x00-\x1f\x7f\\\\:?#%]|(^|/)\.{1,2}(/|$)|^/|//~', $relative)) {
-            throw new RuntimeException('unsafe-path');
-        }
-
-        $root = rtrim(Storage::disk('public')->path(''), DIRECTORY_SEPARATOR);
-        if ($createFolder && ! is_dir($root) && ! @mkdir($root, 0755, true) && ! is_dir($root)) {
-            throw new RuntimeException('storage-unavailable');
-        }
-        if (realpath($root) !== $root) {
-            throw new RuntimeException(is_dir($root) || is_link($root) ? 'unsafe-path' : 'missing-file');
-        }
-        foreach (config('filesystems.disks') as $name => $disk) {
-            if ($name === 'public' || ($disk['driver'] ?? null) !== 'local' || ! is_string($disk['root'] ?? null)) {
-                continue;
-            }
-            $other = realpath($disk['root']) ?: rtrim($disk['root'], DIRECTORY_SEPARATOR);
-            if ($other === $root || str_starts_with($other, $root.'/') || str_starts_with($root, $other.'/')) {
-                throw new RuntimeException('unsafe-path');
-            }
-        }
-
-        $folder = dirname($relative);
-        $directory = $folder === '.' ? $root : $root.'/'.$folder;
-        if ($createFolder && ! is_dir($directory) && ! @mkdir($directory, 0755) && ! is_dir($directory)) {
-            throw new RuntimeException('storage-unavailable');
-        }
-        if (realpath($directory) !== $directory || is_link($directory)) {
-            throw new RuntimeException(file_exists($directory) || is_link($directory) ? 'unsafe-path' : 'missing-file');
-        }
-
-        return $root.'/'.$relative;
-    }
-
     private function read(string $path, int $maxKilobytes): string
     {
-        clearstatcache(true, $path);
+        clearstatcache(true);
         $named = @lstat($path);
         if (! $named) {
             throw new RuntimeException('missing-file');
         }
-        if (($named['mode'] & 0170000) !== 0100000 || $named['nlink'] !== 1) {
+        if (! $this->regularSingleLink($named)) {
             throw new RuntimeException('unsafe-path');
         }
 
@@ -221,14 +183,21 @@ final class OrganisationLogoFiles
 
     private function assertInode($stream, string $path): int
     {
-        clearstatcache(true, $path);
+        clearstatcache(true);
         $opened = fstat($stream);
         $named = @lstat($path);
-        if (! $opened || ! $named || realpath($path) !== $path || ($named['mode'] & 0170000) !== 0100000
-            || $named['nlink'] !== 1 || $named['dev'] !== $opened['dev'] || $named['ino'] !== $opened['ino']) {
+        if (! $this->regularSingleLink($opened) || ! $this->regularSingleLink($named)
+            || $named['dev'] !== $opened['dev'] || $named['ino'] !== $opened['ino']) {
             throw new RuntimeException('unsafe-path');
         }
+        OrganisationLogoPaths::assertCanonical($path, realpath($path));
 
         return $opened['size'];
+    }
+
+    private function regularSingleLink(array|false $stat): bool
+    {
+        return $stat && ($stat['mode'] & 0170000) === 0100000 && $stat['nlink'] === 1
+            && $stat['ino'] !== 0 && (PHP_OS_FAMILY !== 'Windows' || $stat['dev'] !== 0);
     }
 }

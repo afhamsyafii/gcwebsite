@@ -1,0 +1,140 @@
+<?php
+
+namespace App\Services\Website;
+
+use Illuminate\Support\Facades\Storage;
+use RuntimeException;
+
+final class OrganisationLogoPaths
+{
+    public static function absolute(string $relative, bool $createFolder = false): string
+    {
+        $parts = explode('/', $relative);
+        if (config('filesystems.disks.public.driver') !== 'local'
+            || preg_match('~[\x00-\x1f\x7f\\\\:?#%]|(^|/)\.{1,2}(/|$)~', $relative)
+            || in_array('', $parts, true)) {
+            throw new RuntimeException('unsafe-path');
+        }
+        if (self::windows()) {
+            foreach ($parts as $part) {
+                if (strpbrk($part, '<>"|*') !== false || rtrim($part, ' .') !== $part
+                    || preg_match('/^(?:CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|COM[0-9¹²³]|LPT[0-9¹²³]) *(?:\.|$)/iu', $part)) {
+                    throw new RuntimeException('unsafe-path');
+                }
+            }
+        }
+
+        clearstatcache(true);
+        $root = self::nativeRoot(Storage::disk('public')->path(''));
+        [$canonical, $anchor] = self::projectDirectory($root);
+        self::assertCanonical($root, $canonical);
+        foreach (config('filesystems.disks') as $name => $disk) {
+            if ($name === 'public' || ($disk['driver'] ?? null) !== 'local' || ! is_string($disk['root'] ?? null)) {
+                continue;
+            }
+
+            [$other, $otherAnchor] = self::projectDirectory(self::nativeRoot($disk['root']));
+            $publicKey = self::key($canonical);
+            $privateKey = self::key($other);
+            if ($publicKey === $privateKey
+                || str_starts_with($publicKey, $privateKey.DIRECTORY_SEPARATOR)
+                || str_starts_with($privateKey, $publicKey.DIRECTORY_SEPARATOR)) {
+                throw new RuntimeException('unsafe-path');
+            }
+
+            if (self::windows() && $publicKey[0] !== $privateKey[0]) {
+                $publicDevice = @stat($anchor)['dev'] ?? 0;
+                $privateDevice = @stat($otherAnchor)['dev'] ?? 0;
+                if (! $publicDevice || ! $privateDevice || $publicDevice === $privateDevice) {
+                    throw new RuntimeException('unsafe-path');
+                }
+            }
+        }
+
+        $filename = array_pop($parts);
+        $directory = $parts ? self::join($canonical, implode(DIRECTORY_SEPARATOR, $parts)) : $canonical;
+        [$resolved] = self::projectDirectory($directory);
+        self::assertCanonical($directory, $resolved);
+        if ($createFolder && ! is_dir($resolved)) {
+            if (! @mkdir($resolved, 0755, true) && ! is_dir($resolved)) {
+                throw new RuntimeException('storage-unavailable');
+            }
+            clearstatcache(true);
+            self::assertCanonical($resolved, realpath($resolved));
+        }
+        if (! is_dir($resolved)) {
+            throw new RuntimeException('missing-file');
+        }
+
+        return self::join($resolved, $filename);
+    }
+
+    public static function assertCanonical(string $path, string|false $resolved): void
+    {
+        if ($resolved === false || self::key($path) !== self::key($resolved) || is_link($path)) {
+            throw new RuntimeException('unsafe-path');
+        }
+
+        // Windows lstat may report junctions as directories. Check each named
+        // component, even when the canonical strings differ only by case.
+        if (self::windows()) {
+            for ($part = $path; dirname($part) !== $part; $part = dirname($part)) {
+                if (@readlink($part) !== false) {
+                    throw new RuntimeException('unsafe-path');
+                }
+            }
+        }
+    }
+
+    private static function projectDirectory(string $path): array
+    {
+        $parts = [];
+        while (($resolved = realpath($path)) === false) {
+            $parent = dirname($path);
+            if ($parent === $path || is_link($path) || @lstat($path) !== false) {
+                throw new RuntimeException('unsafe-path');
+            }
+            array_unshift($parts, basename($path));
+            $path = $parent;
+        }
+
+        if (! is_dir($resolved)) {
+            throw new RuntimeException('unsafe-path');
+        }
+        $anchor = self::nativeRoot($resolved);
+
+        return [$parts ? self::join($anchor, implode(DIRECTORY_SEPARATOR, $parts)) : $anchor, $anchor];
+    }
+
+    private static function nativeRoot(string $path): string
+    {
+        if (self::windows()) {
+            $path = str_replace('/', DIRECTORY_SEPARATOR, $path);
+        }
+        $absolute = self::windows() ? ctype_alpha(substr($path, 0, 1)) && substr($path, 1, 2) === ':\\' : str_starts_with($path, '/');
+        if (! $absolute || array_intersect(['.', '..'], explode(DIRECTORY_SEPARATOR, $path))) {
+            throw new RuntimeException('unsafe-path');
+        }
+
+        $trimmed = rtrim($path, DIRECTORY_SEPARATOR);
+
+        return $trimmed === '' || (self::windows() && strlen($trimmed) === 2) ? $trimmed.DIRECTORY_SEPARATOR : $trimmed;
+    }
+
+    private static function key(string $path): string
+    {
+        $path = self::nativeRoot($path);
+
+        return rtrim(self::windows() ? mb_strtolower($path, 'UTF-8') : $path, DIRECTORY_SEPARATOR);
+    }
+
+    private static function join(string $directory, string $name): string
+    {
+        return rtrim($directory, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR.$name;
+    }
+
+    private static function windows(): bool
+    {
+        return PHP_OS_FAMILY === 'Windows';
+    }
+}

@@ -6,11 +6,16 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\RbacAdministration;
 use App\Services\Website\Administration;
+use App\Services\Website\OrganisationLogoFiles;
+use App\Services\Website\OrganisationLogoPaths;
 use App\Services\Website\PublicImageUploads;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Ramsey\Uuid\Uuid;
+use Symfony\Component\Process\Process;
 
 dataset('organisation logo modules', [
     'institutions' => ['institutions', Institution::class, 'institution_name', 'institution_logos'],
@@ -27,6 +32,22 @@ beforeEach(function () {
 function organisationPng(): string
 {
     return UploadedFile::fake()->image('fixture.png', 36, 18)->getContent();
+}
+
+function organisationDirectoryLink(string $target, string $link): void
+{
+    if (PHP_OS_FAMILY === 'Windows') {
+        (new Process(['cmd.exe', '/d', '/c', 'mklink', '/J', $link, $target]))->mustRun();
+
+        return;
+    }
+
+    expect(symlink($target, $link))->toBeTrue();
+}
+
+function removeOrganisationDirectoryLink(string $link): void
+{
+    expect(PHP_OS_FAMILY === 'Windows' ? rmdir($link) : unlink($link))->toBeTrue();
 }
 
 it('requires a logo on creation and validates all permitted raster formats', function ($module, $model, $name, $folder) {
@@ -113,12 +134,12 @@ it('keeps original files when storage or a database mutation fails and removes u
     config(['filesystems.disks.public.driver' => 'local']);
     $disk->makeDirectory('another-folder');
     rename($disk->path($folder), $disk->path($folder.'-saved'));
-    symlink($disk->path('another-folder'), $disk->path($folder));
+    organisationDirectoryLink($disk->path('another-folder'), $disk->path($folder));
     try {
         $this->put($url, $payload)->assertServiceUnavailable();
         expect($disk->allFiles('another-folder'))->toBe([]);
     } finally {
-        unlink($disk->path($folder));
+        removeOrganisationDirectoryLink($disk->path($folder));
         rename($disk->path($folder.'-saved'), $disk->path($folder));
     }
     expect($disk->allFiles($folder))->toBe([$path]);
@@ -175,9 +196,18 @@ it('serves only checked legacy logos through the original URLs and inventories w
     }
 
     $disk->put('unrelated/allowed.png', $bytes);
-    symlink($disk->path('unrelated/allowed.png'), $disk->path('institutions_files/symbolic.png'));
-    link($disk->path('unrelated/allowed.png'), $disk->path('institution_images/shared-inode.png'));
-    $this->get('/storage/institutions_files/symbolic.png')->assertNotFound();
+    // Windows may require extra privileges to create file symlinks. Directory
+    // junctions are exercised unconditionally in the replacement and boundary tests.
+    $symbolic = $disk->path('institutions_files/symbolic.png');
+    if (PHP_OS_FAMILY !== 'Windows') {
+        expect(symlink($disk->path('unrelated/allowed.png'), $symbolic))->toBeTrue();
+    } elseif (@symlink($disk->path('unrelated/allowed.png'), $symbolic)) {
+        expect(is_link($symbolic))->toBeTrue();
+    }
+    expect(link($disk->path('unrelated/allowed.png'), $disk->path('institution_images/shared-inode.png')))->toBeTrue();
+    if (is_link($symbolic)) {
+        $this->get('/storage/institutions_files/symbolic.png')->assertNotFound();
+    }
     $this->get('/storage/institution_images/shared-inode.png')->assertNotFound();
 
     $paths = ['institutions_files/checked.png', 'institutions_files/historical.pdf', 'institution_images/incorrect.png',
@@ -198,4 +228,96 @@ it('serves only checked legacy logos through the original URLs and inventories w
         ->expectsOutputToContain(hash('sha256', $bytes))->assertSuccessful();
     expect(Institution::pluck('file_path')->all())->toBe($before);
     $disk->assertExists(['institutions_files/historical.pdf', 'unrelated/allowed.png']);
+});
+
+it('resolves native storage paths and preserves portable relative logo keys', function () {
+    $disk = Storage::disk('public');
+    $logical = 'institutions_files/Verified Logo.png';
+    $image = organisationPng();
+    $disk->put($logical, $image);
+    $root = rtrim(realpath($disk->path('')), DIRECTORY_SEPARATOR);
+
+    $configured = $root.DIRECTORY_SEPARATOR;
+    if (PHP_OS_FAMILY === 'Windows') {
+        $configured = strtolower(substr($root, 0, 1)).str_replace('\\', '/', substr($root, 1)).'/';
+        $configured = str_replace('/disks/public/', '/DISKS/PUBLIC/', $configured);
+    }
+    Storage::set('public', Storage::build(['driver' => 'local', 'root' => $configured]));
+    $resolved = OrganisationLogoPaths::absolute($logical);
+    expect($resolved)->toBe($root.DIRECTORY_SEPARATOR.'institutions_files'.DIRECTORY_SEPARATOR.'Verified Logo.png');
+    expect(file_get_contents($resolved))->toBe($image);
+    expect(OrganisationLogoFiles::url($logical))->toEndWith('/storage/institutions_files/Verified%20Logo.png');
+    $this->get('/storage/institutions_files/Verified%20Logo.png')->assertOk()->assertContent($image);
+});
+
+it('rejects traversal and canonical public/private overlap including missing directories and linked roots', function () {
+    $disk = Storage::disk('public');
+    $logical = 'institutions_files/checked.png';
+    $disk->put($logical, organisationPng());
+    $logos = app(OrganisationLogoFiles::class);
+    $root = rtrim(realpath($disk->path('')), DIRECTORY_SEPARATOR);
+    foreach (['../checked.png', 'institutions_files/../checked.png', 'institutions_files/./checked.png',
+        'institutions_files//checked.png', 'institutions_files\\checked.png', '/checked.png', 'C:/checked.png'] as $unsafe) {
+        expect($logos->inspect($unsafe)['status'])->toBe('unsafe-path');
+    }
+    if (PHP_OS_FAMILY === 'Windows') {
+        foreach (['institutions_files/checked.png.', 'institutions_files/checked.png ', 'institutions_files/NUL.png'] as $unsafe) {
+            expect($logos->inspect($unsafe)['status'])->toBe('unsafe-path');
+        }
+    }
+    foreach ([$root, dirname($root), $root.DIRECTORY_SEPARATOR.'missing-private'] as $private) {
+        if (PHP_OS_FAMILY === 'Windows') {
+            $private = str_replace('\\', '/', strtoupper($private)).'/';
+        }
+        config(['filesystems.disks.fixture_private' => ['driver' => 'local', 'root' => $private]]);
+        expect($logos->inspect($logical)['status'])->toBe('unsafe-path');
+    }
+    config(['filesystems.disks.fixture_private.root' => $root.'-adjacent']);
+    expect($logos->inspect($logical)['status'])->toBe('verified-logo');
+
+    $name = $root.'-alias-'.Str::uuid();
+    organisationDirectoryLink($root, $name);
+    try {
+        config(['filesystems.disks.fixture_private.root' => $name.DIRECTORY_SEPARATOR.'still-missing']);
+        expect($logos->inspect($logical)['status'])->toBe('unsafe-path');
+        config(['filesystems.disks.fixture_private.root' => $root.'-adjacent']);
+        Storage::set('public', Storage::build(['driver' => 'local', 'root' => $name]));
+        expect($logos->inspect($logical)['status'])->toBe('unsafe-path');
+    } finally {
+        removeOrganisationDirectoryLink($name);
+    }
+});
+
+it('checks nonzero named and open file identity and preserves exclusive creation', function () {
+    $disk = Storage::disk('public');
+    $id = Uuid::fromString('994048dd-192b-405a-80ba-54bd740be659');
+    $original = 'institution_logos/'.$id.'.png';
+    $another = 'institution_logos/another.png';
+    $bytes = organisationPng();
+    $disk->put($original, $bytes);
+    $disk->put($another, $bytes);
+    $logos = app(OrganisationLogoFiles::class);
+    $path = OrganisationLogoPaths::absolute($original);
+    $handle = fopen($path, 'rb');
+    $otherHandle = fopen(OrganisationLogoPaths::absolute($another), 'rb');
+    try {
+        $identity = new ReflectionMethod($logos, 'assertInode');
+        expect($identity->invoke($logos, $handle, $path))->toBe(strlen($bytes));
+        expect(fn () => $identity->invoke($logos, $otherHandle, $path))->toThrow(RuntimeException::class, 'unsafe-path');
+    } finally {
+        fclose($handle);
+        fclose($otherHandle);
+    }
+
+    Str::createUuidsUsing(fn () => $id);
+    try {
+        $this->actingAs($this->logoRoot)->post('/admin/institutions', [
+            'institution_name' => 'Collision fixture',
+            'file_path' => UploadedFile::fake()->image('logo.png', 1, 1),
+        ])->assertServiceUnavailable();
+    } finally {
+        Str::createUuidsNormally();
+    }
+    expect($disk->get($original))->toBe($bytes);
+    expect(Institution::count())->toBe(0);
 });
