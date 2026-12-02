@@ -2,12 +2,20 @@ import 'swiper/css/bundle';
 
 const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
 let smoothScroll;
-function updateScrollPreference() {
+async function updateScrollPreference() {
     if (motion.matches) {
         smoothScroll?.destroy();
         smoothScroll = undefined;
-    } else if (window.Lenis && !smoothScroll) {
-        smoothScroll = new window.Lenis({ autoRaf: true });
+        return;
+    }
+
+    try {
+        const { default: Lenis } = await import('lenis');
+        if (!motion.matches && !smoothScroll) {
+            smoothScroll = new Lenis({ autoRaf: true });
+        }
+    } catch {
+        // Native scrolling remains available when the enhancement cannot load.
     }
 }
 updateScrollPreference();
@@ -300,13 +308,6 @@ document.addEventListener('DOMContentLoaded', () => {
         top: 0,
         behavior: motion.matches ? 'instant' : 'smooth'
       }));
-    }
-  
-    /**
-     * Initiate glightbox
-     */
-    if (window.GLightbox && document.querySelector('.glightbox')) {
-      window.GLightbox({ selector: '.glightbox' });
     }
   
     /**

@@ -1,6 +1,7 @@
 """Browser acceptance for the redesigned admin shell with synthetic fixtures."""
 import base64
 import os
+import re
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -194,7 +195,14 @@ with sync_playwright() as playwright:
     page.set_viewport_size({"width": 1440, "height": 1000})
     for name, path in SCREENS.items():
         show(page, path)
-        if name in ("insight-editor", "knowledge-editor"):
+        if name == "insight-editor":
+            editor = page.locator(".note-editable[contenteditable=true]")
+            expect(editor).to_be_visible()
+            expect(editor).to_contain_text("Synthetic editorial example")
+            editor.press("End")
+            editor.press_sequentially(" Local editor evidence.")
+            expect(page.locator("#content")).to_have_value(re.compile(r"Local editor evidence"))
+        elif name == "knowledge-editor":
             expect(page.locator("#content_ifr")).to_be_visible()
         capture(page, name)
     for path in ADDITIONAL_ROUTES:

@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\EmployeeController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\ServiceController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
+use App\Jobs\ProcessPasswordRecovery;
 use App\Jobs\SendContactNotification;
 use App\Models\Contact;
 use App\Models\ContactReceipt;
@@ -38,8 +39,10 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Mail\Transport\ArrayTransport;
+use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
@@ -89,7 +92,37 @@ $runner->run(function () use ($runner, $argv) {
     }
     if (($argv[1] ?? '') === '--worker') {
         [$mode,$serviceId,$contactId,$noteId,$productId,$actorId,$key,$reference,$employeeId] = array_slice($argv, 2);
-        if (str_starts_with($mode, 'captcha-') || str_starts_with($mode, 'recovery-')) {
+        if (in_array($mode, ['recovery-sent', 'recovery-failed', 'recovery-stale'], true)) {
+            $transport = new class($mode === 'recovery-failed') extends ArrayTransport
+            {
+                public function __construct(private bool $fail)
+                {
+                    parent::__construct();
+                }
+
+                public function send(RawMessage $message, ?Envelope $envelope = null): ?SentMessage
+                {
+                    wcSay(DB::transactionLevel() === 0 ? 'mail' : 'mail:transaction');
+                    wcProceed();
+                    if ($this->fail) {
+                        throw new TransportException('Synthetic recovery transport diagnostic');
+                    }
+
+                    return parent::send($message, $envelope);
+                }
+            };
+            Mail::mailer()->setSymfonyTransport($transport);
+            if ($mode === 'recovery-stale') {
+                Event::listen(JobProcessing::class, fn () => wcSay('reserved'));
+            }
+            wcCheck(Artisan::call('queue:work', ['connection' => 'database', '--queue' => ProcessPasswordRecovery::QUEUE, '--once' => true]) === 0, 'Recovery worker failed to run');
+            wcCheck($transport->messages()->count() === ($mode === 'recovery-sent' ? 1 : 0), 'Unexpected recovery transport result');
+            wcSay('ok');
+
+            return;
+        }
+
+        if (str_starts_with($mode, 'captcha-') || str_starts_with($mode, 'recovery-admit')) {
             Http::preventStrayRequests();
             Http::fake(function () {
                 wcCheck(DB::transactionLevel() === 0, 'Provider verification held a transaction open');
@@ -99,35 +132,25 @@ $runner->run(function () use ($runner, $argv) {
                 return Http::response(['success' => true, 'hostname' => 'goldcheers.com.my', 'challenge_ts' => now()->toIso8601String()]);
             });
             try {
-                if (str_starts_with($mode, 'recovery-')) {
+                if (str_starts_with($mode, 'recovery-admit')) {
                     $user = User::findOrFail($actorId);
-                    $transport = new class($mode === 'recovery-failed') extends ArrayTransport
-                    {
-                        public function __construct(private bool $fail)
-                        {
-                            parent::__construct();
-                        }
-
-                        public function send(RawMessage $message, ?Envelope $envelope = null): ?SentMessage
-                        {
-                            wcSay(DB::transactionLevel() === 0 ? 'mail' : 'mail:transaction');
-                            wcProceed();
-                            if ($this->fail) {
-                                throw new TransportException('Synthetic recovery transport failure');
-                            }
-
-                            return parent::send($message, $envelope);
-                        }
-                    };
-                    Mail::mailer()->setSymfonyTransport($transport);
                     $session = app('session')->driver();
                     $session->start();
                     $request = Request::create('/forgot-password', 'POST', ['email' => $user->email, 'g-recaptcha-response' => 'synthetic-recovery-challenge']);
                     $request->setLaravelSession($session);
                     app()->instance('request', $request);
-                    $response = app(PasswordResetLinkController::class)->store($request);
-                    wcCheck($response->getStatusCode() === 302 && $session->has('status'), 'Recovery did not return its generic result');
-                    wcCheck($transport->messages()->count() === ($mode === 'recovery-failed' ? 0 : 1), 'Unexpected recovery transport result');
+                    if ($mode === 'recovery-admit-bounded') {
+                        wcSay('ready');
+                    }
+                    $response = app()->call([app(PasswordResetLinkController::class), 'store'], ['request' => $request]);
+                    wcCheck($response->getStatusCode() === 302, 'Recovery did not redirect');
+                    if ($mode === 'recovery-admit-bounded') {
+                        $errors = $session->get('errors');
+                        wcCheck($session->has('status') || $errors?->has('email'), 'Recovery returned no feedback');
+
+                        return;
+                    }
+                    wcCheck($session->has('status'), 'Recovery did not return its generic result');
                 } elseif ($mode === 'captcha-form') {
                     $form = CustomForm::findOrFail((int) $key);
                     $session = app('session')->driver();
@@ -340,6 +363,35 @@ $runner->run(function () use ($runner, $argv) {
 
             continue;
         }
+        if ($case === 'recovery.concurrent-cap') {
+            $queue = DB::table('jobs')->where('queue', ProcessPasswordRecovery::QUEUE);
+            wcCheck(! RecaptchaSetting::exists() && $queue->count() === 0, 'Recovery cap requires a fresh settings and queue fixture');
+            DB::table('jobs')->insert(array_fill(0, 249, [
+                'queue' => ProcessPasswordRecovery::QUEUE,
+                'payload' => '{}',
+                'attempts' => 0,
+                'available_at' => now()->timestamp,
+                'created_at' => now()->timestamp,
+            ]));
+            $user = User::factory()->create();
+            $workers = Rbac::mutate(function () use ($s, $user, $key) {
+                $first = wcWorker('recovery-admit-bounded', $s, null, null, null, $user, $key);
+                $second = wcWorker('recovery-admit-bounded', $s, null, null, null, $user, $key);
+                wcExpect($first, 'ready');
+                wcExpect($second, 'ready');
+
+                return [$first, $second];
+            });
+            foreach ($workers as $worker) {
+                $runner->finish($worker);
+            }
+            wcCheck($queue->count() === 250, 'Concurrent requests exceeded the queue cap or did not fill the last slot');
+            wcCheck(! DB::table('password_reset_tokens')->where('email', $user->email)->exists(), 'Admission issued a recovery token');
+            $queue->delete();
+            $runner->pass($case, 'Two independent admissions competed for one queue slot before any CAPTCHA settings row existed');
+
+            continue;
+        }
         if (str_starts_with($case, 'recovery.')) {
             $fails = $case === 'recovery.failed-mail';
             $scopes = $fails ? ['contact' => true] : ['contact' => true, 'forgot_password' => true];
@@ -350,10 +402,12 @@ $runner->run(function () use ($runner, $argv) {
             $user = User::factory()->create();
             $tokenIssued = fn () => DB::table('password_reset_tokens')->where('email', $user->email)->exists();
             $rotate = fn () => Rbac::mutate(fn () => $settings->update(['secret_key' => 'synthetic-rotated-secret', 'version' => 2]));
-            $recovery = wcWorker($fails ? 'recovery-failed' : 'recovery-sent', $s, null, null, null, $user, $key);
+            $queued = fn () => DB::table('jobs')->where('queue', ProcessPasswordRecovery::QUEUE)->count();
+            wcCheck($queued() === 0, 'Recovery fixture started with pending jobs');
+            $recovery = wcWorker('recovery-admit', $s, null, null, null, $user, $key);
             if (! $fails) {
                 wcExpect($recovery, 'provider');
-                wcCheck(! $tokenIssued(), 'Recovery issued a token before verifying CAPTCHA');
+                wcCheck(! $tokenIssued() && $queued() === 0, 'Recovery changed token or queue state before verifying CAPTCHA');
                 if ($case === 'recovery.settings-rotation') {
                     $rotate();
                 }
@@ -364,9 +418,30 @@ $runner->run(function () use ($runner, $argv) {
             if ($case === 'recovery.settings-rotation') {
                 wcExpect($recovery, 'blocked:captcha');
                 $runner->finish($recovery);
-                wcCheck(! $tokenIssued(), 'Recovery issued a token after CAPTCHA settings rotated');
+                wcCheck(! $tokenIssued() && $queued() === 0, 'Recovery changed token or queue state after CAPTCHA settings rotated');
                 $runner->pass($case, 'Rotation during provider verification prevented token issuance and mail transport');
+            } elseif ($case === 'recovery.email-reassigned') {
+                wcExpect($recovery, 'ok');
+                $runner->finish($recovery);
+                wcCheck(! $tokenIssued() && $queued() === 1, 'Admission changed broker state or did not enqueue exactly once');
+                $oldEmail = $user->email;
+                $worker = Rbac::mutate(function () use ($user, $oldEmail, $s, $key) {
+                    $worker = wcWorker('recovery-stale', $s, null, null, null, $user, $key);
+                    wcExpect($worker, 'reserved');
+                    $user->update(['email' => 'new-'.Str::uuid().'@example.test']);
+                    User::factory()->create(['email' => $oldEmail]);
+
+                    return $worker;
+                });
+                wcExpect($worker, 'ok');
+                $runner->finish($worker);
+                wcCheck(! $tokenIssued() && ! DB::table('password_reset_tokens')->where('email', $user->email)->exists() && $queued() === 0, 'Stale job changed recovery state after the address was reassigned');
+                $runner->pass($case, 'An email reassignment committed under RBAC while the worker held the reservation; neither account received a token');
             } else {
+                wcExpect($recovery, 'ok');
+                $runner->finish($recovery);
+                wcCheck(! $tokenIssued() && $queued() === 1, 'HTTP recovery did not complete with encrypted admission only');
+                $recovery = wcWorker($fails ? 'recovery-failed' : 'recovery-sent', $s, null, null, null, $user, $key);
                 wcExpect($recovery, 'mail');
                 wcCheck($tokenIssued(), 'Recovery reached the transport before committing token issuance');
                 $contact = wcWorker('captcha-contact', $s, null, null, null, $root, $key);
@@ -382,8 +457,12 @@ $runner->run(function () use ($runner, $argv) {
                 fflush($recovery[1][0]);
                 wcExpect($recovery, 'ok');
                 $runner->finish($recovery);
-                wcCheck($tokenIssued(), 'Broker did not retain its token and throttle');
-                $runner->pass($case, 'Protected contact and settings changes committed while recovery transport was paused');
+                wcCheck($tokenIssued() && $queued() === 0, 'Broker did not retain its token and throttle or recovery did not drain');
+                if ($fails) {
+                    $failed = DB::table('failed_jobs')->where('queue', ProcessPasswordRecovery::QUEUE)->sole();
+                    wcCheck(str_contains($failed->exception, 'Password recovery processing failed.') && ! str_contains($failed->exception, 'transport diagnostic') && ! str_contains($failed->payload.$failed->exception, $user->email), 'Failure diagnostics contain sensitive recovery data');
+                }
+                $runner->pass($case, 'HTTP admission finished before transport; protected contact and settings changes committed while the worker transport was paused');
             }
             $settings->delete();
 

@@ -139,12 +139,20 @@ function enhanceForms() {
     });
 }
 
-function enhanceEditors() {
+async function enhanceEditors() {
     const legacy = 'textarea[data-admin-rich-text="fallback"]';
-    const useSummernote = typeof window.jQuery?.fn.summernote === 'function';
-    if (useSummernote) {
-        document.querySelectorAll(legacy).forEach((editor) => {
-            window.jQuery(editor).summernote({
+    const editors = document.querySelectorAll(legacy);
+    let summernote;
+    if (editors.length && document.querySelector('meta[name="admin-rich-text"][content="summernote"]')) {
+        try {
+            ({ default: summernote } = await import('./admin-summernote.js'));
+        } catch {
+            // TinyMCE or the textarea stays usable if the enhancement cannot load.
+        }
+    }
+    if (summernote) {
+        editors.forEach((editor) => {
+            summernote(editor).summernote({
                 height: 320,
                 toolbar: [
                     ['style', ['style']],
@@ -162,7 +170,7 @@ function enhanceEditors() {
 
     if (!window.tinymce) return;
 
-    const selector = useSummernote ? 'textarea.tinymce-editor' : 'textarea.tinymce-editor, ' + legacy;
+    const selector = summernote ? 'textarea.tinymce-editor' : 'textarea.tinymce-editor, ' + legacy;
     if (!document.querySelector(selector)) return;
 
     window.tinymce.init({

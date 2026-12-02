@@ -49,7 +49,7 @@ class NewPasswordController extends Controller
             $captcha->assertCurrent(CaptchaScope::ResetPassword, $stamp);
 
             return Password::reset(
-                $request->only('email', 'password', 'password_confirmation', 'token'),
+                $request->only('email', 'password', 'password_confirmation', 'token') + ['is_active' => true, 'suspended_at' => null],
                 function (User $user) use ($request) {
                     $user->forceFill([
                         'password' => Hash::make($request->password),
@@ -68,6 +68,6 @@ class NewPasswordController extends Controller
         return $status == Password::PASSWORD_RESET
                     ? redirect()->route('login')->with('status', __($status))
                     : back()->withInput($request->only('email'))
-                        ->withErrors(['email' => __($status)]);
+                        ->withErrors(['email' => __(Password::INVALID_TOKEN)]);
     }
 }

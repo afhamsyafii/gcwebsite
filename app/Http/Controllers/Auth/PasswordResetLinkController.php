@@ -3,69 +3,42 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
-use App\Models\User;
+use App\Services\Auth\PasswordRecovery;
 use App\Services\Forms\CaptchaScope;
 use App\Services\Forms\Recaptcha;
-use Illuminate\Auth\Events\PasswordResetLinkSent;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Password;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
-use SensitiveParameter;
 use Throwable;
 
 class PasswordResetLinkController extends Controller
 {
-    /**
-     * Display the password reset link request view.
-     */
     public function create(): View
     {
         return view('auth.forgot-password');
     }
 
-    /**
-     * Handle an incoming password reset link request.
-     *
-     * @throws ValidationException
-     */
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, PasswordRecovery $recovery): RedirectResponse
     {
-        $request->validate([
-            'email' => ['required', 'email'],
+        $data = $request->validate([
+            'email' => ['required', 'email', 'max:254'],
         ]);
 
         $captcha = app(Recaptcha::class);
         $stamp = $captcha->verifyFor(CaptchaScope::ForgotPassword, $request->input('g-recaptcha-response'), authRequest: $request);
-        $deliver = null;
-        DB::transaction(function () use ($request, $captcha, $stamp, &$deliver) {
-            $captcha->assertCurrent(CaptchaScope::ForgotPassword, $stamp);
 
-            // Let the broker enforce throttling and issue the token while CAPTCHA settings are current.
-            Password::sendResetLink($request->only('email'), function (User $user, #[SensitiveParameter] string $token) use (&$deliver): void {
-                $deliver = fn () => $this->deliver($user, $token);
-            });
-        });
-
-        $deliver?->__invoke();
-
-        return back()->with('status', __('If this address is eligible, a password reset link may arrive. If no email arrives, wait a few minutes before trying again.'));
-    }
-
-    private function deliver(User $user, #[SensitiveParameter] string $token): void
-    {
         try {
-            $user->sendPasswordResetNotification($token);
+            if ($recovery->admit($data['email'], $captcha, $stamp)) {
+                return back()->with('status', __('If this address is eligible, a password reset link may arrive. If no email arrives, wait a few minutes before trying again.'));
+            }
+        } catch (ValidationException $exception) {
+            throw $exception;
         } catch (Throwable) {
-            // The transport may have accepted the message before failing. Keep the broker's token and throttle intact.
-            Log::warning('Password recovery mail delivery could not be confirmed.');
-
-            return;
+            Log::warning('Password recovery queue admission failed.');
         }
 
-        event(new PasswordResetLinkSent($user));
+        return back()->withErrors(['email' => __('Password recovery is temporarily unavailable. Please try again shortly.')]);
     }
 }

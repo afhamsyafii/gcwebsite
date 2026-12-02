@@ -3,7 +3,7 @@
     <h1 class="mb-3 text-xl font-semibold text-gray-900 dark:text-gray-100">{{ __('Forgot your password?') }}</h1>
 
     <div class="mb-4 text-sm text-gray-600 dark:text-gray-400">
-        {{ __('Forgot your password? No problem. Just let us know your email address and we will email you a password reset link that will allow you to choose a new one.') }}
+        {{ __('Enter your email address to request a password reset link.') }}
     </div>
 
     <!-- Session Status -->

@@ -95,7 +95,7 @@ Career::create(['uuid' => (string) Str::uuid(), 'career_title' => 'Test Engineer
 $knowledge = KnowledgeCategory::create(['name' => 'Getting Started', 'slug' => 'getting-started']);
 KnowledgeArticle::create(['category_id' => $knowledge->id, 'title' => 'Synthetic Guide', 'slug' => 'synthetic-guide',
     'excerpt' => 'A short sample guide.', 'content' => '<p>Local visual fixture.</p>', 'status' => 'published', 'published_at' => now()->subDay()]);
-Page::create(['page_name' => 'Synthetic Custom Page', 'slug' => 'synthetic-custom-page', 'is_active' => true, 'page_content' => '<p>Local page fixture.</p>']);
+Page::create(['page_name' => 'Synthetic Custom Page', 'slug' => 'synthetic-custom-page', 'is_active' => true, 'page_content' => '<p><a class="glightbox" href="/services">Open service catalogue</a></p>']);
 
 $menu = Menu::create(['menu_name' => 'Public Navigation', 'location_name' => 'header', 'visibility' => true]);
 $parent = $menu->items()->create(['item_name' => 'Explore', 'url' => '/services', 'visibility' => true, 'sort_order' => 0]);
