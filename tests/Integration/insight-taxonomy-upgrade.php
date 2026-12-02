@@ -75,6 +75,8 @@ verifyTaxonomyUpgrade(Artisan::call('insights:taxonomy-preflight') === 0, 'Valid
 verifyTaxonomyUpgrade(Artisan::call('migrate', ['--path' => [$latest], '--force' => true]) === 0, 'Forward migration did not complete.');
 verifyTaxonomyUpgrade($snapshot() === $reconciled, 'Forward migration changed business records.');
 verifyTaxonomyUpgrade(Artisan::call('migrate', ['--force' => true]) === 0 && str_contains(Artisan::output(), 'Nothing to migrate'), 'Applied migration was not stable.');
+$migration->up(); // Resume after DDL committed but before the migration ledger was updated.
+verifyTaxonomyUpgrade($snapshot() === $reconciled, 'Resumed migration changed business records.');
 
 foreach (['insight_categories' => $category, 'insight_tags' => $tag] as $table => $id) {
     try {

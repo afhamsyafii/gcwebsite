@@ -30,6 +30,7 @@ it('maintains product identity and pricing when staff hide and republish a produ
     $this->put(route('products.update', $product), array_replace($payload, ['status' => '0']))->assertRedirect(route('products.index'));
     expect(Product::active()->whereKey($product->id)->exists())->toBeFalse();
     $this->get('/software-solutions')->assertOk()->assertDontSee($product->product_name);
+    $this->get('/')->assertOk()->assertDontSee($product->product_name);
 
     unset($payload['status']);
     $payload['_version'] = Administration::version($product->refresh());
@@ -39,6 +40,7 @@ it('maintains product identity and pricing when staff hide and republish a produ
     $this->put(route('products.update', $product), $payload + ['status' => '1'])->assertRedirect(route('products.index'));
     expect(Product::active()->whereKey($product->id)->exists())->toBeTrue();
     $this->get('/software-solutions')->assertOk()->assertSee($product->product_name);
+    $this->get('/')->assertOk()->assertSee($product->product_name);
     expect($product->pricing()->pluck('id')->all())->toBe([$price->id]);
     expect($product->features()->pluck('feature_title')->all())->toBe(['Existing feature']);
 });
@@ -71,5 +73,8 @@ it('rejects foreign, self and descendant menu parents and round-trips selected d
     ]))->assertRedirect(route('menu.items.index', $menu));
     expect($parent->fresh()->page_id)->toBeNull();
     expect($parent->fresh()->url)->toBe('/about-us');
+    $this->post(route('menu.items.store'), $values + ['menu_id' => $menu->id, 'parent_id' => $child->id])
+        ->assertRedirect(route('menu.items.index', $menu));
+    $this->assertDatabaseHas('menu_items', ['menu_id' => $menu->id, 'parent_id' => $child->id, 'page_id' => $page->id, 'url' => $target]);
     $this->assertDatabaseHas('security_audit_logs', ['action' => 'menu_item.updated', 'subject' => 'menu_item:'.$parent->id]);
 });

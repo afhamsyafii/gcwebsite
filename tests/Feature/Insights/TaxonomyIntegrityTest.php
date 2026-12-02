@@ -38,7 +38,9 @@ it('renders taxonomy routes and preserves the modal workflow and scoped validati
     $first = $model::create(['name' => 'Original record']);
     $second = $model::create(['name' => 'Already taken']);
     $this->actingAs(taxonomyRoot());
-    $this->get(route($base.'.index'))->assertOk()->assertSee($title)->assertSee('Original record')->assertSee('data-bs-target="#taxonomy-'.$first->id.'"', false);
+    $this->get(route($base.'.index'))->assertOk()->assertSee($title)->assertSee('Original record')
+        ->assertSee('data-bs-target="#taxonomy-'.$first->id.'"', false)
+        ->assertSee('name="_version" value="'.CmsPublishing::version($first->fresh()).'"', false);
     $this->get(route($base.'.create'))->assertOk()->assertSee('name="name"', false);
     $this->get(route($base.'.edit', $first))->assertOk()->assertSee('value="Original record"', false);
     $this->get(route($base.'.show', $first))->assertRedirect(route($base.'.index').'#taxonomy-record-'.$first->id);

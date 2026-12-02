@@ -65,14 +65,14 @@ return new class extends Migration
             ['insight_categories', 'insights', 'category_id'],
             ['insight_tags', 'insight_pivot_tags', 'tag_id'],
         ] as [$parent, $child, $column]) {
-            DB::unprepared("CREATE TRIGGER {$parent}_restrict_delete BEFORE DELETE ON $parent
+            DB::unprepared("CREATE TRIGGER IF NOT EXISTS {$parent}_restrict_delete BEFORE DELETE ON $parent
                 WHEN EXISTS (SELECT 1 FROM $child WHERE $column = OLD.id)
                 BEGIN SELECT RAISE(ABORT, 'insight_taxonomy_in_use'); END");
 
             // SQLite REPLACE can bypass DELETE triggers when recursive_triggers is off.
             // Guard the conflicting parent on INSERT and UPDATE without rebuilding tables.
             foreach (['insert' => '', 'update' => 'AND existing.id <> OLD.id'] as $event => $exclude) {
-                DB::unprepared("CREATE TRIGGER {$parent}_restrict_replace_$event BEFORE $event ON $parent
+                DB::unprepared("CREATE TRIGGER IF NOT EXISTS {$parent}_restrict_replace_$event BEFORE $event ON $parent
                     WHEN EXISTS (SELECT 1 FROM $parent AS existing
                         JOIN $child AS referenced ON referenced.$column = existing.id
                         WHERE (existing.id = NEW.id OR existing.name = NEW.name) $exclude)

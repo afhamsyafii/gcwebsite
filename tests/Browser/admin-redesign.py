@@ -211,6 +211,7 @@ with sync_playwright() as playwright:
     page.get_by_role("button", name="Add Category").click()
     dialog = page.get_by_role("dialog", name="Add Category")
     expect(dialog).to_be_visible()
+    expect(dialog).to_be_focused()
     page.keyboard.press("Escape")
     expect(page.get_by_role("button", name="Add Category")).to_be_focused()
     show(page, "/admin/partners")

@@ -30,6 +30,9 @@ final class CmsPublishing
         if ($record instanceof PageGroup) {
             unset($state['pages_count']); // withCount is presentation data, not persisted group state.
         }
+        if ($record instanceof InsightCategory) {
+            unset($state['insights_count']);
+        }
         ksort($state);
         if ($record instanceof Insight) {
             $state['tags'] = $record->tags()->orderBy('insight_tags.id')->pluck('insight_tags.id')->map(fn ($id) => (string) $id)->all();
