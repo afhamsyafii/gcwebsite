@@ -313,6 +313,23 @@ it('generates unique safe article anchors and normalises legacy headings in the 
     $this->get('/insights/'.$brief->slug)->assertOk()->assertDontSee('In this article');
 });
 
+it('reserves the related stories heading while keeping legacy article contents links unique', function () {
+    $record = insightsPublicRecord();
+    insightsPublicRecord(['title' => 'Related editorial story']);
+    $original = '<h2 id="insight-related">Article discussion</h2><h2 id="legacy-anchor">Legacy heading</h2><p>'
+        .str_repeat('Digital systems support a practical workflow. ', 36).'</p>';
+    DB::table('insights')->where('id', $record->id)->update(['content' => $original]);
+
+    $page = $this->get('/insights/'.$record->slug)->assertOk()->assertSee('Continue reading.')
+        ->assertSee('href="#legacy-anchor"', false)->assertSee('id="legacy-anchor"', false);
+    expect(substr_count($page->getContent(), 'id="insight-related"'))->toBe(1);
+    $page->assertSee('href="#insight-section-article-discussion"', false)
+        ->assertSee('<h2 id="insight-section-article-discussion">Article discussion</h2>', false);
+    expect(array_column($page->viewData('reading')['toc'], 'id'))
+        ->toBe(['insight-section-article-discussion', 'legacy-anchor']);
+    expect($record->fresh()->getRawOriginal('content'))->toBe($original);
+});
+
 it('shares the same verified canonical URL as the article head and ranks related records by category before topic', function () {
     $insight = insightsPublicRecord(['slug' => 'canonical-news']);
     $topic = InsightTag::create(['name' => 'Shared topic']);

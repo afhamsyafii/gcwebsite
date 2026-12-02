@@ -22,7 +22,7 @@ final class Article
         $xpath = new DOMXPath($document);
         $ids = array_fill_keys([
             'header01', 'header', 'navmenu', 'openSideMenu', 'footer', 'sideMenu',
-            'closeSideMenu', 'sideMenuOverlay', 'insight-title', 'insight-contents', 'insight-url',
+            'closeSideMenu', 'sideMenuOverlay', 'insight-title', 'insight-contents', 'insight-related', 'insight-url',
         ], true);
 
         foreach ($xpath->query('.//*[@id]', $body) as $element) {
