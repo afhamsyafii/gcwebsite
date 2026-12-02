@@ -122,7 +122,7 @@ $runner->run(function () use ($runner, $argv) {
             return;
         }
 
-        if (str_starts_with($mode, 'captcha-') || $mode === 'recovery-admit') {
+        if (str_starts_with($mode, 'captcha-') || str_starts_with($mode, 'recovery-admit')) {
             Http::preventStrayRequests();
             Http::fake(function () {
                 wcCheck(DB::transactionLevel() === 0, 'Provider verification held a transaction open');
@@ -132,15 +132,25 @@ $runner->run(function () use ($runner, $argv) {
                 return Http::response(['success' => true, 'hostname' => 'goldcheers.com.my', 'challenge_ts' => now()->toIso8601String()]);
             });
             try {
-                if ($mode === 'recovery-admit') {
+                if (str_starts_with($mode, 'recovery-admit')) {
                     $user = User::findOrFail($actorId);
                     $session = app('session')->driver();
                     $session->start();
                     $request = Request::create('/forgot-password', 'POST', ['email' => $user->email, 'g-recaptcha-response' => 'synthetic-recovery-challenge']);
                     $request->setLaravelSession($session);
                     app()->instance('request', $request);
+                    if ($mode === 'recovery-admit-bounded') {
+                        wcSay('ready');
+                    }
                     $response = app()->call([app(PasswordResetLinkController::class), 'store'], ['request' => $request]);
-                    wcCheck($response->getStatusCode() === 302 && $session->has('status'), 'Recovery did not return its generic result');
+                    wcCheck($response->getStatusCode() === 302, 'Recovery did not redirect');
+                    if ($mode === 'recovery-admit-bounded') {
+                        $errors = $session->get('errors');
+                        wcCheck($session->has('status') || $errors?->has('email'), 'Recovery returned no feedback');
+
+                        return;
+                    }
+                    wcCheck($session->has('status'), 'Recovery did not return its generic result');
                 } elseif ($mode === 'captcha-form') {
                     $form = CustomForm::findOrFail((int) $key);
                     $session = app('session')->driver();
@@ -350,6 +360,35 @@ $runner->run(function () use ($runner, $argv) {
             wcCheck(count($disk->allFiles($folder)) === $before + ($revoked ? 0 : 1) && $disk->get($original) === $bytes, 'Original or unadopted file state was inconsistent.');
             wcCheck($current->$name === ($revoked ? 'Previous logo' : 'Winning logo') && $disk->get($current->file_path) === $bytes, 'Winning logo reference did not match the final bytes.');
             $runner->pass($case, 'Independent staged requests respected current authorization and record version.');
+
+            continue;
+        }
+        if ($case === 'recovery.concurrent-cap') {
+            $queue = DB::table('jobs')->where('queue', ProcessPasswordRecovery::QUEUE);
+            wcCheck(! RecaptchaSetting::exists() && $queue->count() === 0, 'Recovery cap requires a fresh settings and queue fixture');
+            DB::table('jobs')->insert(array_fill(0, 249, [
+                'queue' => ProcessPasswordRecovery::QUEUE,
+                'payload' => '{}',
+                'attempts' => 0,
+                'available_at' => now()->timestamp,
+                'created_at' => now()->timestamp,
+            ]));
+            $user = User::factory()->create();
+            $workers = Rbac::mutate(function () use ($s, $user, $key) {
+                $first = wcWorker('recovery-admit-bounded', $s, null, null, null, $user, $key);
+                $second = wcWorker('recovery-admit-bounded', $s, null, null, null, $user, $key);
+                wcExpect($first, 'ready');
+                wcExpect($second, 'ready');
+
+                return [$first, $second];
+            });
+            foreach ($workers as $worker) {
+                $runner->finish($worker);
+            }
+            wcCheck($queue->count() === 250, 'Concurrent requests exceeded the queue cap or did not fill the last slot');
+            wcCheck(! DB::table('password_reset_tokens')->where('email', $user->email)->exists(), 'Admission issued a recovery token');
+            $queue->delete();
+            $runner->pass($case, 'Two independent admissions competed for one queue slot before any CAPTCHA settings row existed');
 
             continue;
         }

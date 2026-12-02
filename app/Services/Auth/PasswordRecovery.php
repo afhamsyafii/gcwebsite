@@ -36,9 +36,11 @@ final class PasswordRecovery
         }
 
         return DB::transaction(function () use ($email, $captcha, $stamp, $queue) {
+            // Always serialize the cap check, including before a CAPTCHA settings row exists.
+            // Match the RBAC-then-CAPTCHA lock order used by settings and password updates.
+            Rbac::lock();
             $captcha->assertCurrent(CaptchaScope::ForgotPassword, $stamp);
 
-            // The settings row serializes this cap check with other admissions.
             if ($queue->size(ProcessPasswordRecovery::QUEUE) >= self::MAX_JOBS) {
                 return false;
             }
