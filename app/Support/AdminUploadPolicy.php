@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Services\Branding\Images;
 use App\Services\Clients\FileStorage;
+use App\Services\Website\OrganisationLogoFiles;
 
 final class AdminUploadPolicy
 {
@@ -24,8 +25,7 @@ final class AdminUploadPolicy
         $knowledge = 'Stored privately and served only when eligible for public access.';
         [$formats, $kilobytes, $hint] = match ($policy) {
             'client' => [$jpg, FileStorage::MAX_KB, "Recommended 600 × 300 px (2:1), with transparency where appropriate. Keep the logo’s proportions. $raster Stored privately and served publicly only while published. Leave empty when editing to keep the current logo."],
-            'partner', 'institution-edit' => [$gif, 2048, "Recommended 600 × 300 px (2:1). $public"],
-            'institution-create' => ["$jpg, $docs", 4096, 'For logos, 600 × 300 px (2:1) is recommended. Uploads use public storage. Use only files approved for public access.'],
+            'organisation-logo' => [$gif, OrganisationLogoFiles::MAX_KB, "Recommended 600 × 300 px (2:1). Keep the logo’s proportions. $raster Approved logos are stored publicly. Leave empty when editing to keep the current logo."],
             'company-logo' => [$gif, Images::LIMITS['logo_path'], "Recommended 600 × 200 px (3:1). $raster $public"],
             'favicon' => ['ICO, PNG, JPG, GIF', Images::LIMITS['favicon_path'], "Recommended 64 × 64 px (1:1). $raster For a standard ICO, use up to 64 validated PNG or uncompressed DIB frames, each at most 256 × 256 px. $public"],
             'product' => [$gif, 2048, "Recommended 512 × 512 px (1:1). $raster $public"],

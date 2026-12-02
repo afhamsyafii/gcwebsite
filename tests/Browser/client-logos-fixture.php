@@ -2,6 +2,7 @@
 
 use App\Models\Client;
 use App\Models\Institution;
+use App\Models\Partner;
 use App\Models\User;
 use App\Services\Clients\ClientFiles;
 use Illuminate\Contracts\Console\Kernel;
@@ -41,3 +42,4 @@ if (count(glob($root.'/*.png')) !== 28) {
     throw new RuntimeException('Synthetic Client files were not stored in the fixture root.');
 }
 Institution::create(['institution_name' => 'Synthetic Institution', 'file_path' => '']);
+Partner::create(['partner_name' => 'Synthetic Business Partner', 'file_path' => '']);

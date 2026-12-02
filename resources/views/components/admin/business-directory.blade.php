@@ -34,8 +34,9 @@
                                     @if($designation)<td>{{ $record->employee_designation }}</td>@endif
                                     @if($module === 'employees')<td>{{ $record->is_public ? 'Visible' : 'Hidden' }}</td>@endif
                                     <td>
-                                        @if(\App\Support\PublicImages::path($record->file_path))
-                                            <img class="admin-table-image" src="{{ \App\Support\PublicImages::url($record->file_path) }}" width="72" height="44" alt="" loading="lazy">
+                                        @php($image = in_array($module, ['partners', 'institutions'], true) ? \App\Services\Website\OrganisationLogoFiles::url($record->file_path) : \App\Support\PublicImages::availableUrl($record->file_path))
+                                        @if($image)
+                                            <img class="admin-table-image" src="{{ $image }}" width="72" height="44" alt="" loading="lazy">
                                         @else
                                             <span class="text-body-secondary">No image</span>
                                         @endif
@@ -50,7 +51,7 @@
                                                     <li>
                                                         <form action="{{ route($module.'.destroy', $record) }}" method="POST" onsubmit="return confirm('Delete this record?');">
                                                             @csrf @method('DELETE')
-                                                            @if($module === 'employees')
+                                                            @if(in_array($module, ['employees', 'partners', 'institutions'], true))
                                                                 <input type="hidden" name="_version" value="{{ \App\Services\Website\Administration::version($record) }}">
                                                             @endif
                                                             <button type="submit" class="dropdown-item text-danger"><i class="bi bi-trash me-2" aria-hidden="true"></i>Delete {{ $singular }}</button>

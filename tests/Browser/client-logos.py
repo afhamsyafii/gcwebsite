@@ -1,6 +1,7 @@
 """Verify the logo catalogue and upload UI against isolated synthetic CMS fixtures."""
 
 import os
+import re
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
@@ -118,14 +119,30 @@ with sync_playwright() as playwright:
                     audit(page, f"Client {name}", ".admin-editor-form")
                 capture(page, f"admin-clients-{name}", full_page=False)
 
-            for name, path, limit, extensions in [
-                ("create", "/admin/institutions/create", "4 MB", ".jpg,.jpeg,.png,.pdf,.doc,.docx"),
-                ("edit", "/admin/institutions/1/edit", "2 MB", ".jpg,.jpeg,.png,.gif"),
-            ]:
-                assert page.goto(BASE + path).status == 200
-                expect(page.locator("#file_path")).to_have_attribute("accept", extensions)
-                expect(page.locator("#file_path-help")).to_contain_text(limit)
-                capture(page, f"admin-institution-{name}", full_page=False)
+            # Institution and Partner admin directory -> edit or create -> accurate logo upload controls.
+            for width in (1440, 390):
+                page.set_viewport_size({"width": width, "height": 960})
+                for module, label in [("institutions", "Institution"), ("partners", "Partner")]:
+                    for action, path in [("list", ""), ("create", "/create"), ("edit", "/1/edit")]:
+                        assert page.goto(BASE + f"/admin/{module}{path}").status == 200
+                        heading = module.capitalize() if action == "list" else f"{action.capitalize()} {label}"
+                        expect(page.get_by_role("heading", level=1, name=heading)).to_be_visible()
+                        assert page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1")
+                        if action != "list":
+                            upload = page.get_by_label("Upload image")
+                            expect(upload).to_have_attribute("accept", ".jpg,.jpeg,.png,.gif")
+                            expect(upload).to_have_attribute("aria-describedby", "file_path-help")
+                            expect(page.locator("#file_path-help")).to_contain_text("Maximum 2 MB")
+                            expect(page.locator("#file_path-help")).to_contain_text("6,000 px per side and 20 megapixels")
+                            expect(page.locator("#file_path-help")).to_contain_text("600 × 300 px")
+                            if action == "edit":
+                                expect(page.locator('input[name="_version"]')).to_have_attribute("value", re.compile("[a-f0-9]{64}"))
+                            if action == "create" and width == 1440:
+                                with open(Path(os.environ["DB_DATABASE"]).parent / "fixture.png", "rb") as logo:
+                                    upload.set_input_files({"name": "preview.png", "mimeType": "image/png", "buffer": logo.read()})
+                                expect(page.get_by_alt_text("Selected image preview")).to_be_visible()
+                        capture(page, f"admin-{module}-{action}-{width}", full_page=False)
+            page.set_viewport_size({"width": 1440, "height": 960})
 
             assert page.goto(BASE + "/admin/corporate-profile").status == 200
             add = page.locator("[data-profile-rows]").filter(has=page.get_by_role("button", name="Add milestone")).get_by_role("button", name="Add milestone")

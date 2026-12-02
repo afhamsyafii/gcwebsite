@@ -9,13 +9,16 @@
     <form class="admin-editor-form" method="POST" enctype="multipart/form-data"
           action="{{ $record ? route($module.'.update', $record) : route($module.'.store') }}">
         @csrf
-        @if($record)@method('PUT')@endif
+        @if($record)
+            @method('PUT')
+            <input type="hidden" name="_version" value="{{ \App\Services\Website\Administration::version($record) }}">
+        @endif
 
         <x-admin.form-section :title="ucfirst($singular).' details'">
             <div class="row g-3">
                 <div class="{{ $employee ? 'col-md-6' : 'col-12' }}">
                     <label class="form-label" for="{{ $nameField }}">Name <span aria-hidden="true">*</span></label>
-                    <input class="form-control" id="{{ $nameField }}" name="{{ $nameField }}" value="{{ old($nameField, $record?->$nameField) }}" required
+                    <input class="form-control" id="{{ $nameField }}" name="{{ $nameField }}" maxlength="255" value="{{ old($nameField, $record?->$nameField) }}" required
                         @error($nameField) aria-invalid="true" aria-describedby="{{ $nameField }}-error" @enderror>
                     <x-admin.field-error :name="$nameField" :id="$nameField"/>
                 </div>
@@ -49,8 +52,8 @@
 
         <x-admin.form-section title="Image">
             <x-admin.image-input id="file_path" name="file_path" label="Upload image"
-                :policy="$module === 'partners' ? 'partner' : ($record ? 'institution-edit' : 'institution-create')" :required="! $record"
-                :current="\App\Support\PublicImages::path($record?->file_path) ? \App\Support\PublicImages::url($record->file_path) : null"/>
+                policy="organisation-logo" :required="! $record"
+                :current="\App\Services\Website\OrganisationLogoFiles::url($record?->file_path)"/>
         </x-admin.form-section>
 
         <div class="admin-form-actions mt-0">

@@ -12,7 +12,9 @@ use App\Models\CorporateProfile;
 use App\Models\CustomForm;
 use App\Models\Employee;
 use App\Models\FormSubmission;
+use App\Models\Institution;
 use App\Models\Notification;
+use App\Models\Partner;
 use App\Models\Product;
 use App\Models\RecaptchaSetting;
 use App\Models\Role;
@@ -25,6 +27,8 @@ use App\Services\Website\Administration;
 use App\Services\Website\ContactAdministration;
 use App\Services\Website\ContactSubmissions;
 use App\Services\Website\NotificationAdministration;
+use App\Services\Website\OrganisationLogoAdministration;
+use App\Services\Website\OrganisationLogoFiles;
 use App\Services\Website\PublicImageUploads;
 use App\Support\CmsHtml;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -156,6 +160,14 @@ $runner->run(function () use ($runner, $argv) {
         $employee = $employeeId > 0 ? Employee::findOrFail($employeeId) : null;
         $corporate = str_starts_with($mode, 'profile-') ? CorporateProfile::current() : null;
         $operation = function (string $op) use ($actor, $epoch, $serviceId, $service, $contactId, $noteId, $product, $key, $version, $mode, $corporate, $employee) {
+            if (in_array($op, ['logo-institution', 'logo-partner'], true)) {
+                [$id, $submitted] = explode(':', $key);
+                $record = $op === 'logo-institution' ? Institution::findOrFail($id) : Partner::findOrFail($id);
+                $image = new UploadedFile(public_path('img/default-logo.png'), 'logo.png', 'image/png', null, true);
+                $label = str_ends_with($mode, '-held') ? 'Winning logo' : 'Staged logo';
+
+                return app(OrganisationLogoAdministration::class)->save($actor, $epoch, $record, $label, $image, $submitted);
+            }
             if (in_array($op, ['accept', 'quote'])) {
                 return app(ContactSubmissions::class)->accept($key, wcFields(), $op === 'quote' ? (int) $serviceId : null);
             }
@@ -289,6 +301,45 @@ $runner->run(function () use ($runner, $argv) {
         $staff->refresh();
         $s = Service::create(['service_title' => 'Synthetic service', 'service_slug' => 'concurrent-'.Str::uuid(), 'service_desc' => 'Existing description', 'service_content' => '<p>Existing formatting</p>', 'file_path' => '', 'service_icon' => 'bi bi-briefcase'])->fresh();
         $key = hash('sha256', $case.':'.$s->id);
+        if (str_starts_with($case, 'institution.') || str_starts_with($case, 'partner.')) {
+            [$singular, $scenario] = explode('.', $case);
+            $revoked = $scenario === 'revoked-logo';
+            $folder = $singular === 'institution' ? OrganisationLogoFiles::INSTITUTION_FOLDER : OrganisationLogoFiles::PARTNER_FOLDER;
+            $model = $singular === 'institution' ? Institution::class : Partner::class;
+            $name = $singular.'_name';
+            $disk = Storage::disk('public');
+            $original = $folder.'/'.Str::uuid().'.png';
+            $bytes = file_get_contents(public_path('img/default-logo.png'));
+            $disk->put($original, $bytes);
+            $record = $model::create([$name => 'Previous logo', 'file_path' => $original])->fresh();
+            $before = count($disk->allFiles($folder));
+            $key = $record->id.':'.Administration::version($record);
+            $editor = $root;
+            if ($revoked) {
+                $roleToRevoke = app(RbacAdministration::class)->role($root, null, ['name' => $singular.' logo fixture', 'permissions' => [$record->getTable().'.update']]);
+                $editor = User::factory()->create();
+                app(RbacAdministration::class)->assign($root, $editor, ['roles' => [$roleToRevoke->id], 'cms_access' => true, 'is_active' => true]);
+                $editor->refresh();
+            }
+            $first = wcWorker($revoked ? 'role-held' : 'logo-'.$singular.'-held', $s, null, null, null, $editor, $key);
+            wcExpect($first, 'held');
+            $second = wcWorker('logo-'.$singular, $s, null, null, null, $editor, $key);
+            wcExpect($second, 'attempting');
+            wcCheck(count($disk->allFiles($folder)) === $before + ($revoked ? 1 : 2), 'The second independent request did not stage before the lock.');
+            fwrite($first[1][0], "continue\n");
+            fflush($first[1][0]);
+            wcExpect($first, 'ok');
+            wcExpect($second, $revoked ? 'blocked:AuthenticationException' : 'blocked:409');
+            $runner->finish($first);
+            $runner->finish($second);
+
+            $current = $record->fresh();
+            wcCheck(count($disk->allFiles($folder)) === $before + ($revoked ? 0 : 1) && $disk->get($original) === $bytes, 'Original or unadopted file state was inconsistent.');
+            wcCheck($current->$name === ($revoked ? 'Previous logo' : 'Winning logo') && $disk->get($current->file_path) === $bytes, 'Winning logo reference did not match the final bytes.');
+            $runner->pass($case, 'Independent staged requests respected current authorization and record version.');
+
+            continue;
+        }
         if (str_starts_with($case, 'recovery.')) {
             $fails = $case === 'recovery.failed-mail';
             $scopes = $fails ? ['contact' => true] : ['contact' => true, 'forgot_password' => true];

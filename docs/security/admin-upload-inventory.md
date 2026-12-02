@@ -13,9 +13,8 @@ This inventory maps active forms and their server rules. Pixel recommendations a
 | Corporate Profile repeatable milestone images | Same image policy as Corporate Profile hero. Up to 40 milestone rows. | 1080 × 648, 5:3, matching the 360 × 216 timeline image |
 | Services cover | `ServiceController` and `PublicImageUploads`. JPG, JPEG, PNG, GIF, 2 MB and raster bounds. Public disk. The icon control selects a CSS icon class. | 1600 × 1000, 8:5 |
 | Products logo, create and edit | `ProductController` and `PublicImageUploads`. JPG, JPEG, PNG, GIF, 2 MB and raster bounds. Required on create. Public disk. | 512 × 512, 1:1 |
-| Partner logo, create and edit | `PartnerController`. JPG, JPEG, PNG, GIF, 2 MB. Required on create. Public disk. | 600 × 300, 2:1 |
-| Institution asset, create | `InstitutionController::store`. JPG, JPEG, PNG, PDF, DOC, DOCX, 4 MB. Required. Public disk. See SEC-05. | 600 × 300, 2:1 for logos |
-| Institution asset, edit | `InstitutionController::update`. JPG, JPEG, PNG, GIF, 2 MB. Public disk. | 600 × 300, 2:1 |
+| Partner logo, create and edit | `PartnerController`, `OrganisationLogoFiles` and `Branding\Images`. JPG, JPEG, PNG, GIF, 2 MB and raster bounds. Complete frame validation for GIF. Required on create. Public `partner_images` folder. | 600 × 300, 2:1 |
+| Institution logo, create and edit | Same policy as Partner. Public `institution_logos` folder. Historical URLs require content validation. [SEC-05 remediation](institution-partner-logo-security.md) | 600 × 300, 2:1 |
 | Client logo, create and edit | `ClientController`, `Clients\\FileStorage`, `Branding\\Images`. JPG, JPEG, PNG, 4 MB input and processed, raster bounds. Required on create. Physically private, served publicly only while published. | 600 × 300, 2:1 |
 | Accomplishment image, create and edit | `AccomplishmentController` and `PublicImageUploads`. JPG, JPEG, PNG, 4 MB and raster bounds. Required on create. Public disk. | 1200 × 900, 4:3 |
 | Employee portrait | `EmployeeController` and `PublicImageUploads`. JPG, JPEG, PNG, GIF, 2 MB and raster bounds. Public disk. | 800 × 1000, 4:5 |
@@ -34,4 +33,4 @@ Raster bounds in this table are 6,000 px per side and 20 million pixels. Applica
 
 The registered Custom Pages rich-text picker uses existing public media and image URLs. Other active rich-text editors do not upload binary files. The unfinished Media Library has no registered admin routes. Legacy news views were not enabled. The lightweight account profile partial is active for the alternate profile layout, so it receives matching guidance. The Bootstrap file picker shows filenames. Client, company and other existing previews handle image data through DOM APIs, with no filename interpolation into HTML.
 
-Institution create and edit intentionally describe their respective current validators. Changes to public document policy belong to the separate Phase 4A finding. [Phase 4A addendum](../audits/PHASE-4A-FINDINGS-ADDENDUM.md)
+Institution and Partner upload guidance reflects their shared logo policy. The Phase 4A addendum records the historical document finding and the production acceptance gate. [Phase 4A addendum](../audits/PHASE-4A-FINDINGS-ADDENDUM.md)
