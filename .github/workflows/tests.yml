@@ -259,11 +259,17 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
-          extensions: gd, mbstring, dom, pdo_mysql, pcntl
+          extensions: gd, mbstring, dom, pdo_mysql, pdo_sqlite, pcntl
           coverage: none
       - run: composer install --prefer-dist --no-interaction --no-progress
       - run: cp .env.example .env && php artisan key:generate
-      - run: php artisan migrate --force
+      - name: Verify data-preserving taxonomy upgrade on SQLite
+        run: php tests/Integration/insight-taxonomy-upgrade.php
+        env:
+          DB_CONNECTION: sqlite
+          DB_DATABASE: ':memory:'
+      - name: Verify data-preserving taxonomy upgrade on MariaDB
+        run: php tests/Integration/insight-taxonomy-upgrade.php
       - name: Run mandatory concurrency scenarios
         shell: bash
         run: |
@@ -272,7 +278,7 @@ jobs:
           php tests/Integration/publishing-concurrency.php 2>&1 | tee "$CONCURRENCY_REPORT_DIR/publishing.log"
       - name: Verify complete exact-commit scenario ledger
         if: ${{ always() }}
-        run: php tests/Integration/verify-concurrency-report.php publishing 12 "$CONCURRENCY_REPORT_DIR/publishing.json" "$CONCURRENCY_RUN_ID" "$CONCURRENCY_COMMIT_SHA"
+        run: php tests/Integration/verify-concurrency-report.php publishing 18 "$CONCURRENCY_REPORT_DIR/publishing.json" "$CONCURRENCY_RUN_ID" "$CONCURRENCY_COMMIT_SHA"
       - name: Retain concurrency ledger and logs
         if: ${{ always() }}
         uses: actions/upload-artifact@v4

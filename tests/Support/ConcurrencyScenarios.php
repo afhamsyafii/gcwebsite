@@ -22,7 +22,10 @@ final class ConcurrencyScenarios
             'careers' => ['vacancy.close-staged', 'vacancy.delete-submit', 'vacancy.submit-delete', 'receipt.duplicate', 'application.stale-status', 'application.revoked-session', 'application.revoked-role', 'application.delete-update', 'application.download-revoked', 'application.double-delete'],
             'insight-views' => ['counter.atomic', 'counter.withdrawal', 'counter.editor-version'],
             'knowledge' => [...array_merge(...array_map(fn ($module) => array_map(fn ($case) => $module.'.'.$case, ['draft', 'conflict', 'revoked', 'row']), ['article', 'faq'])), 'category.cycle', 'category.visibility', 'relation.article-stale', 'relation.faq-stale'],
-            'publishing' => array_merge(...array_map(fn ($module) => array_map(fn ($case) => $module.'.'.$case, ['draft', 'conflict', 'partial', 'revoked', 'permissions', 'row']), ['pages', 'insights'])),
+            'publishing' => [
+                ...array_merge(...array_map(fn ($module) => array_map(fn ($case) => $module.'.'.$case, ['draft', 'conflict', 'partial', 'revoked', 'permissions', 'row']), ['pages', 'insights'])),
+                ...array_map(fn ($case) => 'taxonomy.'.$case, ['duplicate-create', 'duplicate-update', 'category-delete-assignment', 'tag-delete-assignment', 'stale-update', 'revoked']),
+            ],
             default => throw new ConcurrencyFailure('Unknown concurrency suite'),
         };
     }

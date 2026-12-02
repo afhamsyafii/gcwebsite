@@ -3,15 +3,21 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
 use App\Models\Menu;
+use Illuminate\Http\Request;
 
 class MenuController extends Controller
 {
     public function index()
     {
         $menus = Menu::orderBy('sort_order')->get();
+
         return view('admin.menus.index', compact('menus'));
+    }
+
+    public function show(Menu $menu)
+    {
+        return redirect()->route('menu.items.index', $menu);
     }
 
     public function create()
@@ -65,6 +71,7 @@ class MenuController extends Controller
     public function destroy(Menu $menu)
     {
         $menu->delete();
+
         return back()->with('success', 'Menu deleted successfully');
     }
 }

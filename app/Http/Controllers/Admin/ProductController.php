@@ -70,8 +70,8 @@ class ProductController extends Controller
                     abort_unless(hash_equals(Administration::version($current), $request->input('_version')), 409, 'Product changed. Reload before saving.');
                 }
                 $values = $request->only(['product_name', 'product_type', 'product_group', 'product_desc', 'product_url']);
-                if (! $product) {
-                    $values['status'] = true;
+                if (! $product || $request->has('status')) {
+                    $values['status'] = $product ? $request->boolean('status') : true;
                 }
                 $current->fill($values + $prepared)->save();
                 $current->features()->delete();
@@ -95,9 +95,9 @@ class ProductController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(string $id)
+    public function show(Product $product)
     {
-        //
+        return redirect()->route('products.index')->withFragment('product-'.$product->id);
     }
 
     /**
@@ -117,6 +117,7 @@ class ProductController extends Controller
     {
         $request->validate([
             '_version' => 'required|string|size:64',
+            'status' => 'sometimes|boolean',
             'product_name' => 'required|string|max:255',
             'product_type' => 'required|string|max:255',
             'product_group' => 'required|string|max:255',

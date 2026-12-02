@@ -4,6 +4,8 @@
     $title = $category ? 'Insight Categories' : 'Insight Tags';
     $singular = $category ? 'Category' : 'Tag';
     $base = $category ? 'categories' : 'tags';
+    $failedForm = old('_taxonomy_form');
+    $submittedName = is_string(old('name')) ? old('name') : '';
 @endphp
 
 <x-admin-layout>
@@ -31,7 +33,7 @@
                         </tr></thead>
                         <tbody>
                             @foreach($records as $record)
-                                <tr>
+                                <tr id="taxonomy-record-{{ $record->id }}">
                                     <th scope="row">{{ $record->name }}</th>
                                     @if($category)<td>{{ $record->insights_count }}</td>@endif
                                     <td>{{ $record->created_at?->format('d M Y') }}</td>
@@ -43,6 +45,7 @@
                                             @can('insights.delete')
                                                 <form action="{{ route($base.'.destroy', $record) }}" method="POST" onsubmit="return confirm('Delete this item?');">
                                                     @csrf @method('DELETE')
+                                                    <input type="hidden" name="_version" value="{{ \App\Services\CmsPublishing::version($record) }}">
                                                     <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
                                                 </form>
                                             @endcan
@@ -60,16 +63,27 @@
 
     @can('insights.create')
         <x-admin.modal-form id="taxonomy-create" :title="'Add '.$singular" :action="route($base.'.store')">
+            <input type="hidden" name="_taxonomy_form" value="create">
             <label class="form-label" for="taxonomy-name">{{ $singular }} name</label>
-            <input class="form-control" type="text" id="taxonomy-name" name="name" value="{{ old('name') }}" maxlength="255" required>
+            <input class="form-control" type="text" id="taxonomy-name" name="name" value="{{ $failedForm === 'create' ? $submittedName : '' }}" maxlength="255" required
+                @if($failedForm === 'create' && $errors->has('name')) aria-invalid="true" aria-describedby="taxonomy-name-error" @endif>
+            @if($failedForm === 'create')<x-admin.field-error name="name" id="taxonomy-name"/>@endif
         </x-admin.modal-form>
     @endcan
     @can('insights.update')
         @foreach($records as $record)
             <x-admin.modal-form :id="'taxonomy-'.$record->id" :title="'Edit '.$singular" :action="route($base.'.update', $record)" method="PUT">
+                @php($failed = $failedForm === (string) $record->id)
+                <input type="hidden" name="_taxonomy_form" value="{{ $record->id }}">
+                <input type="hidden" name="_version" value="{{ $failed && is_string(old('_version')) ? old('_version') : \App\Services\CmsPublishing::version($record) }}">
                 <label class="form-label" for="taxonomy-name-{{ $record->id }}">{{ $singular }} name</label>
-                <input class="form-control" type="text" id="taxonomy-name-{{ $record->id }}" name="name" value="{{ $record->name }}" maxlength="255" required>
+                <input class="form-control" type="text" id="taxonomy-name-{{ $record->id }}" name="name" value="{{ $failed ? $submittedName : $record->name }}" maxlength="255" required
+                    @if($failed && $errors->has('name')) aria-invalid="true" aria-describedby="taxonomy-name-{{ $record->id }}-error" @endif>
+                @if($failed)<x-admin.field-error name="name" :id="'taxonomy-name-'.$record->id"/>@endif
             </x-admin.modal-form>
         @endforeach
     @endcan
+    @if(is_string($failedForm))
+        <span hidden data-taxonomy-reopen="taxonomy-{{ $failedForm }}"></span>
+    @endif
 </x-admin-layout>

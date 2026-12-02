@@ -56,6 +56,16 @@
                                 </div>
                             </div>
 
+                            <div class="row mb-3">
+                                <label for="status" class="col-sm-2 col-form-label">Publication status</label>
+                                <div class="col-sm-10">
+                                    <select id="status" name="status" class="form-select">
+                                        <option value="1" @selected(old('status', $product->status) == 1)>Published</option>
+                                        <option value="0" @selected(old('status', $product->status) == 0)>Hidden</option>
+                                    </select>
+                                </div>
+                            </div>
+
                             <!-- Product Description -->
                             <div class="row mb-3">
                                 <label for="product_desc" class="col-sm-2 col-form-label">Product Description</label>
