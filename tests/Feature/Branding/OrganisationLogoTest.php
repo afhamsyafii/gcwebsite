@@ -37,7 +37,7 @@ function organisationPng(): string
 function organisationDirectoryLink(string $target, string $link): void
 {
     if (PHP_OS_FAMILY === 'Windows') {
-        (new Process(['cmd.exe', '/d', '/c', 'mklink', '/J', $link, $target]))->mustRun();
+        (new Process(['cmd.exe', '/d', '/c', 'mklink', '/J', str_replace('/', '\\', $link), str_replace('/', '\\', $target)]))->mustRun();
 
         return;
     }

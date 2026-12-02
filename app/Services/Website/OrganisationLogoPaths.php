@@ -27,7 +27,7 @@ final class OrganisationLogoPaths
         clearstatcache(true);
         $root = self::nativeRoot(Storage::disk('public')->path(''));
         [$canonical, $anchor] = self::projectDirectory($root);
-        self::assertCanonical($root, $canonical);
+        self::assertCanonical($root, $canonical, allowMissing: true);
         foreach (config('filesystems.disks') as $name => $disk) {
             if ($name === 'public' || ($disk['driver'] ?? null) !== 'local' || ! is_string($disk['root'] ?? null)) {
                 continue;
@@ -54,7 +54,7 @@ final class OrganisationLogoPaths
         $filename = array_pop($parts);
         $directory = $parts ? self::join($canonical, implode(DIRECTORY_SEPARATOR, $parts)) : $canonical;
         [$resolved] = self::projectDirectory($directory);
-        self::assertCanonical($directory, $resolved);
+        self::assertCanonical($directory, $resolved, allowMissing: true);
         if ($createFolder && ! is_dir($resolved)) {
             if (! @mkdir($resolved, 0755, true) && ! is_dir($resolved)) {
                 throw new RuntimeException('storage-unavailable');
@@ -69,17 +69,24 @@ final class OrganisationLogoPaths
         return self::join($resolved, $filename);
     }
 
-    public static function assertCanonical(string $path, string|false $resolved): void
+    public static function assertCanonical(string $path, string|false $resolved, bool $allowMissing = false): void
     {
         if ($resolved === false || self::key($path) !== self::key($resolved) || is_link($path)) {
             throw new RuntimeException('unsafe-path');
         }
 
-        // Windows lstat may report junctions as directories. Check each named
-        // component, even when the canonical strings differ only by case.
+        // On Windows a junction can have directory mode. lstat describes the
+        // named entry and stat follows it. Check each existing component even
+        // when target and original path differ only in case.
         if (self::windows()) {
             for ($part = $path; dirname($part) !== $part; $part = dirname($part)) {
-                if (@readlink($part) !== false) {
+                $named = @lstat($part);
+                if ($named === false && $allowMissing && ! file_exists($part)) {
+                    continue;
+                }
+                $target = @stat($part);
+                if (! $named || ! $target || ! $named['dev'] || ! $named['ino']
+                    || $named['dev'] !== $target['dev'] || $named['ino'] !== $target['ino']) {
                     throw new RuntimeException('unsafe-path');
                 }
             }
