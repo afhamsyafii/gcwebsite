@@ -9,7 +9,7 @@ final class ConcurrencyScenarios
         return match ($suite) {
             'staff' => [
                 ...array_map(fn ($case) => 'invitation.'.$case, ['accept', 'revoke', 'resend', 'issuer-revoke', 'issuer-suspend', 'roles', 'expire', 'create-user']),
-                'invitation.duplicate-create', 'profile.suspension', 'root.competing-suspension', 'audit.acceptance', 'audit.suspension',
+                'invitation.duplicate-create', 'invitation.delayed-delivery', 'profile.suspension', 'root.competing-suspension', 'audit.acceptance', 'audit.suspension',
                 ...array_map(fn ($case) => 'reservation.'.$case, ['verify-create', 'reclaim-verify', 'renew-cleanup', 'verify-cleanup', 'cleanup-renew', 'accept-verify', 'cleanup-invite']),
                 'audit.reservation-expiry',
                 ...array_map(fn ($case) => 'issuer.'.$case, ['create', 'resend', 'revoke-before', 'cleanup-before', 'revoke-after']),
