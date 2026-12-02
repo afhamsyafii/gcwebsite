@@ -51,7 +51,7 @@ try {
         echo 'PASS: runner-control '.$mode.' exit='.$exit."\n";
     }
     // Actual suite entry points must reject missing isolation prerequisites, before DB access.
-    foreach (['staff' => 27, 'rbac' => 6, 'publishing' => 18, 'website' => 26, 'branding' => 8] as $suite => $count) {
+    foreach (['staff' => 27, 'rbac' => 6, 'publishing' => 18, 'website' => 27, 'branding' => 8] as $suite => $count) {
         $currentControl = 'prerequisite-'.$suite;
         $environment = array_merge(getenv(), ['RBAC_CONCURRENCY_TEST' => '0', 'CONCURRENCY_REPORT_DIR' => $directory.'/prerequisite-'.$suite]);
         $process = proc_open([PHP_BINARY, $root.'/tests/Integration/'.$suite.'-concurrency.php'], [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, $root, $environment);

@@ -1,5 +1,6 @@
 <?php
 
+use App\Jobs\ProcessPasswordRecovery;
 use App\Models\Career;
 use App\Models\CompanyDetails;
 use App\Models\Contact;
@@ -234,20 +235,26 @@ it('requires separate challenges for Knowledge Center and FAQ feedback without c
 
 it('verifies login and reset actions before session changes and recovery notifications', function () {
     captchaSettings(['login', 'forgot_password', 'reset_password']);
+    config(['queue.default' => 'database']);
     Notification::fake();
     Http::fake([CAPTCHA_ENDPOINT_FIXTURE => Http::sequence()
         ->push(captchaPayload(['success' => false]))
+        ->push(captchaPayload(['challenge_ts' => now()->subMinutes(3)->toIso8601String()]))
         ->push(captchaPayload())->push(captchaPayload())->push(captchaPayload())]);
     $user = User::factory()->create(['password' => Hash::make('synthetic-old-password')]);
     $login = ['email' => $user->email, 'password' => 'synthetic-old-password'];
     $this->postJson('/login', $login)->assertUnprocessable()->assertJsonValidationErrors('g-recaptcha-response');
     $this->assertGuest();
-    foreach ([[], ['g-recaptcha-response' => 'synthetic-invalid-recovery']] as $challenge) {
+    foreach ([[], ['g-recaptcha-response' => 'synthetic-invalid-recovery'], ['g-recaptcha-response' => 'synthetic-expired-recovery']] as $challenge) {
         $this->postJson('/forgot-password', ['email' => $user->email] + $challenge)->assertUnprocessable()->assertJsonValidationErrors('g-recaptcha-response');
         $this->assertDatabaseMissing('password_reset_tokens', ['email' => $user->email]);
         Notification::assertNothingSent();
+        $this->assertDatabaseCount('jobs', 0);
     }
     $this->from('/forgot-password')->post('/forgot-password', ['email' => $user->email, 'g-recaptcha-response' => 'synthetic-recovery'])->assertRedirect('/forgot-password');
+    $this->assertDatabaseCount('password_reset_tokens', 0);
+    Notification::assertNothingSent();
+    $this->artisan('queue:work', ['connection' => 'database', '--queue' => ProcessPasswordRecovery::QUEUE, '--once' => true])->assertExitCode(0);
     $token = Notification::sent($user, ResetPassword::class)->sole()->token;
     expect(Password::tokenExists($user, $token))->toBeTrue();
     $new = 'synthetic-replaced-password';
@@ -258,11 +265,12 @@ it('verifies login and reset actions before session changes and recovery notific
     expect(Password::tokenExists($user, $token))->toBeFalse();
     $this->post('/login', ['email' => $user->email, 'password' => $new, 'g-recaptcha-response' => 'synthetic-login'])->assertRedirect();
     $this->assertAuthenticatedAs($user);
-    Http::assertSentCount(4);
+    Http::assertSentCount(5);
 });
 
 it('rejects recovery authorization after CAPTCHA settings rotate during provider verification', function () {
     $settings = captchaSettings(['forgot_password']);
+    config(['queue.default' => 'database']);
     $user = User::factory()->create();
     Notification::fake();
     Http::fake(function () use ($settings) {
@@ -275,6 +283,7 @@ it('rejects recovery authorization after CAPTCHA settings rotate during provider
         ->assertUnprocessable()->assertJsonValidationErrors('g-recaptcha-response');
     $this->assertDatabaseMissing('password_reset_tokens', ['email' => $user->email]);
     Notification::assertNothingSent();
+    $this->assertDatabaseCount('jobs', 0);
 });
 
 it('requires verification before accepting an otherwise valid staff invitation', function () {

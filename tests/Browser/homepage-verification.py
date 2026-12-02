@@ -174,6 +174,8 @@ with sync_playwright() as playwright:
             cta.press("Enter")
             expect(page).to_have_url(site + "/contact-us")
     assert not video_requests, video_requests
+    expect(page.locator("html.lenis")).to_have_count(0)
+    assert not page.evaluate("performance.getEntriesByType('resource').some(entry => entry.name.includes('/lenis-'))")
     assert not errors and not failed_assets, (errors, failed_assets)
     print("PASS: nine widths, four homepage compositions, two three-logo groups, safe fallbacks and reduced-motion asset suppression.")
 
@@ -211,6 +213,18 @@ with sync_playwright() as playwright:
     media_ctx = context(browser, site, motion="no-preference")
     media = media_ctx.new_page()
     show_home(media, site)
+    expect(media.locator("html.lenis")).to_have_count(1)
+    assert media.evaluate("performance.getEntriesByType('resource').some(entry => entry.name.startsWith(location.origin + '/build/assets/lenis-'))")
+    media.keyboard.press("PageDown")
+    media.wait_for_function("window.scrollY > 100")
+    media.get_by_role("link", name="Discover our approach").press("Enter")
+    expect(media).to_have_url(site + "/#our-approach")
+    expect(media.locator("#our-approach")).to_be_in_viewport()
+    media.emulate_media(reduced_motion="reduce")
+    expect(media.locator("html.lenis")).to_have_count(0)
+    media.emulate_media(reduced_motion="no-preference")
+    expect(media.locator("html.lenis")).to_have_count(1)
+
     video = media.locator("#homepage-hero-video")
     pause = media.get_by_role("button", name="Pause background video")
     try:
@@ -272,6 +286,23 @@ with sync_playwright() as playwright:
     assert fallback_sources == expected_formats, fallback_sources
     failure_ctx.close()
     print("PASS: autoplay, keyboard pause/resume, explicit image mode, video failure fallback and carousel autoplay controls.")
+
+    native_ctx = context(browser, site, width=390, motion="no-preference")
+    native = native_ctx.new_page()
+    native.route("**/build/assets/lenis-*.js", lambda route: route.abort())
+    show_home(native, site)
+    expect(native.locator("html.lenis")).to_have_count(0)
+    native.get_by_role("link", name="Discover our approach").press("Enter")
+    expect(native).to_have_url(site + "/#our-approach")
+    expect(native.locator("#our-approach")).to_be_in_viewport()
+    native.goto(site + "/pages/synthetic-custom-page")
+    legacy_link = native.get_by_role("link", name="Open service catalogue")
+    assert legacy_link.get_attribute("class") is None
+    expect(native.locator("script[src*='glightbox'], link[href*='glightbox']")).to_have_count(0)
+    legacy_link.press("Enter")
+    expect(native).to_have_url(site + "/services")
+    native_ctx.close()
+    print("PASS: local Lenis, native keyboard scrolling, live reduced-motion changes, anchor fallback and ordinary CMS links.")
 
     route_checks = []
     for width in (320, 1440):

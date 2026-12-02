@@ -150,7 +150,7 @@ class User extends Authenticatable
         return $this->is_active ? 'Active' : ($this->suspended_at ? 'Suspended' : 'Inactive');
     }
 
-    public function sendPasswordResetNotification($token): void
+    public function sendPasswordResetNotification(#[\SensitiveParameter] $token): void
     {
         SecureMail::check();
         $this->notify(new ResetPassword($token));
