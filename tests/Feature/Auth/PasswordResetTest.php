@@ -100,13 +100,14 @@ test('issued recovery tokens retain broker expiry and account-change invalidatio
         'expiry' => $this->travel(config('auth.passwords.users.expire') + 1)->minutes(),
         'suspension' => $user->forceFill(['is_active' => false, 'suspended_at' => now()])->save(),
         'email' => $user->update(['email' => 'changed-recovery@example.test']),
+        'deletion' => $user->delete(),
     };
 
     expect(Password::tokenExists($user, $token))->toBeFalse();
-    if ($change === 'email') {
+    if (in_array($change, ['email', 'deletion'], true)) {
         $this->assertDatabaseCount('password_reset_tokens', 0);
     }
-})->with(['expiry', 'suspension', 'email']);
+})->with(['expiry', 'suspension', 'email', 'deletion']);
 
 test('reset password screen can be rendered', function () {
     Notification::fake();
@@ -120,7 +121,9 @@ test('reset password screen can be rendered', function () {
     Notification::assertSentTo($user, ResetPassword::class, function ($notification) {
         $response = $this->get('/reset-password/'.$notification->token);
 
-        $response->assertStatus(200);
+        $response->assertOk()
+            ->assertHeader('Referrer-Policy', 'no-referrer')
+            ->assertHeader('Cache-Control', 'no-store, private');
 
         return true;
     });
@@ -246,4 +249,16 @@ test('a replayed or superseded recovery job cannot replace a newer token after t
     expect(Password::tokenExists($user, $token))->toBeTrue();
     Notification::assertSentToTimes($user, ResetPassword::class, 1);
     $this->assertDatabaseCount('jobs', 0);
+});
+
+test('a newly provisioned account does not inherit a legacy orphan broker token', function () {
+    $user = User::factory()->create();
+    $email = $user->email;
+    $token = Password::createToken($user);
+    // Model the orphan record an earlier release could leave behind.
+    DB::table('users')->where('id', $user->id)->delete();
+    $replacement = User::factory()->create(['email' => $email]);
+
+    expect(Password::tokenExists($replacement, $token))->toBeFalse();
+    $this->assertDatabaseCount('password_reset_tokens', 0);
 });

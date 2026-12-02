@@ -94,6 +94,7 @@ class User extends Authenticatable
         return Rbac::mutate(function () {
             $current = static::whereKey($this->id)->lockForUpdate()->firstOrFail();
             $before = ['roles' => $current->roles()->get(['roles.id', 'name'])->toArray(), 'cms_access' => $current->is_admin, 'active' => $current->is_active];
+            Password::deleteToken($current);
             $result = parent::delete();
             Rbac::invariant();
             Rbac::audit('user.deleted', 'user:'.$this->id, $before);
@@ -161,6 +162,8 @@ class User extends Authenticatable
         static::creating(function (User $user): void {
             $user->auth_version = Str::random(64);
         });
+        // An address newly assigned to this account must not inherit an older account's broker token.
+        static::created(fn (User $user) => Password::deleteToken($user));
         static::updated(function (User $user) {
             $fields = array_intersect(['email', 'password', 'is_admin', 'is_active', 'rbac_managed', 'suspended_at', 'pending_email', 'pending_email_expires_at'], array_keys($user->getChanges()));
             if ($fields) {
