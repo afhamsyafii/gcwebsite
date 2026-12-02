@@ -14,13 +14,18 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Database\QueryException;
+use Illuminate\Mail\Transport\ArrayTransport;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
+use Symfony\Component\Mailer\Envelope;
+use Symfony\Component\Mailer\SentMessage;
+use Symfony\Component\Mime\RawMessage;
 use Tests\Support\ConcurrencyFailure;
 use Tests\Support\ConcurrencyRunner;
 use Tests\Support\ConcurrencyScenarios;
@@ -37,6 +42,8 @@ $runner->run(function () use ($runner, $argv) {
     require dirname(__DIR__, 2).'/vendor/autoload.php';
     $app = require dirname(__DIR__, 2).'/bootstrap/app.php';
     $app->make(Kernel::class)->bootstrap();
+    $realQueue = Queue::getFacadeRoot();
+    $realNotifications = Notification::getFacadeRoot();
     Queue::fake();
     Notification::fake();
     function staffSignal(string $message): void
@@ -69,6 +76,27 @@ $runner->run(function () use ($runner, $argv) {
         [$mode,$actorId,$targetId] = array_slice($argv, 2);
         // Secrets travel through a pipe, never command arguments, stdout or logs.
         $wire = json_decode(ConcurrencyRunner::current()->readLine(STDIN), true, 512, JSON_THROW_ON_ERROR);
+        if ($mode === 'deliver-invitation') {
+            Queue::swap($realQueue);
+            Notification::swap($realNotifications);
+            config(['queue.default' => 'database']);
+            $transport = new class extends ArrayTransport
+            {
+                public function send(RawMessage $message, ?Envelope $envelope = null): ?SentMessage
+                {
+                    staffSignal(DB::transactionLevel() === 0 ? 'mail' : 'mail:transaction');
+                    staffProceed();
+
+                    return parent::send($message, $envelope);
+                }
+            };
+            Mail::mailer()->setSymfonyTransport($transport);
+            staffVerify(Artisan::call('queue:work', ['connection' => 'database', '--queue' => 'default', '--once' => true]) === 0
+                && $transport->messages()->count() === 1, 'Database worker did not deliver exactly one test message');
+            staffSignal('ok');
+
+            return;
+        }
         try {
             $actor = (int) $actorId ? User::findOrFail((int) $actorId) : null;
             $operation = function () use ($mode, $actor, $targetId, $wire) {
@@ -219,6 +247,33 @@ $runner->run(function () use ($runner, $argv) {
     staffPair($first, $second, 'blocked:ValidationException');
     staffVerify(StaffInvitation::where('email', $email)->count() === 1, 'Duplicate pending invitations');
     $runner->pass('invitation.duplicate-create', 'One pending invitation reserves the identity');
+    $runner->begin('invitation.delayed-delivery');
+    $fakeQueue = Queue::getFacadeRoot();
+    $previousConnection = config('queue.default');
+    Queue::swap($realQueue);
+    config(['queue.default' => 'database']);
+    try {
+        $invite = staffFixtureInvite($root, Str::uuid().'@staff-concurrency.test');
+    } finally {
+        Queue::swap($fakeQueue);
+        config(['queue.default' => $previousConnection]);
+    }
+    staffVerify(DB::table('jobs')->where('queue', 'default')->count() === 1, 'Invitation did not reach the default database queue');
+    $original = $invite->token_hash;
+    $delivery = staffWorker('deliver-invitation', 0, 0);
+    staffExpect($delivery, 'mail');
+    $unrelated = User::factory()->create();
+    staffVerify($unrelated->fresh() !== null, 'An unrelated RBAC write did not commit during transport');
+    app(StaffInvitations::class)->resend($root->fresh(), $root->fresh()->auth_version, $invite);
+    staffRelease($delivery);
+    staffExpect($delivery, 'ok');
+    staffFinish($delivery);
+    $current = $invite->fresh();
+    staffVerify($current->token_hash !== $original && $current->last_sent_at === null && $current->delivery_failed_at === null
+        && $current->accepted_at === null && $current->resend_count === 1, 'Old delivery changed the current invitation');
+    staffVerify(! DB::table('security_audit_logs')->where('subject', 'invitation:'.$invite->id)->where('action', 'invitation.sent')->exists()
+        && DB::table('jobs')->where('queue', 'default')->doesntExist(), 'Old delivery produced an inaccurate audit or did not drain');
+    $runner->pass('invitation.delayed-delivery', 'Real default queue transport held no database lock; unrelated write and resend committed without stale delivery state');
     $runner->begin('profile.suspension');
     $target = User::factory()->create();
     app(RbacAdministration::class)->assign($root->fresh(), $target, ['roles' => [Role::findByName('Viewer')->id], 'cms_access' => true, 'is_active' => true]);

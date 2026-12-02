@@ -725,7 +725,7 @@ jobs:
           php tests/Integration/staff-concurrency.php 2>&1 | tee "$CONCURRENCY_REPORT_DIR/staff.log"
       - name: Verify complete exact-commit scenario ledger
         if: ${{ always() }}
-        run: php tests/Integration/verify-concurrency-report.php staff 27 "$CONCURRENCY_REPORT_DIR/staff.json" "$CONCURRENCY_RUN_ID" "$CONCURRENCY_COMMIT_SHA"
+        run: php tests/Integration/verify-concurrency-report.php staff 28 "$CONCURRENCY_REPORT_DIR/staff.json" "$CONCURRENCY_RUN_ID" "$CONCURRENCY_COMMIT_SHA"
       - name: Retain concurrency ledger and logs
         if: ${{ always() }}
         uses: actions/upload-artifact@v4
