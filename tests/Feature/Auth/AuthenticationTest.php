@@ -8,6 +8,17 @@ test('login screen can be rendered', function () {
     $response->assertStatus(200);
 });
 
+test('the guest homepage logo link has an accessible name and a decorative graphic', function () {
+    foreach (['/login', '/forgot-password', '/reset-password/synthetic-token'] as $route) {
+        $response = $this->get($route)->assertOk();
+        $document = new DOMDocument;
+        $document->loadHTML($response->getContent(), LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpath = new DOMXPath($document);
+        $logo = $xpath->query('//a[@href="/" and @aria-label="Gold-Cheers homepage"]/svg[@aria-hidden="true" and @focusable="false"]');
+        expect($logo->length)->toBe(1);
+    }
+});
+
 test('users can authenticate using the login screen', function () {
     $user = User::factory()->create();
 
