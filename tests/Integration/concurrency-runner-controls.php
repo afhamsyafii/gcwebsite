@@ -101,7 +101,8 @@ try {
         echo 'PASS: runner-control actual-parent-'.$suite.' exit='.$exit."\n";
     }
     $catalog = ConcurrencyScenarios::for('staff');
-    $complete = ['schema' => 1, 'suite' => 'staff', 'commit' => str_repeat('a', 40), 'run_id' => 'control-verifier', 'status' => 'passed', 'expected' => 27, 'executed' => 27, 'passed' => 27, 'failed' => 0, 'skipped' => 0, 'not_run' => [], 'scenarios' => array_fill_keys($catalog, 'passed'), 'errors' => []];
+    $staffCount = count($catalog);
+    $complete = ['schema' => 1, 'suite' => 'staff', 'commit' => str_repeat('a', 40), 'run_id' => 'control-verifier', 'status' => 'passed', 'expected' => $staffCount, 'executed' => $staffCount, 'passed' => $staffCount, 'failed' => 0, 'skipped' => 0, 'not_run' => [], 'scenarios' => array_fill_keys($catalog, 'passed'), 'errors' => []];
     foreach (['success', 'missing-case', 'partial-count', 'stale-run', 'stale-commit', 'running', 'skipped', 'missing-report'] as $variant) {
         $currentControl = 'verifier-'.$variant;
         $report = $complete;
@@ -124,7 +125,7 @@ try {
         if ($variant === 'missing-report') {
             unlink($path);
         }
-        $process = proc_open([PHP_BINARY, $root.'/tests/Integration/verify-concurrency-report.php', 'staff', '27', $path, 'control-verifier', str_repeat('a', 40)], [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, $root);
+        $process = proc_open([PHP_BINARY, $root.'/tests/Integration/verify-concurrency-report.php', 'staff', (string) $staffCount, $path, 'control-verifier', str_repeat('a', 40)], [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, $root);
         fclose($pipes[0]);
         stream_get_contents($pipes[1]);
         stream_get_contents($pipes[2]);
