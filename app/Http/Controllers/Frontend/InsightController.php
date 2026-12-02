@@ -61,6 +61,7 @@ class InsightController extends Controller
     public function show(Request $request, string $slug, Presentation $presentation, Article $article, SeoManager $seo)
     {
         $insight = Insight::published()->with(['category', 'tags'])->where('slug', $slug)->firstOrFail();
+        $request->attributes->set(Insight::class, $insight);
         $tagIds = $insight->tags->modelKeys();
         $related = collect();
         if ($insight->category_id !== null || $tagIds !== []) {
@@ -79,7 +80,7 @@ class InsightController extends Controller
 
         $summary = $presentation->summary($insight, 240);
         $reading = $article->render($insight, $summary['words']);
-        $canonical = $seo->canonical($seo->override('insight:'.$insight->id)['canonical'] ?? null, '/insights/'.$insight->slug);
+        $canonical = $seo->canonical($seo->requestOverride('insight:'.$insight->id)['canonical'] ?? null, '/insights/'.$insight->slug);
         $response = response()->view('frontend.insights.show', compact('insight', 'related', 'presentation', 'reading', 'summary', 'canonical'));
         if ($request->isMethod('GET')) {
             $seen = $request->session()->get('insights.views', []);

@@ -35,35 +35,37 @@ class ContentCatalog
         ])->map(fn ($v, $path) => ['reference' => 'route:'.$v[0], 'path' => $path, 'title' => $v[1], 'description' => $v[2], 'type' => 'website', 'model' => null, 'image' => null, 'lastmod' => null])->all();
     }
 
-    public function all(): \Generator
+    public function all(bool $includeMetadata = true): \Generator
     {
         yield from $this->staticPages();
         // Only implemented, publicly eligible record renderers enter discovery.
         foreach ([Career::open(), Insight::published(), KnowledgeArticle::published(), Faq::published(), KnowledgeCategory::visible(), Service::query(), Page::with('group')->where('is_active', true)] as $query) {
             foreach ($query->lazyById(200) as $model) {
-                if ($this->isRenderable($model)) {
-                    yield $this->fromModel($model);
+                if ($this->isRenderable($model, fromPublicScope: true)) {
+                    yield $this->fromModel($model, $includeMetadata);
                 }
             }
         }
     }
 
-    public function fromModel(Model $model): array
+    public function fromModel(Model $model, bool $includeMetadata = true): array
     {
         if ($model instanceof Career) {
-            return ['reference' => 'career:'.$model->id, 'path' => '/careers/'.$model->slug, 'title' => $model->career_title, 'description' => MetadataText::plain($model->career_description, 320), 'type' => 'career', 'model' => $model, 'image' => null, 'lastmod' => $model->updated_at?->toAtomString()];
+            return ['reference' => 'career:'.$model->id, 'path' => '/careers/'.$model->slug, 'title' => $model->career_title, 'description' => $includeMetadata ? MetadataText::plain($model->career_description, 320) : null, 'type' => 'career', 'model' => $model, 'image' => null, 'lastmod' => $model->updated_at?->toAtomString()];
         }
         if ($model instanceof Insight) {
-            $presentation = app(Presentation::class);
+            $presentation = $includeMetadata ? app(Presentation::class) : null;
 
-            return ['reference' => 'insight:'.$model->id, 'path' => '/insights/'.$model->slug, 'title' => $model->title, 'legacy_title' => $model->meta_title, 'description' => MetadataText::first([$model->meta_description, $presentation->excerpt($model, 320)], 320), 'type' => 'insight', 'model' => $model, 'image' => $presentation->image($model)['url'] ?? null, 'lastmod' => $model->updated_at?->toAtomString()];
+            return ['reference' => 'insight:'.$model->id, 'path' => '/insights/'.$model->slug, 'title' => $model->title, 'legacy_title' => $model->meta_title, 'description' => $presentation ? MetadataText::first([$model->meta_description, $presentation->excerpt($model, 320)], 320) : null, 'type' => 'insight', 'model' => $model, 'image' => $presentation?->image($model)['url'] ?? null, 'lastmod' => $model->updated_at?->toAtomString()];
         }
         if ($model instanceof KnowledgeArticle || $model instanceof Faq || $model instanceof KnowledgeCategory) {
             $kind = $model instanceof KnowledgeArticle ? 'knowledge_article' : ($model instanceof Faq ? 'faq' : 'knowledge_category');
             $path = match ($kind) {
                 'knowledge_article' => '/knowledge-center/'.$model->slug, 'faq' => '/faqs/'.$model->slug, default => '/knowledge-center/category/'.$model->slug
             };
-            $asset = $model instanceof KnowledgeArticle ? $model->featuredImage : ($model instanceof KnowledgeCategory ? $model->image : null);
+            $asset = $includeMetadata
+                ? ($model instanceof KnowledgeArticle ? $model->featuredImage : ($model instanceof KnowledgeCategory ? $model->image : null))
+                : null;
 
             return ['reference' => $kind.':'.$model->id, 'path' => $path, 'title' => $model->title ?? $model->question ?? $model->name, 'description' => $model->excerpt ?? $model->answer ?? $model->description, 'type' => $kind, 'model' => $model, 'image' => $asset && $asset->isPublic() ? '/knowledge-center/media/'.$asset->id : null, 'lastmod' => $model->updated_at?->toAtomString()];
         }
@@ -80,16 +82,28 @@ class ContentCatalog
         ];
     }
 
-    public function isRenderable(Model $model): bool
+    public function isRenderable(Model $model, bool $fromPublicScope = false): bool
     {
         if ($model instanceof Career) {
-            return $this->validSlug($model->slug) && Career::open()->whereKey($model->id)->exists();
+            return $this->validSlug($model->slug) && ($fromPublicScope || Career::open()->whereKey($model->id)->exists());
         }
         if ($model instanceof Insight) {
-            return $this->validSlug($model->slug) && Insight::published()->whereKey($model->id)->exists();
+            return $this->validSlug($model->slug) && ($fromPublicScope || Insight::published()->whereKey($model->id)->exists());
         }
         if ($model instanceof KnowledgeArticle || $model instanceof Faq || $model instanceof KnowledgeCategory) {
-            return $this->validSlug($model->slug) && ($model instanceof KnowledgeCategory ? KnowledgeCategory::visible() : ($model instanceof Faq ? Faq::published() : KnowledgeArticle::published()))->whereKey($model->id)->exists();
+            if ($fromPublicScope) {
+                return $this->validSlug($model->slug);
+            }
+            if (! $this->validSlug($model->slug)) {
+                return false;
+            }
+            $query = match (true) {
+                $model instanceof KnowledgeCategory => KnowledgeCategory::visible(),
+                $model instanceof Faq => Faq::published(),
+                default => KnowledgeArticle::published(),
+            };
+
+            return $query->whereKey($model->id)->exists();
         }
         $slug = $model instanceof Service ? $model->service_slug : $model->slug;
         if (! $this->validSlug($slug)) {
@@ -170,12 +184,13 @@ class ContentCatalog
             $model = request()->attributes->get(Career::class)
                 ?? Career::open()->where('slug', request()->route('slug'))->first();
 
-            return $model && $this->isRenderable($model) ? $this->fromModel($model) : null;
+            return $model && $this->isRenderable($model, fromPublicScope: true) ? $this->fromModel($model) : null;
         }
         if ($name === 'insights.show') {
-            $model = Insight::published()->where('slug', request()->route('slug'))->first();
+            $model = request()->attributes->get(Insight::class)
+                ?? Insight::published()->where('slug', request()->route('slug'))->first();
 
-            return $model && $this->isRenderable($model) ? $this->fromModel($model) : null;
+            return $model && $this->isRenderable($model, fromPublicScope: true) ? $this->fromModel($model) : null;
         }
         if ($name === 'knowledge.search') {
             return ['reference' => 'knowledge:search', 'path' => '/knowledge-center/search', 'title' => 'Search the Knowledge Center', 'description' => 'Search articles and FAQs.', 'type' => 'search', 'model' => null, 'image' => null, 'lastmod' => null, 'indexable' => false];
@@ -186,7 +201,7 @@ class ContentCatalog
             };
             $model = $model->where('slug', request()->route('slug'))->first();
 
-            return $model && $this->isRenderable($model) ? $this->fromModel($model) : null;
+            return $model && $this->isRenderable($model, fromPublicScope: true) ? $this->fromModel($model) : null;
         }
         if ($name === 'forms.public') {
             $form = CustomForm::where('slug', request()->route('slug'))->where('status', 'published')->first();

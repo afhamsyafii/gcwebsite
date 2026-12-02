@@ -2,7 +2,6 @@
 
 namespace App\Http\Middleware;
 
-use App\Services\Seo\ContentCatalog;
 use App\Services\Seo\SeoManager;
 use Closure;
 use Illuminate\Http\Request;
@@ -23,8 +22,9 @@ class SeoHeaders
             return $response;
         }
         if (str_contains($response->headers->get('Content-Type', ''), 'text/html')) {
-            $meta = app(SeoManager::class)->resolve(app(ContentCatalog::class)->current(), true, false);
-            $response->headers->set('X-Robots-Tag', $request->isMethodSafe() && $response->getStatusCode() === 200 ? $meta['robots'] : 'noindex, nofollow');
+            $robots = $request->isMethodSafe() && $response->getStatusCode() === 200
+                ? app(SeoManager::class)->responseRobots() : 'noindex, nofollow';
+            $response->headers->set('X-Robots-Tag', $robots);
             $response->headers->set('Cache-Control', 'private, no-store');
         }
 

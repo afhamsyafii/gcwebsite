@@ -73,6 +73,23 @@ it('uses bounded visitor buckets and compares applications only to a nonzero equ
         ->assertViewHas('recruitment', fn ($data) => $data['change'] === null);
 });
 
+it('uses the configured reporting timezone at the UTC month and year boundaries', function () {
+    expect(config('app.timezone'))->toBe('UTC');
+    $root = adminRedesignRoot();
+    foreach (['2026-01-01 00:00:00', '2026-12-31 23:59:59', '2027-01-01 00:00:00', '2027-01-31 23:59:59', '2027-02-01 00:00:00'] as $date) {
+        Visitor::create(['ip_address' => '192.0.2.44', 'visited_at' => $date]);
+    }
+    $this->actingAs($root);
+    $this->travelTo(now()->setDate(2027, 1, 1)->startOfDay());
+    $this->get('/admin/dashboard?period=year')->assertOk()
+        ->assertViewHas('analytics', fn ($data) => $data['today'] === 1 && $data['month'] === 1 && $data['year'] === 1
+            && $data['labels'] === ['Jan 2027'] && $data['values'] === [1]);
+    $this->travelTo(now()->setDate(2027, 2, 1)->startOfDay());
+    $this->get('/admin/dashboard?period=month')->assertOk()
+        ->assertViewHas('analytics', fn ($data) => $data['today'] === 1 && $data['month'] === 1 && $data['year'] === 3
+            && $data['labels'] === ['1 Feb'] && $data['values'] === [1]);
+});
+
 it('preserves visibility rules for insights and notification destinations', function () {
     $root = adminRedesignRoot();
     $admin = app(RbacAdministration::class);

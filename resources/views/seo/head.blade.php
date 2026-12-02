@@ -1,8 +1,4 @@
-@php
-    $seo = app(\App\Services\Seo\SeoManager::class);
-    $settings = $seo->settings();
-    $meta = $seo->resolve(app(\App\Services\Seo\ContentCatalog::class)->current());
-@endphp
+@php([$settings, $meta] = app(\App\Services\Seo\SeoManager::class)->pageHead())
 <title>{{ $meta['title'] }}</title>
 <meta name="description" content="{{ $meta['description'] }}">
 <meta name="robots" content="{{ $meta['robots'] }}">
