@@ -121,7 +121,7 @@ class InsightController extends Controller
 
         return [
             'author' => 'sometimes|nullable|string|max:255',
-            'category_id' => $required.'|exists:insight_categories,id',
+            'category_id' => $required.'|integer|exists:insight_categories,id',
             'title' => $required.'|string|max:255',
             'content' => $required.'|string',
             'status' => ($updating ? 'sometimes|' : '').'required|in:draft,published,archived',

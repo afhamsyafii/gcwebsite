@@ -93,6 +93,7 @@
                           onsubmit="return confirm('Delete this menu item?');">
                       @csrf
                       @method('DELETE')
+                      <input type="hidden" name="_version" value="{{ \App\Services\Website\Administration::version($item) }}">
                       <button class="btn btn-outline-danger btn-sm" aria-label="Delete menu item">
                         <i class="bi bi-trash"></i>
                       </button>

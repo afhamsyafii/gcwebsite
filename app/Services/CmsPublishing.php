@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Models\Insight;
+use App\Models\InsightCategory;
+use App\Models\InsightTag;
 use App\Models\Page;
 use App\Models\PageGroup;
 use App\Models\User;
@@ -148,6 +150,13 @@ final class CmsPublishing
                 $actor = $this->authorize($actor, $version, 'insights', $id === null ? 'create' : 'update');
                 $insight = $id === null ? new Insight : Insight::whereKey($id)->lockForUpdate()->firstOrFail();
                 $this->check($actor, 'insights', $insight->status === 'published', ($data['status'] ?? null) === 'published', $id === null ? null : $insight, $data);
+                if (isset($data['category_id']) && ! InsightCategory::whereKey($data['category_id'])->lockForUpdate()->first(['id'])) {
+                    throw ValidationException::withMessages(['category_id' => 'The selected category no longer exists.']);
+                }
+                $tagIds = array_values(array_unique($data['tags'] ?? []));
+                if ($tagIds && InsightTag::whereKey($tagIds)->orderBy('id')->lockForUpdate()->get(['id'])->count() !== count($tagIds)) {
+                    throw ValidationException::withMessages(['tags' => 'A selected tag no longer exists.']);
+                }
                 $fields = Arr::only($data, ['category_id', 'author', 'title', 'content', 'status', 'meta_title', 'meta_description']);
                 if ($id === null) {
                     $fields['uuid'] = (string) Str::uuid();
@@ -169,7 +178,7 @@ final class CmsPublishing
                 }
                 $insight->fill($fields)->save();
                 if (array_key_exists('tags', $data)) {
-                    $insight->tags()->sync($data['tags'] ?? []);
+                    $insight->tags()->sync($tagIds);
                 }
 
                 return $insight;

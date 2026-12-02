@@ -81,6 +81,59 @@ def capture(page, name):
     page.screenshot(path=ARTIFACTS / (name + ".png"), animations="disabled")
 
 
+def check_taxonomy(page):
+    console_errors = []
+    def log_console(message):
+        source = message.location.get("url", "")
+        if message.type == "error" and source.startswith(BASE):
+            console_errors.append((source, message.text))
+    page.on("console", log_console)
+    for width in (1440, 390):
+        page.set_viewport_size({"width": width, "height": 900})
+        for module, singular, duplicate in (("categories", "Category", "Blog"), ("tags", "Tag", "Synthetic Tag")):
+            heading = "Insight Categories" if module == "categories" else "Insight Tags"
+            path = "/admin/" + module
+            show(page, path)
+            expect(page.get_by_role("heading", name=heading)).to_be_visible()
+            page.get_by_role("button", name="Add " + singular).click()
+            add = page.get_by_role("dialog", name="Add " + singular)
+            name = f"Synthetic {singular} {width}"
+            add.get_by_label(singular + " name").fill(name)
+            add.get_by_role("button", name="Save").click()
+            row = page.get_by_role("row").filter(has=page.get_by_role("rowheader", name=name, exact=True))
+            expect(row).to_be_visible()
+            row.get_by_role("button", name="Edit").click()
+            edit = page.get_by_role("dialog", name="Edit " + singular)
+            field = edit.get_by_label(singular + " name")
+            expect(field).to_have_value(name)
+            field.fill(duplicate)
+            edit.get_by_role("button", name="Save").click()
+            expect(edit).to_be_visible()
+            expect(field).to_have_value(duplicate)
+            expect(field).to_have_attribute("aria-invalid", "true")
+            expect(edit.get_by_text("This name is already in use.")).to_be_visible()
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), (path, width)
+            if module == "tags" and width == 390:
+                capture(page, "taxonomy-tags-390-validation")
+            field.fill(name + " updated")
+            edit.get_by_role("button", name="Save").click()
+            updated = page.get_by_role("row").filter(has=page.get_by_role("rowheader", name=name + " updated", exact=True))
+            expect(updated).to_be_visible()
+            if module == "categories" and width == 1440:
+                capture(page, "taxonomy-categories-1440")
+            item_id = updated.get_attribute("id").removeprefix("taxonomy-record-")
+            show(page, f"{path}/{item_id}/edit")
+            expect(page.get_by_label(singular + " name")).to_have_value(name + " updated")
+            show(page, path)
+            page.once("dialog", lambda dialog: dialog.accept())
+            updated.get_by_role("button", name="Delete").click()
+            expect(updated).to_have_count(0)
+    assert not console_errors, console_errors
+    page.remove_listener("console", log_console)
+    page.set_viewport_size({"width": 1440, "height": 1000})
+    print("PASS: Category and Tag list, modal creation, duplicate feedback, edit, direct edit route and deletion at 1440px and 390px.")
+
+
 with sync_playwright() as playwright:
     system_chromium = Path("/usr/bin/chromium")
     browser = playwright.chromium.launch(executable_path=str(system_chromium) if system_chromium.is_file() else None)
@@ -171,6 +224,7 @@ with sync_playwright() as playwright:
     page.get_by_role("button", name="Save", exact=True).click()
     expect(page.get_by_role("status")).to_have_text("Tag created successfully.")
     expect(page.get_by_role("rowheader", name="Synthetic Tag")).to_be_visible()
+    check_taxonomy(page)
     show(page, "/admin/users")
     assert page.locator("nav[aria-label=Pagination]").count() or page.locator(".pagination").count()
     show(page, "/admin/company-setting")

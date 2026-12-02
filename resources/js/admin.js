@@ -237,4 +237,10 @@ document.addEventListener('DOMContentLoaded', () => {
     enhanceEditors();
     enhanceCustomPageEditor();
     renderVisitorChart();
+
+    const taxonomyReopen = document.querySelector('[data-taxonomy-reopen]');
+    if (taxonomyReopen) {
+        const modal = document.getElementById(taxonomyReopen.dataset.taxonomyReopen);
+        if (modal?.classList.contains('modal')) window.bootstrap?.Modal.getOrCreateInstance(modal).show();
+    }
 });

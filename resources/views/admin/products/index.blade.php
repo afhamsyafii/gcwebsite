@@ -32,7 +32,7 @@
             </thead>
             <tbody>
             @foreach ($product as $products)
-              <tr>
+              <tr id="product-{{ $products->id }}">
                 <td class="align-middle">{{ $loop->iteration }}</td>
                 <td class="align-middle">{{ $products['product_name'] }}</td>
                 <td class="align-middle">{{ $products['product_type'] }}</td>

@@ -16,6 +16,7 @@
                             <form action="{{ route('menu.items.update', $menuItem->id) }}" method="POST">
                                 @csrf
                                 @method('PUT')
+                                <input type="hidden" name="_version" value="{{ \App\Services\Website\Administration::version($menuItem) }}">
 
                                 <!-- Title -->
                                 <div class="mb-3">
@@ -39,8 +40,8 @@
                                 <div class="mb-3">
                                 <label class="form-label fw-bold">Linked Page</label>
                                 <select name="link_type" id="linkType" class="form-select">
-                                    <option value="custom" {{ $menuItem->link_type == 'custom' ? 'selected' : '' }}>Custom URL</option>
-                                    <option value="page" {{ $menuItem->link_type == 'page' ? 'selected' : '' }}>CMS Page</option>
+                                    <option value="custom" @selected(old('link_type', $linkType) === 'custom')>Custom URL</option>
+                                    <option value="page" @selected(old('link_type', $linkType) === 'page')>CMS Page</option>
                                     {{-- future --}}
                                     {{-- <option value="service">Service</option> --}}
                                 </select>
@@ -59,7 +60,7 @@
                                         
                                         <optgroup label="Pages">
                                             @foreach($pages as $page)
-                                            <option value="/page/{{ $page->slug }}">
+                                            <option value="/page/{{ $page->slug }}" @selected(old('internal_url', $internalUrl) === '/page/'.$page->slug)>
                                                 {{ $page->page_name }} (/page/{{ $page->slug }})
                                             </option>
                                             @endforeach
@@ -67,7 +68,7 @@
 
                                         <optgroup label="Services">
                                             @foreach($services as $service)
-                                            <option value="/services/{{ $service->service_slug }}">
+                                            <option value="/services/{{ $service->service_slug }}" @selected(old('internal_url', $internalUrl) === '/services/'.$service->service_slug)>
                                                 {{ $service->service_name }} (/services/{{ $service->service_slug }})
                                             </option>
                                             @endforeach
