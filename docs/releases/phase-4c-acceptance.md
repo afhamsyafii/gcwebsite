@@ -36,7 +36,7 @@ Feature, concurrency and browser tests cover present and empty CMS records, medi
 
 ## Administration and business workflows
 
-The separate validation bundle contains the route inventory generated from the production-style application, including verb, URI, route name and middleware. The matrix summarizes supported fixture operations. Authorization is checked against the actual action permission, record and session version.
+The production-style application exposes 275 route entries, including 206 under the admin prefix. The separate validation bundle lists verb, URI, route name and middleware for every entry. The matrix summarizes supported fixture operations. Authorization is checked against the actual action permission, record and session version.
 
 | Administration module | Integrated fixture checks |
 | --- | --- |
@@ -47,12 +47,13 @@ The separate validation bundle contains the route inventory generated from the p
 | Custom Forms and submissions | Builder CRUD where supported, schema validation, preview and public publication; review, permitted export, private downloads, delivery state and restricted actions. |
 | Services, products and pricing | Service detail and CMS editor, product data and pricing, stale writes, hide/republish and preserved features/prices. |
 | Institution, Partner and Client directories | Permissioned creation/edit and logo replacement, safe publication, private file access and legacy paths. |
-| Accomplishments and Employees | Reachable forms, records, protected changes and public presentation of eligible profile data; image validation and stale replacement where applicable. |
+| Accomplishments and Employees | Reachable list/create/edit screens, protected changes and public presentation of eligible profile data. Applicable checks cover image validation and stale replacement. Accomplishments has no individual detail screen and its show route intentionally returns 404. |
 | Insights, Categories and Tags | Draft and preview, locally served Summernote, publish and public metadata, archive, assignment integrity and duplicate/in-use validation. |
 | Careers and applicants | Vacancy create/publish and close, public apply, private file review, authorized statuses and stale/closed rejection. |
 | Enquiries and quotations | Public validation, unique receipts, notification to staff, stored service association, scoped access and authorized review or deletion. |
 | Knowledge Center and FAQs | Publishing and taxonomy, local TinyMCE, search, authorized media and feedback review. |
-| SEO, email and reCAPTCHA | SEO/noindex settings, title overrides, trusted canonical origin and preview. Email settings and queue-backed delivery boundaries use synthetic transport. CAPTCHA master and ten scopes, provider failure and recovery assessed with fixtures. |
+| SEO and reCAPTCHA | SEO/noindex settings, title overrides, trusted canonical origin and preview. CAPTCHA master and ten scopes, provider failure and recovery assessed with fixtures. |
+| Email configuration | Company Settings exposes the public contact address. Staff can manage supported notification recipients in the form builder. SMTP transport is configured through deployment settings, with no separate SMTP administration route. Queue-backed delivery is verified with synthetic transport. |
 | Users, staff, roles, permissions and audit | Invitation through acceptance, login/grant/revocation, account profile and verified email changes, suspension, permitted staff deletion, five standard roles and restrictive custom roles, and protected audit reads and atomic mutations. |
 
 The business journeys retain validation, storage, notification and authorized administration for enquiries and quotations. Vacancy publication leads through private applicant review and closure. The existing CMS publishes and withdraws Insights, products, Custom Pages, forms and knowledge content, with relationship, visibility and metadata checks. Asset replacements preserve old records on rejection. Staff invitation and password recovery execute through the real queues, and the successful reset consumes its token and advances the authentication version used to deny stale sessions.
