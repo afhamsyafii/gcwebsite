@@ -1,4 +1,7 @@
 <x-guest-layout>
+    <x-slot:title>{{ __('Log in') }} | Gold-Cheers</x-slot:title>
+    <h1 class="mb-3 text-xl font-semibold text-gray-900 dark:text-gray-100">{{ __('Log in') }}</h1>
+
     <!-- Session Status -->
     <x-auth-session-status class="mb-4" :status="session('status')" />
 

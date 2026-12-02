@@ -1,4 +1,5 @@
 <x-front-layout>
+<x-slot:head>@vite('resources/js/homepage.js')</x-slot:head>
 <section class="hero2" data-homepage-hero>
     <img class="hero-background-image"
          src="{{ asset($hero['poster']) }}"
@@ -321,7 +322,7 @@
       <div class="process-content">
         <!-- CARD 01 -->
         <div class="process-card">
-          <img src="{{ asset('img/planning.png') }}" alt="">
+          <img src="{{ asset('img/home-process/planning.webp') }}" width="500" height="500" loading="lazy" decoding="async" alt="">
           <div class="content">
             <h3>Assessment & Planning</h3>
             <p>
@@ -333,7 +334,7 @@
 
         <!-- CARD 02 -->
         <div class="process-card">
-          <img src="{{ asset('img/architecture.png') }}" alt="">
+          <img src="{{ asset('img/home-process/architecture.webp') }}" width="500" height="500" loading="lazy" decoding="async" alt="">
           <div class="content">
             <h3>Design & Architecture</h3>
             <p>
@@ -344,7 +345,7 @@
 
         <!-- CARD 03 -->
         <div class="process-card">
-          <img src="{{ asset('img/execution.png') }}" alt="">
+          <img src="{{ asset('img/home-process/execution.webp') }}" width="500" height="500" loading="lazy" decoding="async" alt="">
           <div class="content">
             <h3>Implementation & Execution</h3>
             <p>
@@ -355,7 +356,7 @@
 
         <!-- CARD 04 -->
         <div class="process-card">
-          <img src="{{ asset('img/optimize.png') }}" alt="">
+          <img src="{{ asset('img/home-process/optimize.webp') }}" width="500" height="500" loading="lazy" decoding="async" alt="">
           <div class="content">
             <h3>Monitoring & Optimization</h3>
             <p>

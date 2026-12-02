@@ -1,6 +1,4 @@
-import Swiper from 'swiper/bundle';
 import 'swiper/css/bundle';
-import './homepage';
 
 const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
 let smoothScroll;
@@ -15,6 +13,133 @@ function updateScrollPreference() {
 updateScrollPreference();
 motion.addEventListener('change', updateScrollPreference);
 
+
+async function initLegacySliders() {
+    if (!document.querySelector('.clients-slider, .expertise-slider, .partners-slider, .testimonials-slider, .portfolio-details-slider')) return;
+    const { default: Swiper } = await import('swiper/bundle');
+
+    /**
+     * Clients Slider
+     */
+    new Swiper('.clients-slider', {
+      speed: 400,
+      loop: true,
+      autoplay: {
+        delay: 5000,
+        disableOnInteraction: false
+      },
+      slidesPerView: 'auto',
+      breakpoints: {
+        320: {
+          slidesPerView: 2,
+          spaceBetween: 40
+        },
+        480: {
+          slidesPerView: 3,
+          spaceBetween: 60
+        },
+        640: {
+          slidesPerView: 4,
+          spaceBetween: 80
+        },
+        992: {
+          slidesPerView: 6,
+          spaceBetween: 120
+        }
+      }
+    });
+
+
+     /**
+     * Expertise Slider
+     */
+     const swiper = new Swiper('.expertise-slider', {
+      slidesPerView: 2.4, // Show 2 full slides and part of the third slide
+      spaceBetween:10,
+      loop: true, // Enable looping
+      autoplay: {
+        delay: 3000, // Autoplay delay in milliseconds
+      },
+      breakpoints: {
+        768: {
+          slidesPerView: 2.4, // Show 2.5 slides on medium screens
+          spaceBetween:10,
+        },
+        1024: {
+          slidesPerView: 2.4, // Show 3.5 slides on large screens
+          spaceBetween:10,
+        },
+      },
+    });
+
+
+    /**
+     * partners Slider
+     */
+    new Swiper('.partners-slider', {
+      speed: 400,
+      loop: true,
+      autoplay: {
+        delay: 3500,
+        disableOnInteraction: false
+      },
+      slidesPerView: 'auto',
+      breakpoints: {
+        320: {
+          slidesPerView: 2,
+          spaceBetween: 40
+        },
+        480: {
+          slidesPerView: 3,
+          spaceBetween: 60
+        },
+        640: {
+          slidesPerView: 4,
+          spaceBetween: 80
+        },
+        992: {
+          slidesPerView: 6,
+          spaceBetween: 120
+        }
+      }
+    });
+
+    /**
+     * Testimonials Slider
+     */
+    new Swiper('.testimonials-slider', {
+      speed: 600,
+      loop: true,
+      autoplay: {
+        delay: 5000,
+        disableOnInteraction: false
+      },
+      slidesPerView: 'auto',
+      pagination: {
+        el: '.swiper-pagination',
+        type: 'bullets',
+        clickable: true
+      }
+    });
+
+    /**
+     * Testimonials Slider
+     */
+    new Swiper('.portfolio-details-slider', {
+      speed: 600,
+      loop: true,
+      autoplay: {
+        delay: 5000,
+        disableOnInteraction: false
+      },
+      slidesPerView: 'auto',
+      pagination: {
+        el: '.swiper-pagination',
+        type: 'bullets',
+        clickable: true
+      }
+    });
+}
 
 document.addEventListener('DOMContentLoaded', () => {
     "use strict";
@@ -221,128 +346,8 @@ document.addEventListener('DOMContentLoaded', () => {
   
     }
   
-    /**
-     * Clients Slider
-     */
-    new Swiper('.clients-slider', {
-      speed: 400,
-      loop: true,
-      autoplay: {
-        delay: 5000,
-        disableOnInteraction: false
-      },
-      slidesPerView: 'auto',
-      breakpoints: {
-        320: {
-          slidesPerView: 2,
-          spaceBetween: 40
-        },
-        480: {
-          slidesPerView: 3,
-          spaceBetween: 60
-        },
-        640: {
-          slidesPerView: 4,
-          spaceBetween: 80
-        },
-        992: {
-          slidesPerView: 6,
-          spaceBetween: 120
-        }
-      }
-    });
-    
-  
-     /**
-     * Expertise Slider
-     */
-     const swiper = new Swiper('.expertise-slider', {
-      slidesPerView: 2.4, // Show 2 full slides and part of the third slide
-      spaceBetween:10,
-      loop: true, // Enable looping
-      autoplay: {
-        delay: 3000, // Autoplay delay in milliseconds
-      },
-      breakpoints: {
-        768: {
-          slidesPerView: 2.4, // Show 2.5 slides on medium screens
-          spaceBetween:10,
-        },
-        1024: {
-          slidesPerView: 2.4, // Show 3.5 slides on large screens
-          spaceBetween:10,
-        },
-      },
-    });
-  
-  
-    /**
-     * partners Slider
-     */
-    new Swiper('.partners-slider', {
-      speed: 400,
-      loop: true,
-      autoplay: {
-        delay: 3500,
-        disableOnInteraction: false
-      },
-      slidesPerView: 'auto',
-      breakpoints: {
-        320: {
-          slidesPerView: 2,
-          spaceBetween: 40
-        },
-        480: {
-          slidesPerView: 3,
-          spaceBetween: 60
-        },
-        640: {
-          slidesPerView: 4,
-          spaceBetween: 80
-        },
-        992: {
-          slidesPerView: 6,
-          spaceBetween: 120
-        }
-      }
-    });
-  
-    /**
-     * Testimonials Slider
-     */
-    new Swiper('.testimonials-slider', {
-      speed: 600,
-      loop: true,
-      autoplay: {
-        delay: 5000,
-        disableOnInteraction: false
-      },
-      slidesPerView: 'auto',
-      pagination: {
-        el: '.swiper-pagination',
-        type: 'bullets',
-        clickable: true
-      }
-    });
-  
-    /**
-     * Testimonials Slider
-     */
-    new Swiper('.portfolio-details-slider', {
-      speed: 600,
-      loop: true,
-      autoplay: {
-        delay: 5000,
-        disableOnInteraction: false
-      },
-      slidesPerView: 'auto',
-      pagination: {
-        el: '.swiper-pagination',
-        type: 'bullets',
-        clickable: true
-      }
-    });
-  
+    initLegacySliders().catch(error => console.warn('Carousel assets unavailable.', error));
+
     /**
      * Animation on scroll function and init
      */

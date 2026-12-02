@@ -5,24 +5,32 @@ namespace App\Http\Controllers\Seo;
 use App\Http\Controllers\Controller;
 use App\Services\Seo\ContentCatalog;
 use App\Services\Seo\SeoManager;
+use Illuminate\Support\LazyCollection;
 
 class DiscoveryController extends Controller
 {
     public function sitemap(ContentCatalog $catalog, SeoManager $seo, ?int $part = null)
     {
-        $settings = $seo->settings();
+        $settings = $seo->settings(inspectImages: false);
         abort_unless($settings['sitemap_enabled'], 404);
         $size = $settings['sitemap_size'];
         $seen = [];
         $entries = [];
-        foreach ($catalog->all() as $content) {
-            $meta = $seo->resolve($content, false, false);
-            $ownUrl = $seo->domain().$content['path'];
-            if (! $meta['sitemap'] || $meta['canonical'] !== $ownUrl || isset($seen[$ownUrl])) {
-                continue;
+        if ($settings['indexable']) {
+            $candidates = LazyCollection::make(fn () => $catalog->all(includeMetadata: false));
+            foreach ($candidates->chunk(200) as $batch) {
+                $overrides = $seo->overridesFor($batch->pluck('reference')->all());
+                foreach ($batch as $content) {
+                    $override = $overrides[$content['reference']] ?? [];
+                    $meta = $seo->indexing($content, $settings, is_array($override) ? $override : []);
+                    $ownUrl = $seo->domain().$content['path'];
+                    if (! $meta['sitemap'] || $meta['canonical'] !== $ownUrl || isset($seen[$ownUrl])) {
+                        continue;
+                    }
+                    $seen[$ownUrl] = true;
+                    $entries[] = ['canonical' => $meta['canonical'], 'lastmod' => $content['lastmod']];
+                }
             }
-            $seen[$ownUrl] = true;
-            $entries[] = ['canonical' => $meta['canonical'], 'lastmod' => $meta['lastmod']];
         }
         $chunks = array_chunk($entries, $size);
         if ($part !== null) {
@@ -53,7 +61,7 @@ class DiscoveryController extends Controller
 
     public function robots(SeoManager $seo)
     {
-        $settings = $seo->settings();
+        $settings = $seo->settings(inspectImages: false);
         $rules = "User-agent: *\n";
         if (! $settings['indexable']) {
             $rules .= "Disallow: /\n";

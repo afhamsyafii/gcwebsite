@@ -1,4 +1,7 @@
 <x-guest-layout>
+    <x-slot:title>{{ __('Verify email') }} | Gold-Cheers</x-slot:title>
+    <h1 class="mb-3 text-xl font-semibold text-gray-900 dark:text-gray-100">{{ __('Verify your email address') }}</h1>
+
     <div class="mb-4 text-sm text-gray-600 dark:text-gray-400">
         {{ __('Thanks for signing up! Before getting started, could you verify your email address by clicking on the link we just emailed to you? If you didn\'t receive the email, we will gladly send you another.') }}
     </div>

@@ -19,6 +19,24 @@ test('the guest homepage logo link has an accessible name and a decorative graph
     }
 });
 
+test('guest login and recovery have distinct page identities and are nonindexable', function () {
+    foreach ([
+        '/login' => ['Log in', 'Log in'],
+        '/forgot-password' => ['Forgot password', 'Forgot your password?'],
+        '/reset-password/synthetic-token' => ['Reset password', 'Reset your password'],
+    ] as $path => [$title, $heading]) {
+        $response = $this->get($path)->assertOk()
+            ->assertHeader('X-Robots-Tag', 'noindex,nofollow')
+            ->assertSee('<meta name="robots" content="noindex,nofollow">', false);
+        $document = new DOMDocument;
+        $document->loadHTML($response->getContent(), LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+        expect($document->getElementsByTagName('title')->length)->toBe(1);
+        expect($document->getElementsByTagName('title')->item(0)->textContent)->toBe($title.' | Gold-Cheers');
+        expect($document->getElementsByTagName('h1')->length)->toBe(1);
+        expect($document->getElementsByTagName('h1')->item(0)->textContent)->toBe($heading);
+    }
+});
+
 test('users can authenticate using the login screen', function () {
     $user = User::factory()->create();
 
