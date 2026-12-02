@@ -18,7 +18,7 @@
             <ul class="swiper-wrapper about-partners" role="list">
                 @foreach($partners as $partner)
                     <li class="swiper-slide" role="listitem">
-                        @if($image = \App\Support\PublicImages::availableUrl($partner->file_path))
+                        @if($image = \App\Services\Website\OrganisationLogoFiles::url($partner->file_path))
                             <img src="{{ $image }}" alt="" width="144" height="65" loading="lazy" decoding="async">
                         @endif
                         <span>{{ $partner->name }}</span>

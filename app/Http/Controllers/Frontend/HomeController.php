@@ -10,6 +10,7 @@ use App\Models\Partner;
 use App\Models\Product;
 use App\Models\Service;
 use App\Services\Insights\Presentation;
+use App\Services\Website\OrganisationLogoFiles;
 use App\Support\PublicImages;
 use Illuminate\Support\Collection;
 use Illuminate\View\View;
@@ -18,9 +19,9 @@ class HomeController extends Controller
 {
     public function __invoke(Presentation $presentation): View
     {
-        $partners = $this->logos(Partner::orderBy('id')->get(['partner_name as name', 'file_path']));
+        $partners = $this->logos(Partner::orderBy('id')->get(['partner_name as name', 'file_path']), organisation: true);
         $awards = $this->logos(Accomplishment::where('is_active', true)->orderBy('sort_order')->orderBy('id')->get(['accomplishment_name as name', 'file_path']));
-        $institutions = $this->logos(Institution::orderBy('id')->get(['institution_name as name', 'file_path']));
+        $institutions = $this->logos(Institution::orderBy('id')->get(['institution_name as name', 'file_path']), organisation: true);
 
         $services = Service::orderBy('id')->limit(3)->get([
             'id', 'file_path', 'service_title', 'service_desc', 'service_slug',
@@ -52,10 +53,10 @@ class HomeController extends Controller
         ]);
     }
 
-    private function logos(Collection $records): Collection
+    private function logos(Collection $records, bool $organisation = false): Collection
     {
-        return $records->map(function ($record) {
-            $url = PublicImages::availableUrl($record->file_path);
+        return $records->map(function ($record) use ($organisation) {
+            $url = $organisation ? OrganisationLogoFiles::url($record->file_path) : PublicImages::availableUrl($record->file_path);
 
             return $url ? ['name' => $record->name, 'url' => $url] : null;
         })->filter();

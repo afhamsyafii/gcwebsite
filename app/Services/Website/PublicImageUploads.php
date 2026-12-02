@@ -5,6 +5,8 @@ namespace App\Services\Website;
 use App\Models\Accomplishment;
 use App\Models\CorporateProfile;
 use App\Models\Employee;
+use App\Models\Institution;
+use App\Models\Partner;
 use App\Models\Product;
 use App\Models\Service;
 use App\Services\Branding\Images;
@@ -20,13 +22,18 @@ final class PublicImageUploads
         $prepared = [];
         try {
             foreach ($files as $field => $f) {
+                $folder = $folders[$field];
+                if (in_array($folder, OrganisationLogoFiles::MANAGED_FOLDERS, true)) {
+                    $prepared[$field] = app(OrganisationLogoFiles::class)->prepare($f, $folder, $field);
+
+                    continue;
+                }
                 $ext = strtolower($f->getClientOriginalExtension());
                 $types = ['png' => 'image/png', 'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'gif' => 'image/gif'];
                 $size = @getimagesize($f->getRealPath());
                 if (! $f->isValid() || ! isset($types[$ext]) || (new \finfo(FILEINFO_MIME_TYPE))->file($f->getRealPath()) !== $types[$ext] || ! $size || $size[0] > 6000 || $size[1] > 6000 || $size[0] * $size[1] > 20000000 || $f->getSize() > $maxKilobytes * 1024) {
                     throw ValidationException::withMessages([$field => 'Use a valid image within '.($maxKilobytes / 1024).' MB and the permitted dimensions.']);
                 }
-                $folder = $folders[$field];
                 if (! in_array($folder, ['service_images', 'service_icons', 'product_logo', 'accomplishments_files', 'employee_images', 'corporate_images'], true)) {
                     throw new \RuntimeException;
                 }
@@ -68,11 +75,15 @@ final class PublicImageUploads
             try {
                 if (Service::where('file_path', $path)->orWhere('service_icon', $path)->exists()
                     || Product::where('file_path', $path)->exists()
+                    || Institution::where('file_path', $path)->exists()
+                    || Partner::where('file_path', $path)->exists()
                     || Accomplishment::where('file_path', $path)->exists()
                     || $this->hasCorporateOrEmployeeReference($path)) {
                     continue;
                 }
-                if (PublicImages::path($path)) {
+                if (in_array(dirname($path), OrganisationLogoFiles::MANAGED_FOLDERS, true)) {
+                    app(OrganisationLogoFiles::class)->discard($path);
+                } elseif (PublicImages::path($path)) {
                     Storage::disk('public')->delete($path);
                 }
             } catch (\Throwable) { /* Retain unreferenced new bytes for reviewed inventory; never delete old references. */

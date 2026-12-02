@@ -98,6 +98,38 @@ jobs:
           php artisan route:clear
           php artisan view:clear
 
+  windows-logo-portability:
+    name: Windows logo portability (PHP ${{ matrix.php }})
+    runs-on: windows-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        php: [8.2, 8.4]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: gd, dom, fileinfo, mbstring, pdo_sqlite
+          coverage: none
+      - run: composer install --prefer-dist --no-interaction --no-progress
+      - run: |
+          Copy-Item .env.example .env
+          php artisan key:generate
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Reproduce reviewed path comparisons on Windows
+        run: php tests/Integration/organisation-logo-windows-baseline.php
+      - name: Verify logo storage and filesystem boundaries
+        run: php vendor/bin/pest tests/Feature/Branding/OrganisationLogoTest.php
+
   dependency-security:
     name: Dependency security checks
     runs-on: ubuntu-latest
@@ -430,7 +462,7 @@ jobs:
           php tests/Integration/website-concurrency.php 2>&1 | tee "$CONCURRENCY_REPORT_DIR/website.log"
       - name: Verify complete exact-commit scenario ledger
         if: ${{ always() }}
-        run: php tests/Integration/verify-concurrency-report.php website 22 "$CONCURRENCY_REPORT_DIR/website.json" "$CONCURRENCY_RUN_ID" "$CONCURRENCY_COMMIT_SHA"
+        run: php tests/Integration/verify-concurrency-report.php website 26 "$CONCURRENCY_REPORT_DIR/website.json" "$CONCURRENCY_RUN_ID" "$CONCURRENCY_COMMIT_SHA"
       - name: Retain concurrency ledger and logs
         if: ${{ always() }}
         uses: actions/upload-artifact@v4

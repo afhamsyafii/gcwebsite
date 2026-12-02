@@ -10,16 +10,18 @@ final class Images
 {
     public const LIMITS = ['logo_path' => 2048, 'favicon_path' => 1024];
 
+    public const LOGO_TYPES = ['jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png', 'gif' => 'image/gif'];
+
     private const PIXELS = 20000000;
 
     public function validate(UploadedFile $file, string $field, ?int $maxKilobytes = null): void
     {
         $limit = $maxKilobytes ?? self::LIMITS[$field] ?? 0;
         $ext = strtolower($file->getClientOriginalExtension());
-        $types = ['png' => ['image/png'], 'jpg' => ['image/jpeg'], 'jpeg' => ['image/jpeg'], 'gif' => ['image/gif']];
+        $types = self::LOGO_TYPES;
         if ($field === 'favicon_path') {
             unset($types['jpeg']);
-            $types['ico'] = ['image/vnd.microsoft.icon', 'image/x-icon'];
+            $types['ico'] = 'image/vnd.microsoft.icon';
         }
         if (! isset(self::LIMITS[$field], $types[$ext]) || ! $file->isValid() || $file->getSize() < 1 || $file->getSize() > $limit * 1024) {
             $this->invalid();
@@ -31,16 +33,35 @@ final class Images
         if (strlen($data) > $limit * 1024 || strlen($data) !== $file->getSize()) {
             $this->invalid();
         }
-        if (! in_array((new \finfo(FILEINFO_MIME_TYPE))->buffer($data), $types[$ext], true)) {
+        if ($ext === 'ico') {
+            if (! in_array((new \finfo(FILEINFO_MIME_TYPE))->buffer($data), ['image/vnd.microsoft.icon', 'image/x-icon'], true)) {
+                $this->invalid();
+            }
+            $this->requireDecoder();
+            $this->ico($data);
+
+            return;
+        }
+        $this->validateLogoBytes($data, $ext, $limit);
+    }
+
+    public function validateLogoBytes(string $data, string $ext, int $maxKilobytes): string
+    {
+        $type = self::LOGO_TYPES[$ext] ?? null;
+        if (! $type || strlen($data) > $maxKilobytes * 1024 || (new \finfo(FILEINFO_MIME_TYPE))->buffer($data) !== $type) {
             $this->invalid();
         }
+
+        $this->requireDecoder();
+        $this->raster($data, $ext);
+
+        return $type;
+    }
+
+    private function requireDecoder(): void
+    {
         if (! function_exists('imagecreatefromstring')) {
             throw new ProcessingFailure('Branding image decoder is unavailable.');
-        }
-        if ($ext === 'ico') {
-            $this->ico($data);
-        } else {
-            $this->raster($data, $ext);
         }
     }
 
