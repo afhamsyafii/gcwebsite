@@ -33,7 +33,12 @@ final class OrganisationLogoPaths
                 continue;
             }
 
-            [$other, $otherAnchor] = self::projectDirectory(self::nativeRoot($disk['root']));
+            [$other, $otherAnchor, $namedOtherAnchor] = self::projectDirectory(self::nativeRoot($disk['root']));
+            if (self::windows()) {
+                // Windows realpath can leave chained directory aliases unresolved.
+                // Reject ambiguous private roots, including parents of missing paths.
+                self::assertCanonical($namedOtherAnchor, $otherAnchor);
+            }
             $publicKey = self::key($canonical);
             $privateKey = self::key($other);
             if ($publicKey === $privateKey
@@ -60,13 +65,15 @@ final class OrganisationLogoPaths
                 throw new RuntimeException('storage-unavailable');
             }
             clearstatcache(true);
-            self::assertCanonical($resolved, realpath($resolved));
         }
         if (! is_dir($resolved)) {
             throw new RuntimeException('missing-file');
         }
 
-        return self::join($resolved, $filename);
+        $actual = realpath($directory);
+        self::assertCanonical($directory, $actual);
+
+        return self::join(self::nativeRoot($actual), $filename);
     }
 
     public static function assertCanonical(string $path, string|false $resolved, bool $allowMissing = false): void
@@ -110,7 +117,7 @@ final class OrganisationLogoPaths
         }
         $anchor = self::nativeRoot($resolved);
 
-        return [$parts ? self::join($anchor, implode(DIRECTORY_SEPARATOR, $parts)) : $anchor, $anchor];
+        return [$parts ? self::join($anchor, implode(DIRECTORY_SEPARATOR, $parts)) : $anchor, $anchor, $path];
     }
 
     private static function nativeRoot(string $path): string

@@ -278,6 +278,16 @@ it('rejects traversal and canonical public/private overlap including missing dir
     $name = $root.'-alias-'.Str::uuid();
     organisationDirectoryLink($root, $name);
     try {
+        if (PHP_OS_FAMILY === 'Windows') {
+            $chained = $name.'-second';
+            organisationDirectoryLink($name, $chained);
+            try {
+                config(['filesystems.disks.fixture_private.root' => $chained.DIRECTORY_SEPARATOR.'still-missing']);
+                expect($logos->inspect($logical)['status'])->toBe('unsafe-path');
+            } finally {
+                removeOrganisationDirectoryLink($chained);
+            }
+        }
         config(['filesystems.disks.fixture_private.root' => $name.DIRECTORY_SEPARATOR.'still-missing']);
         expect($logos->inspect($logical)['status'])->toBe('unsafe-path');
         config(['filesystems.disks.fixture_private.root' => $root.'-adjacent']);
