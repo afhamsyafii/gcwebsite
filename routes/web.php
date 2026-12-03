@@ -17,6 +17,12 @@ use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
+use Illuminate\Support\Facades\Artisan;
+
+Route::get('/generate-storage-link', function () {
+    Artisan::call('storage:link');
+    return 'The symbolic link has been created successfully.';
+});
 
 Route::get('/', Frontend\HomeController::class);
 Route::get('/about-us', [Frontend\AboutController::class, 'index'])->name('about.index');
