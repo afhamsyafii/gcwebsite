@@ -7,6 +7,10 @@ Both profiles use Laravel's database queue on the same application database conn
 | Supervisor, default | Preferred for production staging and supported VPS or managed Linux deployments after host acceptance. | Two independently supervised worker processes, automatically restarted. Keep the existing maintenance Scheduler trigger. |
 | Scheduler, explicit opt-in | Experimental shared-hosting compatibility. Broad workloads and any specific Hostinger plan remain unverified. Use Supervisor for production until the scheduler workload and operating gates receive separate approval. | One persistent cron entry per minute on one nominated Linux host. The sub-minute Scheduler must run throughout the minute and launch background subprocesses. |
 
+## Release dependency
+
+The inherited Laravel 12.72.0 lock failed two newly published advisories during validation. The lockfile now selects 12.74.0, the lowest release on the existing major line that clears both advisories. The audit gate and all other packages are preserved. [Medium advisory](https://github.com/advisories/GHSA-cq3g-fj94-c8p3) · [High advisory](https://github.com/advisories/GHSA-8h64-cpq2-9h2g)
+
 ## Existing routing and worker bounds
 
 | Delivery | Lane | Job timeout and attempts |
