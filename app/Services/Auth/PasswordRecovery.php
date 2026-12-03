@@ -20,7 +20,7 @@ use SensitiveParameter;
 
 final class PasswordRecovery
 {
-    private const MAX_JOBS = 250;
+    public const MAX_JOBS = 250;
 
     public function admit(#[SensitiveParameter] string $email, Recaptcha $captcha, #[SensitiveParameter] ?string $stamp): bool
     {

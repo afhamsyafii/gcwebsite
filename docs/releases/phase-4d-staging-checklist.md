@@ -18,11 +18,11 @@ Run these checks only on separately authorized staging or owner-controlled repli
 
 ## Queues and providers
 
-- Confirm Hostinger supports two independently supervised long-lived Linux CLI processes, SMTP connection and timeouts, queue/database access, restart and monitoring. Existing application jobs require `default` and recovery requires `password-recovery`. Example commands using the same application database and release follow. Provide a worker stop grace period above the relevant timeout.
+- Confirm Hostinger supports the selected Linux process mechanism, SMTP timeouts, queue/database access, restart and monitoring. Use Supervisor for production unless separate scheduler acceptance has been demonstrated. Check the [queue deployment profiles](phase-4d1a-queue-deployment.md) and record read-only preflight, queue health and independent liveness evidence. Existing application jobs require `default` and recovery requires `password-recovery`. Example commands using the same application database and release follow. Provide a worker stop grace period above the relevant timeout.
 
   ```bash
-  php artisan queue:work database --queue=default --sleep=1 --tries=3 --timeout=60 --max-time=3600
-  php artisan queue:work database --queue=password-recovery --sleep=1 --tries=1 --timeout=30 --max-time=3600
+  php artisan queues:work default --mode=supervisor
+  php artisan queues:work password-recovery --mode=supervisor
   ```
 
 - Configure database reservation timeout above the maximum job timeout, for example `DB_QUEUE_RETRY_AFTER=90`. Set `MAIL_SMTP_TIMEOUT=15` for SMTP and measure actual end-to-end behaviour with a non-logging mailer and an approved recipient. Verify that one unavailable worker leaves the other queue progressing, expired jobs do not send, alerts cover failures and oldest pending age, and neither credential URLs nor private recipient data enter mail/worker/proxy diagnostics. Review uncertain delivery and superseded invitation handling. [Password recovery and safe cutback](../security/password-recovery-operations.md)

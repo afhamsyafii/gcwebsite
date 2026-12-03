@@ -9,6 +9,7 @@ use App\Security\Rbac;
 use App\Services\ApplicantDocuments;
 use App\Services\EmailReservations;
 use App\Services\Forms\CaptchaScope;
+use App\Services\Queues\WorkerDeployment;
 use App\Services\StaffInvitations;
 use App\Services\Website\ContactMail;
 use Illuminate\Foundation\Inspiring;
@@ -226,6 +227,15 @@ Artisan::command('security:prune-auth-activity {--days=90}', function () {
 Schedule::command('staff:expire-invitations')->hourly();
 Schedule::command('staff:expire-email-reservations')->hourly();
 Schedule::command('security:prune-auth-activity --days=90')->daily();
+
+if (WorkerDeployment::mode() === WorkerDeployment::SCHEDULER) {
+    foreach (WorkerDeployment::lanes() as $lane) {
+        Schedule::command('queues:work '.$lane.' --mode=scheduler')
+            ->everyFifteenSeconds()
+            ->runInBackground()
+            ->appendOutputTo(storage_path('logs/queue-scheduler-'.$lane.'.log'));
+    }
+}
 
 Artisan::command('contacts:mail-retry {reference?} {--apply} {--confirm-uncertain}', function () {
     $ref = $this->argument('reference');
