@@ -144,7 +144,7 @@ with sync_playwright() as playwright:
     show(page, "/admin/dashboard")
     expect(page.get_by_role("heading", name="Dashboard", exact=True)).to_be_visible()
     expect(page.locator("#admin-sidebar [aria-current=page]")).to_have_text("Dashboard")
-    expect(page.locator(".admin-stat-card").filter(has_text="Visits today")).to_be_visible()
+    expect(page.locator(".admin-stat-card").filter(has_text="Page views today")).to_be_visible()
     expect(page.locator(".apexcharts-canvas")).to_be_visible()
     expect(page.get_by_role("link", name="Create Insight", exact=True)).to_be_visible()
     capture(page, "dashboard-desktop")
@@ -162,10 +162,10 @@ with sync_playwright() as playwright:
     expect(page.locator("#admin-sidebar details[open]")).to_contain_text("Content Management")
 
     show(page, "/admin/dashboard")
-    page.get_by_label("Visitor date range").select_option("30d")
-    page.locator("form").filter(has=page.get_by_label("Visitor date range")).get_by_role("button", name="Apply").click()
+    page.get_by_label("Page-view date range").select_option("30d")
+    page.locator("form").filter(has=page.get_by_label("Page-view date range")).get_by_role("button", name="Apply").click()
     page.wait_for_url("**/admin/dashboard?period=30d")
-    expect(page.get_by_label("Visitor date range")).to_have_value("30d")
+    expect(page.get_by_label("Page-view date range")).to_have_value("30d")
     page.get_by_role("button", name="Notifications, 3 unread").click()
     expect(page.get_by_role("link", name="View all notifications")).to_be_visible()
     page.keyboard.press("Escape")
@@ -176,7 +176,7 @@ with sync_playwright() as playwright:
     page.route(apex_assets, lambda route: route.abort())
     show(page, "/admin/dashboard")
     expect(page.locator(".admin-chart-data")).to_have_attribute("open", "")
-    expect(page.get_by_role("table").filter(has_text="Visits")).to_be_visible()
+    expect(page.get_by_role("table").filter(has_text="Page views")).to_be_visible()
     page.unroute(apex_assets)
     print("PASS: active navigation, keyboard rail, persisted state, dashboard periods, chart fallback and header menus.")
 
@@ -249,7 +249,7 @@ with sync_playwright() as playwright:
     print("PASS: keyboard modal, pagination, local image preview and associated validation errors.")
 
     limited = sign_in(new_context(browser), "dashboard-reviewer@phase2b.test")
-    expect(limited.get_by_role("heading", name="Visitor trends")).to_have_count(0)
+    expect(limited.get_by_role("heading", name="Page-view trends")).to_have_count(0)
     expect(limited.get_by_role("link", name="Create Insight")).to_have_count(0)
     expect(limited.get_by_role("button", name="Notifications")).to_have_count(0)
     assert limited.goto(BASE + "/admin/applications").status == 403

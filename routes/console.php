@@ -6,6 +6,7 @@ use App\Models\ContactReceipt;
 use App\Models\RecaptchaSetting;
 use App\Models\User;
 use App\Security\Rbac;
+use App\Services\Analytics\Settings;
 use App\Services\ApplicantDocuments;
 use App\Services\EmailReservations;
 use App\Services\Forms\CaptchaScope;
@@ -227,6 +228,14 @@ Artisan::command('security:prune-auth-activity {--days=90}', function () {
 Schedule::command('staff:expire-invitations')->hourly();
 Schedule::command('staff:expire-email-reservations')->hourly();
 Schedule::command('security:prune-auth-activity --days=90')->daily();
+
+if (config('analytics.auto_prune') === true) {
+    Schedule::command('analytics:prune --apply')->dailyAt('03:35')
+        ->timezone(Settings::timezone())
+        ->withoutOverlapping(30)
+        ->runInBackground()
+        ->appendOutputTo(storage_path('logs/analytics-retention.log'));
+}
 
 if (WorkerDeployment::mode() === WorkerDeployment::SCHEDULER) {
     foreach (WorkerDeployment::lanes() as $lane) {

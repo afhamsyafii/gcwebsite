@@ -17,12 +17,12 @@
 
         @if($analytics || $insights || $recruitment)
             <section class="admin-kpis" aria-label="Key metrics">
-                @if($analytics)
-                    <x-admin.stat-card label="Visits today" :value="$analytics['today']" icon="people" href="#visitor-trends">
+                @if($analytics && $analytics['available'])
+                    <x-admin.stat-card label="Page views today" :value="$analytics['today']" icon="people" href="#visitor-trends">
                         Recorded website visits
                     </x-admin.stat-card>
-                    <x-admin.stat-card label="Visits this month" :value="$analytics['month']" icon="bar-chart" href="#visitor-trends">
-                        {{ number_format($analytics['year']) }} this year · {{ number_format($analytics['total']) }} all time
+                    <x-admin.stat-card label="Page views this month" :value="$analytics['month']" icon="bar-chart" href="#visitor-trends">
+                        {{ number_format($analytics['year']) }} this year · {{ number_format($analytics['total']) }} all time (retained)
                     </x-admin.stat-card>
                 @endif
                 @if($insights)
@@ -48,24 +48,29 @@
                         <section class="card" id="visitor-trends" aria-labelledby="visitor-heading" tabindex="-1">
                             <div class="card-body">
                                 <div class="admin-section-heading">
-                                    <h2 id="visitor-heading">Visitor trends</h2>
+                                    <h2 id="visitor-heading">Page-view trends</h2>
                                     <form class="admin-chart-filter" method="get">
                                         @if($recruitment && $applicationPeriod !== 'all')<input type="hidden" name="filter" value="{{ $applicationPeriod }}">@endif
-                                        <label class="visually-hidden" for="visitor-period">Visitor date range</label>
+                                        <label class="visually-hidden" for="visitor-period">Page-view date range</label>
                                         <select class="form-select form-select-sm" id="visitor-period" name="period">
                                             @foreach($periods as $key => $label)<option value="{{ $key }}" @selected($period === $key)>{{ $label }}</option>@endforeach
                                         </select>
                                         <button class="btn btn-sm btn-outline-secondary">Apply</button>
                                     </form>
                                 </div>
-                                @if(array_sum($analytics['values']) > 0)
+                                <p class="small text-muted mb-2">Reporting timezone {{ $analytics['timezone'] }}.
+                                    @unless($analytics['enabled']) Analytics collection is disabled. @endunless
+                                </p>
+                                @if(! $analytics['available'])
+                                    <x-admin.empty-state icon="graph-up">Analytics data is temporarily unavailable.</x-admin.empty-state>
+                                @elseif(array_sum($analytics['values']) > 0)
                                     <div class="admin-chart" data-visitor-chart aria-hidden="true" hidden></div>
                                     <script type="application/json" id="visitor-chart-data">{!! json_encode(['labels' => $analytics['labels'], 'values' => $analytics['values']], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
                                     <details class="admin-chart-data mt-2" open>
-                                        <summary>View visitor counts by {{ $period === 'year' ? 'month' : 'day' }}</summary>
-                                        <x-admin.table-region label="Visitor counts">
+                                        <summary>View page views by {{ $period === 'year' ? 'month' : 'day' }}</summary>
+                                        <x-admin.table-region label="Page views">
                                             <table class="table table-sm">
-                                                <thead><tr><th scope="col">Period</th><th scope="col">Visits</th></tr></thead>
+                                                <thead><tr><th scope="col">Period</th><th scope="col">Page views</th></tr></thead>
                                                 <tbody>
                                                 @foreach($analytics['labels'] as $index => $label)
                                                     <tr><th scope="row">{{ $label }}</th><td>{{ number_format($analytics['values'][$index]) }}</td></tr>
@@ -75,7 +80,7 @@
                                         </x-admin.table-region>
                                     </details>
                                 @else
-                                    <x-admin.empty-state icon="graph-up">No visits recorded for this date range.</x-admin.empty-state>
+                                    <x-admin.empty-state icon="graph-up">No page views recorded for this date range.</x-admin.empty-state>
                                 @endif
                             </div>
                         </section>
