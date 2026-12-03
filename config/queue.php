@@ -15,6 +15,11 @@ return [
 
     'default' => env('QUEUE_CONNECTION', 'database'),
 
+    'worker' => [
+        'mode' => env('QUEUE_WORKER_MODE', 'supervisor'),
+        'lock_directory' => env('QUEUE_WORKER_LOCK_DIRECTORY'),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Queue Connections

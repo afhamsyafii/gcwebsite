@@ -38,7 +38,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
-          extensions: gd, dom, curl, libxml, mbstring, zip, pcntl, pdo, pdo_mysql, sqlite, pdo_sqlite
+          extensions: gd, dom, curl, libxml, mbstring, zip, pcntl, posix, pdo, pdo_mysql, sqlite, pdo_sqlite
           coverage: none
 
       - name: Install Composer dependencies
@@ -90,6 +90,22 @@ jobs:
           php artisan migrate --force
           php tests/Integration/staff-mail-admission.php
           php tests/Integration/contact-mail-admission.php
+
+      - name: Verify real Scheduler, database queue locks and worker deadlines
+        if: matrix.php == '8.4'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/queue-deployment"
+          python3 tests/Integration/queue-deployment.py | tee "$RUNNER_TEMP/queue-deployment/integration.json"
+      - name: Retain worker timing evidence
+        if: ${{ always() && matrix.php == '8.4' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: queue-deployment-php-${{ matrix.php }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/queue-deployment
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Verify route and Blade caches
         run: |

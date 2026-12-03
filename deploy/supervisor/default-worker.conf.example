@@ -1,0 +1,20 @@
+; Copy into the approved host Supervisor include directory after reviewing every placeholder.
+; Configure APP_ENV, the DB queue, persistent cache and the shared lock directory in Laravel.
+[program:gold-cheers-default]
+directory=/absolute/project/current
+command=/absolute/php/cli artisan queues:work default --mode=supervisor
+user=non-root-application-user
+numprocs=1
+autostart=true
+autorestart=true
+startsecs=1
+startretries=3
+stopsignal=TERM
+stopasgroup=true
+killasgroup=true
+stopwaitsecs=90
+umask=0077
+redirect_stderr=true
+stdout_logfile=/absolute/private/logs/gold-cheers-default.log
+stdout_logfile_maxbytes=5MB
+stdout_logfile_backups=3
