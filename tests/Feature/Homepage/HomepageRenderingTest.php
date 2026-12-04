@@ -71,17 +71,19 @@ it('chooses the lowest active product ID as flagship and uses safe links and ima
     homepageProduct('Second active product', ['file_path' => 'products/valid image.png', 'product_url' => 'example.test/product']);
     homepageProduct('Third active product', ['product_url' => 'javascript:alert(1)']);
     homepageProduct('Fourth active product');
-    homepageProduct('Fifth active product off homepage');
+    homepageProduct('Fifth active product');
+    homepageProduct('Sixth active product off homepage');
 
     $response = $this->get('/')->assertOk()
-        ->assertSeeInOrder(['First active flagship', 'Second active product', 'Third active product', 'Fourth active product'])
-        ->assertDontSee('Inactive product sentinel')->assertDontSee('Fifth active product off homepage')
+        ->assertSeeInOrder(['First active flagship', 'Second active product', 'Third active product', 'Fourth active product', 'Fifth active product'])
+        ->assertDontSee('Inactive product sentinel')->assertDontSee('Sixth active product off homepage')
         ->assertDontSee('products/absent.png', false)->assertDontSee('javascript:', false)
         ->assertSee('bi-grid-fill', false)->assertSee('/storage/products/valid%20image.png', false)
         ->assertSee('rel="noopener noreferrer"', false)->assertSee('https://example.test/product', false);
     $dom = new DOMDocument;
     @$dom->loadHTML($response->getContent());
     $xpath = new DOMXPath($dom);
+    expect($xpath->query('//article[contains(concat(" ", normalize-space(@class), " "), " product-bento-card ")]')->length)->toBe(5);
     expect(trim($xpath->evaluate('string(//article[contains(@class,"product-bento-featured")]//h3)')))->toBe('First active flagship');
 });
 

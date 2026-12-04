@@ -1,12 +1,67 @@
 name: Pull Requests
 
 on:
-  pull_request_target:
-    types: [opened]
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
 
-permissions:
-  pull-requests: write
+permissions: {}
 
 jobs:
-  uneditable:
-    uses: laravel/.github/.github/workflows/pull-requests.yml@main
+  policy:
+    name: Repository PR policy
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+
+    steps:
+      - name: Evaluate GitHub pull request metadata
+        shell: bash
+        run: |
+          node <<'NODE'
+          const { readFileSync } = require('node:fs');
+          const actions = new Set(['opened', 'synchronize', 'reopened', 'ready_for_review', 'converted_to_draft']);
+
+          function fail(message) {
+            console.error(message);
+            process.exit(1);
+          }
+
+          let event;
+          try {
+            event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
+          } catch {
+            fail('Could not read the GitHub pull request event.');
+          }
+          if (process.env.GITHUB_EVENT_NAME !== 'pull_request' || !actions.has(event?.action)) {
+            fail('Expected a supported pull request lifecycle event.');
+          }
+
+          const repositoryId = process.env.GITHUB_REPOSITORY_ID;
+          const repositoryName = process.env.GITHUB_REPOSITORY?.toLowerCase();
+          const matchesRepository = (repo) => Number.isSafeInteger(repo?.id)
+            && String(repo.id) === repositoryId
+            && typeof repo.full_name === 'string'
+            && repo.full_name.toLowerCase() === repositoryName;
+          const pr = event.pull_request;
+          if (!matchesRepository(event.repository) || !matchesRepository(pr?.base?.repo)) {
+            fail('The pull request target does not match the workflow repository.');
+          }
+          if (pr.state !== 'open' || !Number.isSafeInteger(pr.number) || typeof pr.draft !== 'boolean'
+              || !Number.isSafeInteger(pr.head?.repo?.id) || typeof pr.head.sha !== 'string'
+              || !/^[0-9a-f]{40}$/.test(pr.head.sha)) {
+            fail('The pull request event does not identify an open PR with a valid head and draft state.');
+          }
+
+          const sameRepository = String(pr.head.repo.id) === repositoryId;
+          if (!pr.draft && !sameRepository) {
+            if (typeof pr.maintainer_can_modify !== 'boolean') {
+              fail('The ready fork pull request event is missing the maintainer edit setting.');
+            }
+            if (!pr.maintainer_can_modify) {
+              fail('Enable maintainer edits before requesting review of a fork pull request.');
+            }
+          }
+
+          const state = pr.draft ? 'draft' : 'ready for review';
+          const source = sameRepository ? 'same repository' : 'fork';
+          console.log(`Policy verified for PR #${pr.number} at ${pr.head.sha} (${event.action}, ${state}, ${source}).`);
+          NODE

@@ -30,7 +30,7 @@ class HomeController extends Controller
         // The catalog has no flagship flag. The first active product in ID order fills that slot.
         $products = Product::active()
             ->with(['features' => fn ($features) => $features->orderBy('id')])
-            ->orderBy('id')->limit(4)
+            ->orderBy('id')->limit(5)
             ->get(['id', 'product_name', 'product_type', 'product_desc', 'product_url', 'file_path']);
 
         $insights = Insight::published()
