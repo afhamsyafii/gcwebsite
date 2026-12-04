@@ -37,7 +37,7 @@
     @if(request()->routeIs('admin.dashboard', 'dashboard') && Gate::allows('analytics.view'))
         <script src="{{ asset('vendor/apexcharts/apexcharts.min.js') }}" defer></script>
     @endif
-    @if(request()->routeIs('pages.create', 'pages.edit', 'custom.pages.create', 'custom.pages.edit', 'knowledge.admin.articles.create', 'knowledge.admin.articles.edit', 'faq.admin.create', 'faq.admin.edit', 'services.create', 'services.edit', 'careers.create', 'careers.edit', 'insights.create', 'insights.edit'))
+    @if(request()->routeIs('pages.create', 'pages.edit', 'custom.pages.create', 'custom.pages.edit', 'knowledge.admin.articles.create', 'knowledge.admin.articles.edit', 'faq.admin.create', 'faq.admin.edit', 'services.create', 'services.edit', 'careers.create', 'careers.edit', 'insights.create', 'insights.edit', 'corporate-profile.index'))
         <script src="{{ asset('vendor/tinymce/tinymce.min.js') }}" defer></script>
     @endif
     @stack('admin-scripts')

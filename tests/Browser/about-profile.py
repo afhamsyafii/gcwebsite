@@ -1,6 +1,7 @@
 """About Us public and editor checks using loopback-only synthetic records."""
 import json
 import os
+import re
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -357,6 +358,10 @@ with sync_playwright() as playwright:
     page.wait_for_url("**/admin/corporate-profile/preview")
     page.goto(origin() + "/admin/corporate-profile")
     expect(page.get_by_role("heading", name="Corporate Profile", exact=True)).to_be_visible()
+    page.wait_for_function("window.tinymce?.get('introduction_content')?.initialized")
+    introduction = page.frame_locator("#introduction_content_ifr").locator("body")
+    introduction.fill("Browser-tested corporate introduction.")
+    expect(page.locator("#introduction_content")).to_have_value(re.compile("Browser-tested corporate introduction[.]"))
     capture(page, "admin-profile.png")
     capture(page, "admin-values.png", "section:has(> .card-body > h2:text-is('Core values'))")
     capture(page, "admin-milestones.png", "section:has(> .card-body > h2:text-is('Corporate milestones'))")
@@ -378,6 +383,7 @@ with sync_playwright() as playwright:
     preview = page.goto(origin() + "/admin/corporate-profile/preview")
     assert "noindex" in preview.headers["x-robots-tag"]
     expect(page.get_by_text("Saved profile preview.", exact=True)).to_be_visible()
+    expect(page.get_by_text("Browser-tested corporate introduction.", exact=True)).to_be_visible()
     expect(page.get_by_role("heading", name="New browser fixture value")).to_be_visible()
     expect(page.get_by_role("heading", name="New browser fixture milestone")).to_be_visible()
     preview_trigger = page.get_by_role("button", name="Watch our corporate film")
