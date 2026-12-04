@@ -97,7 +97,8 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/queue-deployment"
-          python3 tests/Integration/queue-deployment.py | tee "$RUNNER_TEMP/queue-deployment/integration.json"
+          python3 tests/Integration/queue-deployment.py --evidence "$RUNNER_TEMP/queue-deployment/diagnostics.json" \
+            | tee "$RUNNER_TEMP/queue-deployment/integration.json"
       - name: Retain worker timing evidence
         if: ${{ always() && matrix.php == '8.4' }}
         uses: actions/upload-artifact@v4
@@ -852,6 +853,7 @@ jobs:
       - name: Exercise Insights public discovery CMS compatibility and responsive workflows
         env:
           DB_DATABASE: /tmp/gc-phase2b-browser-insights-ci.sqlite
+          ANALYTICS_ENABLED: 'true'
         run: |
           touch "$DB_DATABASE"
           php artisan migrate --force

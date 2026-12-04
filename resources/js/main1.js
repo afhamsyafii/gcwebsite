@@ -1,4 +1,5 @@
 import 'swiper/css/bundle';
+import './analytics-page';
 
 const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
 let smoothScroll;

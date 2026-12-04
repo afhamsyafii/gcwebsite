@@ -7,7 +7,7 @@ use App\Models\CareerApplication;
 use App\Models\Contact;
 use App\Models\Insight;
 use App\Models\Notification;
-use App\Models\Visitor;
+use App\Services\Analytics\Reports;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -31,7 +31,7 @@ class DashboardController extends Controller
         $period = $this->period($request->query('period'), '7d');
         $applicationPeriod = $this->period($request->query('filter'), 'all');
 
-        $analytics = Gate::allows('analytics.view') ? $this->analytics($today, $period) : null;
+        $analytics = Gate::allows('analytics.view') ? app(Reports::class)->dashboard($period) : null;
         $insights = Gate::allows('insights.view') ? $this->insights() : null;
         $recruitment = Gate::allows('applications.view') ? $this->recruitment($now, $applicationPeriod) : null;
         $messages = Gate::allows('contacts.view')
@@ -79,40 +79,6 @@ class DashboardController extends Controller
             '30d' => $today->subDays(29),
             default => $today->subDays(6),
         };
-    }
-
-    private function analytics(CarbonImmutable $today, string $period): array
-    {
-        $end = $today->addDay();
-        $counts = Visitor::query()->selectRaw(
-            'COUNT(*) AS total,
-             SUM(CASE WHEN visited_at >= ? AND visited_at < ? THEN 1 ELSE 0 END) AS today_count,
-             SUM(CASE WHEN visited_at >= ? AND visited_at < ? THEN 1 ELSE 0 END) AS month_count,
-             SUM(CASE WHEN visited_at >= ? AND visited_at < ? THEN 1 ELSE 0 END) AS year_count',
-            [$today, $end, $today->startOfMonth(), $end, $today->startOfYear(), $end],
-        )->toBase()->first();
-
-        $start = $this->periodStart($today, $period);
-        // SQL date functions are supported by both the production engine and SQLite.
-        // Keep the date expression out of the range predicate.
-        $daily = Visitor::query()->where('visited_at', '>=', $start)->where('visited_at', '<', $end)
-            ->selectRaw('DATE(visited_at) AS bucket, COUNT(*) AS visits')
-            ->groupByRaw('DATE(visited_at)')->toBase()->pluck('visits', 'bucket');
-
-        $buckets = [];
-        for ($day = $start; $day < $end; $day = $day->addDay()) {
-            $label = $period === 'year' ? $day->format('M Y') : $day->format('j M');
-            $buckets[$label] = ($buckets[$label] ?? 0) + (int) $daily->get($day->toDateString(), 0);
-        }
-
-        return [
-            'today' => (int) $counts->today_count,
-            'month' => (int) $counts->month_count,
-            'year' => (int) $counts->year_count,
-            'total' => (int) $counts->total,
-            'labels' => array_keys($buckets),
-            'values' => array_values($buckets),
-        ];
     }
 
     private function insights(): array

@@ -17,14 +17,8 @@ use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
-use Illuminate\Support\Facades\Artisan;
 
-Route::get('/generate-storage-link', function () {
-    Artisan::call('storage:link');
-    return 'The symbolic link has been created successfully.';
-});
-
-Route::get('/', Frontend\HomeController::class);
+Route::get('/', Frontend\HomeController::class)->name('home');
 Route::get('/about-us', [Frontend\AboutController::class, 'index'])->name('about.index');
 Route::get('/about-us/captions.vtt', [Frontend\AboutController::class, 'captions'])->name('about.captions');
 Route::get('/client-branding/{client}/{asset}', Frontend\ClientBrandingController::class)
@@ -34,7 +28,13 @@ Route::get('/careers', [Frontend\CareerController::class, 'index'])->name('front
 Route::get('/careers/{slug}/apply', [Frontend\CareerApplicationController::class, 'create'])->name('frontend.careers.apply');
 Route::post('/careers/{slug}/apply', [Frontend\CareerApplicationController::class, 'store'])->middleware('throttle:5,1,career-submit:')->name('frontend.careers.submit');
 Route::get('/careers/{slug}', [Frontend\CareerController::class, 'show'])->name('frontend.careers.show');
-Route::get('/software-solutions', Frontend\SoftwareSolutionsController::class);
+Route::get('/software-solutions', Frontend\SoftwareSolutionsController::class)->name('software.index');
+
+Route::post('/analytics/preferences', [Frontend\AnalyticsController::class, 'preference'])
+    ->middleware('throttle:12,1,analytics-preference:')->name('analytics.preference');
+Route::post('/analytics/page-view', [Frontend\AnalyticsController::class, 'event'])
+    ->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, ValidateCsrfToken::class, VerifyAuthVersion::class])
+    ->name('analytics.event');
 
 Route::get('/services', [Frontend\ServiceController::class, 'index'])->name('services.catalogue');
 Route::get('/services/{slug}', [Frontend\ServiceController::class, 'show'])->name('services.show');

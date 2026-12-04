@@ -213,7 +213,7 @@ async function renderVisitorChart() {
                 foreColor: '#53647a',
                 zoom: { enabled: false },
             },
-            series: [{ name: 'Visits', data: data.values }],
+            series: [{ name: 'Page views', data: data.values }],
             colors: ['#2563eb'],
             dataLabels: { enabled: false },
             stroke: { curve: 'straight', width: 2 },

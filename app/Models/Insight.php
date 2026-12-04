@@ -51,9 +51,14 @@ class Insight extends Model
 
     public function incrementViewCount(): bool
     {
+        return self::incrementPublishedViewCount($this->id);
+    }
+
+    public static function incrementPublishedViewCount(int $id): bool
+    {
         // SQL increments are atomic, recheck current eligibility, and do not turn
         // visitor traffic into editorial updated_at / sitemap lastmod changes.
-        return self::published()->whereKey($this->id)->toBase()->increment('view_count') === 1;
+        return self::published()->whereKey($id)->toBase()->increment('view_count') === 1;
     }
 
     protected function content(): Attribute

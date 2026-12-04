@@ -20,6 +20,7 @@ use App\Services\RbacAdministration;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Tests\Support\AnalyticsFixture;
 
 if (getenv('APP_ENV') !== 'testing' || getenv('DB_CONNECTION') !== 'sqlite'
     || ! str_starts_with((string) getenv('DB_DATABASE'), '/tmp/gc-phase2b-browser-admin-')
@@ -44,13 +45,12 @@ $limited = User::factory()->create([
 ]);
 $access->assign($root, $limited, ['roles' => [$role->id], 'cms_access' => true, 'is_active' => true]);
 
+$views = [];
 for ($daysAgo = 13; $daysAgo >= 0; $daysAgo--) {
     $count = [12, 16, 13, 20, 14, 25, 19][$daysAgo % 7] + (13 - $daysAgo);
-    Visitor::insert(array_fill(0, $count, [
-        'ip_address' => '192.0.2.22',
-        'visited_at' => now()->subDays($daysAgo)->startOfDay(),
-    ]));
+    array_push($views, ...array_fill(0, $count, now()->utc()->subDays($daysAgo)->startOfDay()));
 }
+AnalyticsFixture::views($views);
 
 $category = InsightCategory::create(['name' => 'Blog']);
 foreach (['Modernizing finance operations', 'A practical guide to workflow changes', 'Business technology planning', 'Managing your software rollout'] as $index => $title) {

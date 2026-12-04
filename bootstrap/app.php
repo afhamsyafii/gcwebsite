@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\PrepareAnalyticsPage;
 use App\Http\Middleware\PrivateSubmissionResponses;
 use App\Http\Middleware\ProtectApplicantStorage;
 use App\Http\Middleware\ProtectLegacyClientFiles;
@@ -18,7 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append([ProtectApplicantStorage::class, ProtectLegacyClientFiles::class, ServeLegacyInstitutionLogos::class]);
-        $middleware->web(prepend: [PrivateSubmissionResponses::class], append: [VerifyAuthVersion::class, SeoHeaders::class]);
+        $middleware->web(prepend: [PrivateSubmissionResponses::class], append: [VerifyAuthVersion::class, PrepareAnalyticsPage::class, SeoHeaders::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->dontFlash(['password', 'password_confirmation', 'current_password', 'token', 'invitation_token', 'internal_notes', 'secret_key', 'g-recaptcha-response', 'submission_token']);

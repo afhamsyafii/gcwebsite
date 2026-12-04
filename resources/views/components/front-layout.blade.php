@@ -42,6 +42,9 @@
     <!-- Template Main CSS File -->
     @vite(['resources/js/main1.js', 'resources/css/style.css'])
     {{ $head ?? '' }}
+    @if(request()->attributes->has(\App\Services\Analytics\PublicPage::ATTRIBUTE))
+        <!--gc-analytics-event-->
+    @endif
 
 </head>
 <body>
@@ -185,6 +188,7 @@
       </div> 
     </div> 
   </div> 
+  @includeWhen(request()->attributes->has(\App\Services\Analytics\PublicPage::ATTRIBUTE), 'frontend.analytics.preferences')
 </footer>
 
 

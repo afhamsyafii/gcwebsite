@@ -12,6 +12,7 @@ use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Tests\Support\AnalyticsFixture;
 
 function adminRedesignRoot(): User
 {
@@ -31,7 +32,7 @@ it('keeps restricted dashboard data and actions out of both dashboard aliases', 
     Contact::create(['full_name' => 'Private dashboard sentinel', 'email' => 'sentinel@example.test', 'phone' => '5550100', 'subject' => 'Restricted message', 'message' => 'Synthetic message']);
     $queried = [];
     DB::listen(function (QueryExecuted $event) use (&$queried) {
-        if (preg_match('/\b(visitors|career_applications|contacts|insights|notifications|security_audit_logs)\b/i', $event->sql, $match)) {
+        if (preg_match('/\b(analytics_[a-z_]+|visitors|career_applications|contacts|insights|notifications|security_audit_logs)\b/i', $event->sql, $match)) {
             $queried[] = strtolower($match[1]);
         }
     });
@@ -41,7 +42,7 @@ it('keeps restricted dashboard data and actions out of both dashboard aliases', 
             ->assertViewHas('analytics', fn ($value) => $value === null)
             ->assertViewHas('recruitment', fn ($value) => $value === null)
             ->assertDontSee('Private dashboard sentinel')
-            ->assertDontSee('Visitor trends')
+            ->assertDontSee('Page-view trends')
             ->assertDontSee('Recent security activity')
             ->assertDontSee('Review Applications')
             ->assertDontSee('href="'.route('admin.contacts.index').'"', false)
@@ -53,12 +54,11 @@ it('keeps restricted dashboard data and actions out of both dashboard aliases', 
     expect($queried)->toBe([]);
 });
 
-it('uses bounded visitor buckets and compares applications only to a nonzero equivalent period', function () {
+it('uses bounded page-view buckets and compares applications only to a nonzero equivalent period', function () {
     $this->travelTo(now()->setDate(2026, 11, 20)->setTime(12, 0));
     $root = adminRedesignRoot();
-    foreach ([now(), now()->subDays(6), now()->subYear()] as $when) {
-        Visitor::create(['ip_address' => '192.0.2.44', 'visited_at' => $when]);
-    }
+    Visitor::create(['ip_address' => '192.0.2.44', 'visited_at' => now()]);
+    AnalyticsFixture::views([now(), now()->subDays(6), now()->subYear()]);
     $job = Career::create(['uuid' => Str::uuid(), 'career_title' => 'Synthetic vacancy', 'slug' => 'synthetic-vacancy', 'career_description' => '<p>Synthetic</p>', 'status' => 'open']);
     foreach ([now()->subHour(), now()->subHours(2), now()->subDay()->subHour()] as $when) {
         DB::table('career_applications')->insert(['career_id' => $job->id, 'full_name' => 'Synthetic applicant', 'email' => 'candidate@example.test', 'created_at' => $when, 'status' => 'pending']);
@@ -74,11 +74,9 @@ it('uses bounded visitor buckets and compares applications only to a nonzero equ
 });
 
 it('uses the configured reporting timezone at the UTC month and year boundaries', function () {
-    expect(config('app.timezone'))->toBe('UTC');
+    config(['analytics.timezone' => 'UTC']);
     $root = adminRedesignRoot();
-    foreach (['2026-01-01 00:00:00', '2026-12-31 23:59:59', '2027-01-01 00:00:00', '2027-01-31 23:59:59', '2027-02-01 00:00:00'] as $date) {
-        Visitor::create(['ip_address' => '192.0.2.44', 'visited_at' => $date]);
-    }
+    AnalyticsFixture::views(['2026-01-01 00:00:00', '2026-12-31 23:59:59', '2027-01-01 00:00:00', '2027-01-31 23:59:59', '2027-02-01 00:00:00']);
     $this->actingAs($root);
     $this->travelTo(now()->setDate(2027, 1, 1)->startOfDay());
     $this->get('/admin/dashboard?period=year')->assertOk()
