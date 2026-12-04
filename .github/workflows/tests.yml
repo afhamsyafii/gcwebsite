@@ -852,6 +852,7 @@ jobs:
       - name: Exercise Insights public discovery CMS compatibility and responsive workflows
         env:
           DB_DATABASE: /tmp/gc-phase2b-browser-insights-ci.sqlite
+          ANALYTICS_ENABLED: 'true'
         run: |
           touch "$DB_DATABASE"
           php artisan migrate --force
