@@ -1,6 +1,6 @@
 # Phase 4E.1c · Repository pull request policy
 
-This proposal needs owner approval before `Repository PR policy` becomes an authoritative merge requirement. The review baseline is `7385c9c2d275802213da997cb7c070bfcfdd4f4b` on `main`. PR #34 remains separate at `d3ea1702e987a9e73ba855c466fb3504c79df3c2`.
+This proposal needs owner approval before `Repository PR policy` becomes an authoritative merge requirement. The branch started at `7385c9c2d275802213da997cb7c070bfcfdd4f4b` and incorporates current `main` at `a2e42c558b72d8513bf23c52c5a6c53155cc4976`, including the owner's homepage product limit change. The PR diff contains only the policy workflow and this document. PR #34 remains separate at `d3ea1702e987a9e73ba855c466fb3504c79df3c2`.
 
 ## Proposed policy
 
@@ -14,7 +14,7 @@ The `Pull Requests` workflow evaluates the actual GitHub pull request event on `
 | Ready from a fork with maintainer edits disallowed | Fail with a clear message. The owner should review the rule for forks where GitHub doesn't offer the setting. |
 | Missing or unreadable event data, unexpected repository, unsupported event, invalid PR state or missing ready-fork edit setting | Fail explicitly. |
 
-The ready-fork rule preserves the intended contributor prerequisite of the inherited workflow, subject to owner approval. This job reads the point-in-time event payload. If the edit setting changes without a subscribed GitHub event, a new lifecycle event must deliver the updated value. Rerunning an older workflow uses its original payload.
+The ready-fork rule preserves the intended contributor prerequisite of the inherited workflow, subject to owner approval. This job reads the point-in-time event payload. If the edit setting changes without a subscribed GitHub event, a new lifecycle event must deliver the updated value. Rerunning an older workflow uses its original payload. For owner review, compare the latest lifecycle run's logged head and state with the live PR.
 
 ## Trust and permissions
 
