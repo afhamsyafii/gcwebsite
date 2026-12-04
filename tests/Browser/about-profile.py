@@ -352,7 +352,7 @@ with sync_playwright() as playwright:
     page = ctx.new_page()
     assert page.goto(origin() + "/admin/corporate-profile/preview").url.endswith("/login")
     page.get_by_label("Email address").fill("root@phase2b.test")
-    page.get_by_label("Password").fill("synthetic-phase2b-browser-password")
+    page.get_by_label("Password", exact=True).fill("synthetic-phase2b-browser-password")
     page.get_by_role("button", name="Sign in").click()
     page.wait_for_url("**/admin/corporate-profile/preview")
     page.goto(origin() + "/admin/corporate-profile")
