@@ -43,6 +43,14 @@ require dirname(__DIR__, 2).'/vendor/autoload.php';
 $app = require dirname(__DIR__, 2).'/bootstrap/app.php';
 $app->make(Kernel::class)->bootstrap();
 
+// PHP 8.4 supports BEGIN IMMEDIATE in Laravel's SQLite driver. Reserve SQLite's
+// write slot before reading a job so concurrent pops cannot deadlock while
+// upgrading read locks. Hold it only for the real short database transaction.
+config([
+    'database.connections.sqlite.transaction_mode' => 'IMMEDIATE',
+    'database.connections.sqlite.busy_timeout' => 2000,
+]);
+
 $diagnostic = static function (string $phase, array $fields) use ($root): void {
     file_put_contents("$root/diagnostics.jsonl", json_encode([
         'phase' => $phase, 'at' => microtime(true), 'pid' => getmypid(), ...$fields,
@@ -61,6 +69,8 @@ if (in_array($command, ['schedule:run', 'queues:work'], true)) {
         'configuration_cached' => $app->configurationIsCached(),
         'fixture_database' => config('database.default') === 'sqlite'
             && config('database.connections.sqlite.database') === "$root/site.sqlite",
+        'sqlite_transaction_mode' => config('database.connections.sqlite.transaction_mode') === 'IMMEDIATE'
+            ? 'IMMEDIATE' : 'other',
     ]);
 }
 foreach ([ScheduledTaskStarting::class => 'scheduled_start', ScheduledTaskFailed::class => 'scheduled_failure',

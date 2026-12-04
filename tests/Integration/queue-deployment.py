@@ -66,7 +66,7 @@ def wait_for(predicate, timeout, description):
     raise AssertionError(f"Timed out waiting for {description}")
 
 
-def validate(root, evidence):
+def validate(root, evidence, start_second=None):
     for place in ("worker-locks", "storage/app/private", "storage/framework/cache/data",
                   "storage/framework/sessions", "storage/framework/views", "storage/logs"):
         (root / place).mkdir(parents=True, exist_ok=True)
@@ -180,7 +180,10 @@ def validate(root, evidence):
         invite = enqueue("invite")
         # Start a real cron-equivalent Scheduler with time for at least two repeats.
         # Use wall clock only for alignment, then wait for actual queue worker events.
-        wait_for(lambda: int(time.time()) % 60 <= 14, 51, "a scheduler window")
+        first_second = 0 if start_second is None else start_second
+        last_second = 14 if start_second is None else start_second + 2
+        wait_for(lambda: first_second <= int(time.time()) % 60 <= last_second,
+                 51 if start_second is None else 60, "a scheduler window")
         before = recover("before")[0]
         cron_invoked = time.time()
         cron = start("schedule:run")
@@ -283,11 +286,13 @@ def validate(root, evidence):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--evidence", type=Path, help="Write sanitized fixture diagnostics as JSON")
+    parser.add_argument("--start-second", choices=(0, 5, 10), type=int,
+                        help="Start in a specific three-second window of the minute for local repetitions")
     arguments = parser.parse_args()
     diagnostics = {}
     try:
         with tempfile.TemporaryDirectory(prefix="gc-queue-profile-", dir="/tmp") as path:
-            summary = validate(Path(path), diagnostics)
+            summary = validate(Path(path), diagnostics, arguments.start_second)
     finally:
         if arguments.evidence:
             arguments.evidence.write_text(json.dumps(diagnostics, indent=2) + "\n")
