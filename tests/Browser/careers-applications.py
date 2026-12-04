@@ -12,7 +12,7 @@ try:
   def context():
    c=browser.new_context(viewport={'width':1440,'height':1000});c.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base+'/') else r.abort());return c
   def login(c,email):
-   page=c.new_page();page.goto(base+'/login');page.get_by_label('Email',exact=True).fill(email);page.get_by_label('Password',exact=True).fill('synthetic-phase2b-browser-password');page.get_by_role('button',name='Log in',exact=True).click();page.wait_for_url('**/dashboard');return page
+   page=c.new_page();page.goto(base+'/login');page.get_by_label('Email address',exact=True).fill(email);page.get_by_label('Password',exact=True).fill('synthetic-phase2b-browser-password');page.get_by_role('button',name='Sign in',exact=True).click();page.wait_for_url('**/dashboard');return page
   visitor=context().new_page();stage='public vacancy discovery and responsive pages'
   assert visitor.goto(base+'/careers').status==200;assert visitor.locator('.career-card').count()==9;assert visitor.get_by_text('Closed vacancy sentinel',exact=True).count()==0
   visitor.get_by_label('Search vacancies',exact=True).fill('Software');visitor.get_by_role('button',name='Find opportunities',exact=True).click();visitor.wait_for_load_state('networkidle');assert visitor.locator('.career-card').count()==1;assert visitor.locator('meta[name=robots]').get_attribute('content')=='noindex,follow'

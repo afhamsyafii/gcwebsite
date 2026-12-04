@@ -1,30 +1,18 @@
 <x-guest-layout>
     <x-slot:title>{{ __('Forgot password') }} | Gold-Cheers</x-slot:title>
-    <h1 class="mb-3 text-xl font-semibold text-gray-900 dark:text-gray-100">{{ __('Forgot your password?') }}</h1>
 
-    <div class="mb-4 text-sm text-gray-600 dark:text-gray-400">
-        {{ __('Enter your email address to request a password reset link.') }}
-    </div>
+    <x-auth.heading :title="__('Forgot your password?')" :description="__('Enter your email address to request a password reset link.')" icon="envelope-arrow-up" />
+    <x-auth.status :message="session('status')" />
 
-    <!-- Session Status -->
-    <x-auth-session-status class="mb-4" :status="session('status')" />
-
-    <form method="POST" action="{{ route('password.email') }}">
+    <form class="auth-form" method="POST" action="{{ route('password.email') }}">
         @csrf
-
-        <!-- Email Address -->
-        <div>
-            <x-input-label for="email" :value="__('Email')" />
-            <x-text-input id="email" class="block mt-1 w-full" type="email" name="email" :value="old('email')" required autofocus />
-            <x-input-error :messages="$errors->get('email')" class="mt-2" />
-        </div>
-
+        <x-auth.field name="email" type="email" :label="__('Email address')" :value="old('email')"
+            autocomplete="username" placeholder="name@company.com" required />
         <x-security.recaptcha scope="forgot_password" />
-
-        <div class="flex items-center justify-end mt-4">
-            <x-primary-button>
-                {{ __('Email Password Reset Link') }}
-            </x-primary-button>
-        </div>
+        <x-auth.action>{{ __('Send reset link') }}</x-auth.action>
     </form>
+
+    <div class="auth-secondary-group">
+        <a class="auth-secondary" href="{{ route('login') }}">{{ __('Back to sign in') }}</a>
+    </div>
 </x-guest-layout>

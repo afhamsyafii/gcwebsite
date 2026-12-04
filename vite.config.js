@@ -8,6 +8,8 @@ export default defineConfig({
                 'resources/css/app.css', 
                 'resources/js/app.js',
                 'resources/css/admin.css',
+                'resources/css/auth.css',
+                'resources/js/auth.js',
                 'resources/js/main1.js',
                 'resources/js/homepage.js',
                 'resources/js/software-solutions.js',

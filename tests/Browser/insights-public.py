@@ -18,7 +18,7 @@ try:
    c.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base+'/') else r.abort())
    return c
   def login(c,email):
-   page=c.new_page();page.goto(base+'/login');page.get_by_label('Email',exact=True).fill(email);page.get_by_label('Password',exact=True).fill('synthetic-phase2b-browser-password');page.get_by_role('button',name='Log in',exact=True).click();page.wait_for_url('**/dashboard');return page
+   page=c.new_page();page.goto(base+'/login');page.get_by_label('Email address',exact=True).fill(email);page.get_by_label('Password',exact=True).fill('synthetic-phase2b-browser-password');page.get_by_role('button',name='Sign in',exact=True).click();page.wait_for_url('**/dashboard');return page
   def counters():return json.loads(subprocess.check_output(['php','tests/Browser/insights-fixture.php','--counters'],text=True))
   visitor=context().new_page();stage='published listing and navigation'
   assert visitor.goto(base+'/insights').status==200;assert visitor.locator('h1').count()==1;assert visitor.locator('h1').inner_text()=='Perspectives that move businesses forward.'

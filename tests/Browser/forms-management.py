@@ -17,7 +17,7 @@ try:
   def context():
    c=browser.new_context(viewport={'width':1440,'height':1000});c.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base+'/') else r.abort());return c
   def login(c,email):
-   q=c.new_page();q.goto(base+'/login');q.locator('[name=email]').fill(email);q.locator('[name=password]').fill('synthetic-phase2b-browser-password');q.get_by_role('button',name='Log in',exact=True).click();q.wait_for_url('**/dashboard');return q
+   q=c.new_page();q.goto(base+'/login');q.locator('[name=email]').fill(email);q.locator('[name=password]').fill('synthetic-phase2b-browser-password');q.get_by_role('button',name='Sign in',exact=True).click();q.wait_for_url('**/dashboard');return q
   c=context();page=login(c,'root@phase2b.test');visitor=context().new_page()
   stage='visual builder and draft preview'
   page.locator('summary').filter(has_text='Engagement & Recruitment').click();page.get_by_role('link',name='Custom Forms',exact=True).click();page.get_by_role('link',name='Create form',exact=True).click()

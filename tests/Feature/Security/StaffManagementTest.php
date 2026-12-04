@@ -235,7 +235,7 @@ it('activates a single-use email-owned invitation with exactly the reviewed role
         ->assertHeader('Cache-Control', 'no-store, private')
         ->assertHeader('X-Robots-Tag', 'noindex,nofollow')
         ->assertSee('<title>Staff invitation | Gold-Cheers</title>', false)
-        ->assertSee('<h1 class="text-xl font-semibold mb-3">Join the Gold-Cheers staff portal</h1>', false);
+        ->assertSee('<h1>Join the Gold-Cheers staff portal</h1>', false);
     $payload = ['invitation_token' => $token, 'email' => $invite->email, 'password' => 'synthetic-staff-password', 'password_confirmation' => 'synthetic-staff-password'];
     $this->postJson(route('staff.invitation.accept', $invite), $payload)->assertOk()->assertJsonPath('redirect', route('login'));
     $user = User::where('email', $invite->email)->firstOrFail();

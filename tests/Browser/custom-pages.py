@@ -13,7 +13,7 @@ try:
   context=b.new_context(viewport={'width':1440,'height':1000});context.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base+'/') else r.abort())
   page=context.new_page()
   def login(email):
-   page.goto(base+'/login');page.locator('[name=email]').fill(email);page.locator('[name=password]').fill('synthetic-phase2b-browser-password');page.get_by_role('button',name='Log in',exact=True).click();page.wait_for_url('**/dashboard')
+   page.goto(base+'/login');page.locator('[name=email]').fill(email);page.locator('[name=password]').fill('synthetic-phase2b-browser-password');page.get_by_role('button',name='Sign in',exact=True).click();page.wait_for_url('**/dashboard')
   login('root@phase2b.test')
   stage='group create and edit'
   page.goto(base+'/admin/page-groups');page.get_by_role('button',name='Create page group',exact=True).click();modal=page.locator('.modal.show');modal.locator('[name=group_name]').fill('Browser pages');modal.locator('[name=slug]').fill('browser-pages');modal.get_by_role('button',name='Create group',exact=True).click();page.wait_for_load_state()

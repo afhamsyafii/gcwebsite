@@ -12,7 +12,7 @@ try:
   def context():
    c=browser.new_context(viewport={'width':1440,'height':1100});c.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base+'/') else r.abort());return c
   def login(c,email):
-   page=c.new_page();page.goto(base+'/login');page.get_by_label('Email',exact=True).fill(email);page.get_by_label('Password',exact=True).fill('synthetic-branding-password');page.get_by_role('button',name='Log in',exact=True).click();page.wait_for_url('**/dashboard' if email=='root@branding.test' else '**/profile');return page
+   page=c.new_page();page.goto(base+'/login');page.get_by_label('Email address',exact=True).fill(email);page.get_by_label('Password',exact=True).fill('synthetic-branding-password');page.get_by_role('button',name='Sign in',exact=True).click();page.wait_for_url('**/dashboard' if email=='root@branding.test' else '**/profile');return page
   c=context();admin=login(c,'root@branding.test');settings=base+'/admin/company-setting';stage='first setup and complete form'
   assert admin.goto(settings).status==200;assert admin.locator('[name=_version]').input_value()=='new'
   names=admin.locator('form[data-company-profile]').evaluate('(f)=>[...f.elements].map(e=>e.name).filter(Boolean)')
