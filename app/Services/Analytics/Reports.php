@@ -55,7 +55,7 @@ final class Reports
             }
         }
 
-        return true;
+        return Schema::hasColumn('analytics_page_views', 'insight_id');
     }
 
     private function countRanges(array $ranges): array

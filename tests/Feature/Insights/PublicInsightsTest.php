@@ -154,22 +154,22 @@ it('shows related published articles from the current category only', function (
     $this->get('/insights/'.$r->slug)->assertOk()->assertSee('Related eligible')->assertDontSee('Related draft')->assertDontSee('Unrelated category');
 });
 
-it('counts successful public GET detail views once per session window without changing editorial revisions', function () {
-    $r = insightsPublicRecord();
+it('renders article details for guests without mutating historical popularity or editorial revisions', function () {
+    $r = insightsPublicRecord(['view_count' => 10]);
     $r->refresh();
     $version = CmsPublishing::version($r);
     $updated = $r->updated_at->toAtomString();
     $this->get('/insights')->assertOk();
     $this->head('/insights/'.$r->slug)->assertOk();
-    expect($r->fresh()->view_count)->toBe(0);
+    expect($r->fresh()->view_count)->toBe(10);
     $this->get('/insights/'.$r->slug)->assertOk();
     $this->get('/insights/'.$r->slug)->assertOk();
-    expect($r->fresh()->view_count)->toBe(1);
+    expect($r->fresh()->view_count)->toBe(10);
     expect($r->fresh()->updated_at->toAtomString())->toBe($updated);
     expect(CmsPublishing::version($r->fresh()))->toBe($version);
     $this->travel(31)->minutes();
     $this->get('/insights/'.$r->slug)->assertOk();
-    expect($r->fresh()->view_count)->toBe(2);
+    expect($r->fresh()->view_count)->toBe(10);
 });
 
 it('does not count admin readers or the retained CMS JSON endpoint as public views', function () {

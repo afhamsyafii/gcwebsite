@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\Insight;
+use App\Models\InsightCategory;
 use App\Services\Analytics\Collector;
 use App\Services\Analytics\Reports;
 use Illuminate\Contracts\Console\Kernel;
@@ -8,6 +10,7 @@ use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 
 if (getenv('APP_ENV') !== 'testing' || getenv('DB_CONNECTION') !== 'mysql'
     || ! str_starts_with((string) getenv('DB_DATABASE'), 'gc_phase4e1_')
@@ -68,16 +71,24 @@ DB::table('visitors')->insert(['ip_address' => '192.0.2.19', 'visited_at' => '20
 requireAnalytics(Artisan::call('migrate', ['--force' => true]) === 0, 'Forward migration failed.');
 requireAnalytics(DB::table('visitors')->where('ip_address', '192.0.2.19')->count() === 1, 'Historical visitor was lost.');
 
-$request = Request::create('http://localhost/about-us', server: ['HTTP_USER_AGENT' => 'Mozilla/5.0 Chrome/131.0']);
-$request->setRouteResolver(fn () => (new Route('GET', '/about-us', fn () => null))->name('about.index'));
+$category = InsightCategory::create(['name' => 'Analytics fixture']);
+$insight = Insight::create([
+    'uuid' => (string) Str::uuid(), 'category_id' => $category->id, 'title' => 'Analytics fixture article',
+    'slug' => 'analytics-fixture-article', 'content' => '<p>Example article</p>', 'status' => 'published', 'view_count' => 10,
+]);
+$path = '/insights/'.$insight->slug;
+$request = Request::create('http://localhost'.$path, server: ['HTTP_USER_AGENT' => 'Mozilla/5.0 Chrome/131.0']);
+$request->setRouteResolver(fn () => (new Route('GET', $path, fn () => null))->name('insights.show'));
+$request->attributes->set(Insight::class, $insight);
 $browser = 'v1.'.bin2hex(random_bytes(32));
 $collector = app(Collector::class);
-$issue = fn () => $collector->issue($request, $browser, '/about-us');
+$issue = fn () => $collector->issue($request, $browser, $path);
 $first = $issue();
 submitAnalyticsTogether([$first, $first, $issue(), $issue(), $first, $issue()], $browser);
 requireAnalytics(DB::table('analytics_visitors')->count() === 1, 'Simultaneous first events created multiple visitors.');
 requireAnalytics(DB::table('analytics_sessions')->count() === 1, 'Simultaneous first events created multiple sessions.');
 requireAnalytics(DB::table('analytics_page_views')->count() === 4, 'First event retries counted incorrectly.');
+requireAnalytics($insight->fresh()->view_count === 11, 'Concurrent same-session article views incremented popularity incorrectly.');
 
 $stale = now()->utc()->subMinutes(31);
 DB::table('analytics_visitors')->update(['last_seen_at' => $stale]);
@@ -87,6 +98,7 @@ submitAnalyticsTogether([$next, $first, $next, $issue(), $issue()], $browser);
 requireAnalytics(DB::table('analytics_visitors')->count() === 1, 'Returning browser was duplicated.');
 requireAnalytics(DB::table('analytics_sessions')->count() === 2, 'Concurrent expiry created extra sessions.');
 requireAnalytics(DB::table('analytics_page_views')->count() === 7, 'Concurrent expiry or retries miscounted events.');
+requireAnalytics($insight->fresh()->view_count === 12, 'Concurrent expiry did not produce exactly one article popularity increment.');
 
 $session = DB::table('analytics_sessions')->max('id');
 $now = now()->toImmutable()->utc();
@@ -114,12 +126,40 @@ for ($run = 0; $run < 50; $run++) {
     $collectTimes[] = (hrtime(true) - $start) / 1e6;
 }
 requireAnalytics(DB::table('analytics_page_views')->count() === 100057, 'Representative collection count was incorrect.');
+requireAnalytics($insight->fresh()->view_count === 12, 'Repeated article views inflated the popularity total.');
 
 sort($reportTimes);
 sort($collectTimes);
+$archiveDate = $now->subDays(91);
+$archiveBrowser = DB::table('analytics_visitors')->insertGetId([
+    'browser_hash' => hash('sha256', random_bytes(32)), 'first_seen_at' => $archiveDate, 'last_seen_at' => $archiveDate,
+]);
+$archiveSession = DB::table('analytics_sessions')->insertGetId([
+    'visitor_id' => $archiveBrowser, 'started_at' => $archiveDate, 'last_activity_at' => $archiveDate,
+    'landing_path' => $path, 'traffic_source' => 'direct', 'device' => 'unknown', 'browser_family' => 'unknown',
+]);
+DB::table('analytics_page_views')->insert([
+    'session_id' => $archiveSession, 'event_id' => bin2hex(random_bytes(16)),
+    'path' => $path, 'viewed_at' => $archiveDate, 'insight_id' => $insight->id,
+]);
+foreach ([[], ['--apply' => true]] as $options) {
+    requireAnalytics(Artisan::call('analytics:prune', $options) === 0, 'Retention fixture command failed.');
+    $output = Artisan::output();
+    foreach (['page views 1', 'orphan sessions 1', 'orphan browsers 1'] as $count) {
+        requireAnalytics(str_contains($output, $count."\n"), 'Incorrect retention fixture count.');
+    }
+    $expected = $options === [] ? 100058 : 100057;
+    requireAnalytics(DB::table('analytics_page_views')->count() === $expected, 'Retention fixture changed unexpected views.');
+}
+requireAnalytics(! DB::table('analytics_sessions')->where('id', $archiveSession)->exists()
+    && ! DB::table('analytics_visitors')->where('id', $archiveBrowser)->exists(), 'Retention left an expired parent.');
+requireAnalytics(DB::table('visitors')->count() === 1 && $insight->fresh()->view_count === 12, 'Retention changed a historical record.');
+
 echo json_encode([
     'engine' => DB::scalar('SELECT VERSION()'), 'historical_visitor_preserved' => true,
     'concurrent_processes' => [6, 5], 'concurrent_events' => 7, 'visitor_count' => 1, 'session_count' => 2,
+    'original_article_views' => 10, 'final_article_views' => 12,
+    'retention_preview_and_apply_matched' => true,
     'volume_page_views' => 100057,
     'report_ms' => ['median' => round($reportTimes[7], 2), 'p95' => round($reportTimes[14], 2)],
     'collector_ms' => ['median' => round($collectTimes[24], 2), 'p95' => round($collectTimes[47], 2)],

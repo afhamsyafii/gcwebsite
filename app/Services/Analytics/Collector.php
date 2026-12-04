@@ -2,6 +2,7 @@
 
 namespace App\Services\Analytics;
 
+use App\Models\Insight;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\Request;
@@ -15,6 +16,8 @@ final class Collector
 
     public function issue(Request $request, string $browser, string $path): string
     {
+        $insight = $request->routeIs('insights.show') ? $request->attributes->get(Insight::class) : null;
+
         return Crypt::encryptString(json_encode([
             'purpose' => 'analytics.page.v1',
             'browser' => hash('sha256', $browser),
@@ -22,6 +25,7 @@ final class Collector
             'issued' => now()->timestamp,
             'path' => $path,
             'route_name' => $request->route()->getName(),
+            'insight_id' => $insight?->getKey(),
             ...Attribution::from($request),
         ], JSON_THROW_ON_ERROR));
     }
@@ -73,12 +77,20 @@ final class Collector
                 DB::table('analytics_sessions')->where('id', $sessionId)->update(['last_activity_at' => $now]);
             }
 
+            $insightId = $event['insight_id'] ?? null;
+            if ($insightId !== null && ! DB::table('analytics_page_views')->where('session_id', $sessionId)
+                ->where('insight_id', $insightId)->exists() && ! Insight::incrementPublishedViewCount($insightId)) {
+                // The article became ineligible since rendering. Its original page view remains valid.
+                $insightId = null;
+            }
+
             DB::table('analytics_page_views')->insert([
                 'session_id' => $sessionId,
                 'event_id' => $event['event_id'],
                 'path' => $event['path'],
                 'route_name' => $event['route_name'],
                 'viewed_at' => $now,
+                'insight_id' => $insightId,
             ]);
             DB::table('analytics_visitors')->where('id', $visitor->id)->update(['last_seen_at' => $now]);
         }, 3);

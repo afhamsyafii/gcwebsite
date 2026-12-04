@@ -19,7 +19,22 @@ final class AnalyticsController
     public function preference(Request $request): Response
     {
         $action = $request->input('choice');
-        $return = $request->input('return');
+        $accepted = $request->user() === null && in_array($action, ['allow', 'decline'], true)
+            && (Settings::enabled() || ($action === 'decline' && Preference::browser($request) !== null));
+        $headers = ['Cache-Control' => 'private, no-store'];
+        $response = $request->expectsJson()
+            ? response()->noContent($accepted ? 204 : 409, $headers)
+            : new RedirectResponse($this->returnPath($request->input('return')).'#analytics-preferences', 303, $headers);
+
+        if ($accepted) {
+            $response->headers->setCookie(Preference::cookie($request, $action === 'allow'));
+        }
+
+        return $response;
+    }
+
+    private function returnPath(mixed $return): string
+    {
         $path = '/';
         if (is_string($return) && strlen($return) <= 1024) {
             try {
@@ -32,13 +47,7 @@ final class AnalyticsController
             }
         }
 
-        $response = new RedirectResponse($path.'#analytics-preferences', 303, ['Cache-Control' => 'private, no-store']);
-        if ($request->user() === null && in_array($action, ['allow', 'decline'], true)
-            && (Settings::enabled() || ($action === 'decline' && Preference::browser($request) !== null))) {
-            $response->headers->setCookie(Preference::cookie($request, $action === 'allow'));
-        }
-
-        return $response;
+        return $path;
     }
 
     public function event(Request $request, Collector $collector): Response

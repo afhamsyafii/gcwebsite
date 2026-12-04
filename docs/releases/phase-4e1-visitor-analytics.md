@@ -1,5 +1,7 @@
 # Phase 4E.1 · First-party visitor analytics
 
+> Current counting semantics, migration order and activation gates are in [Phase 4E.1a](phase-4e1a-analytics-release.md). The original local implementation record follows.
+
 Base commit `7385c9c2d275802213da997cb7c070bfcfdd4f4b` on `main`. Implementation is on local branch `feature/phase-4e1-visitor-analytics`. Owner approval of a CI-safe publication approach is required before any push, pull request or hosted workflow.
 
 ## Assessment and implementation

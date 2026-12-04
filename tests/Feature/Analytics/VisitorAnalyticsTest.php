@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\Insight;
+use App\Models\InsightCategory;
 use App\Models\Page;
 use App\Models\User;
 use App\Models\Visitor;
@@ -43,7 +45,8 @@ it('uses opt-in secure host-only cookies and preserves browsing after refusal an
     expect($cookie->getSameSite())->toBe('lax');
 
     $this->withCookie(Preference::COOKIE, $cookie->getValue());
-    $response = $this->get('/about-us')->assertSee('Withdraw analytics consent')->assertDontSee('Allow analytics');
+    $response = $this->get('/about-us')->assertSee('Withdraw analytics consent');
+    expect($response->getContent())->toMatch('/value="allow"\s+hidden disabled/');
     $grant = analyticsGrant($response);
     $this->postJson('/analytics/page-view', ['event' => $grant])->assertNoContent()->assertCookieMissing(config('session.cookie'));
     $this->assertDatabaseCount('analytics_page_views', 1);
@@ -53,6 +56,62 @@ it('uses opt-in secure host-only cookies and preserves browsing after refusal an
     $this->withCookie(Preference::COOKIE, 'v1.declined')->get('/about-us')->assertOk()->assertDontSee('gc-analytics-event');
     $this->postJson('/analytics/page-view', ['event' => $grant])->assertNoContent();
     $this->assertDatabaseCount('analytics_page_views', 1);
+});
+
+it('confirms enhanced preferences and blocks grants after withdrawal', function () {
+    $accepted = $this->postJson('/analytics/preferences', ['choice' => 'allow'])->assertNoContent();
+    $cookie = $accepted->getCookie(Preference::COOKIE)->getValue();
+    $grant = analyticsGrant($this->withCookie(Preference::COOKIE, $cookie)->get('/'));
+    $withdraw = $this->postJson('/analytics/preferences', ['choice' => 'decline'])->assertNoContent();
+    $withdraw->assertCookie(Preference::COOKIE, 'v1.declined');
+    $this->withCookie(Preference::COOKIE, 'v1.declined')
+        ->postJson('/analytics/page-view', ['event' => $grant])->assertNoContent();
+    $this->assertDatabaseCount('analytics_page_views', 0);
+
+    config(['analytics.enabled' => false]);
+    $this->postJson('/analytics/preferences', ['choice' => 'allow'])->assertStatus(409)->assertCookieMissing(Preference::COOKIE);
+});
+
+it('adds one article popularity count per consented session and preserves historical and editorial values', function () {
+    $category = InsightCategory::create(['name' => 'Analytics fixture']);
+    $insight = Insight::create([
+        'uuid' => (string) Str::uuid(), 'category_id' => $category->id, 'title' => 'Analytics fixture article',
+        'slug' => 'analytics-fixture-article', 'content' => '<p>Example article</p>', 'status' => 'published', 'view_count' => 12,
+    ]);
+    $path = '/insights/'.$insight->slug;
+    $this->get($path)->assertOk()->assertDontSee('gc-analytics-event');
+    $this->withCookie(Preference::COOKIE, 'v1.declined')->get($path)->assertOk()->assertDontSee('gc-analytics-event');
+    expect($insight->fresh()->view_count)->toBe(12);
+    $this->assertDatabaseCount('analytics_page_views', 0);
+
+    $browser = 'v1.'.str_repeat('c', 64);
+    $grant = analyticsGrant($this->withCookie(Preference::COOKIE, $browser)->get($path));
+    expect($insight->fresh()->view_count)->toBe(12);
+    $this->postJson('/analytics/page-view', ['event' => $grant])->assertNoContent();
+    $this->postJson('/analytics/page-view', ['event' => $grant])->assertNoContent();
+    expect($insight->fresh()->view_count)->toBe(13)
+        ->and($insight->fresh()->updated_at->equalTo($insight->updated_at))->toBeTrue();
+    $this->assertDatabaseCount('analytics_page_views', 1);
+
+    $insight->update(['slug' => 'analytics-fixture-renamed']);
+    $path = '/insights/'.$insight->slug;
+    $repeat = analyticsGrant($this->get($path));
+    $this->postJson('/analytics/page-view', ['event' => $repeat])->assertNoContent();
+    expect($insight->fresh()->view_count)->toBe(13);
+    $this->assertDatabaseCount('analytics_page_views', 2);
+
+    $this->travel(30)->minutes();
+    $next = analyticsGrant($this->get($path));
+    $this->postJson('/analytics/page-view', ['event' => $next])->assertNoContent();
+    expect($insight->fresh()->view_count)->toBe(14);
+    $this->assertDatabaseCount('analytics_sessions', 2);
+
+    $this->travel(30)->minutes();
+    $pending = analyticsGrant($this->get($path));
+    $insight->update(['status' => 'draft']);
+    $this->postJson('/analytics/page-view', ['event' => $pending])->assertNoContent();
+    expect($insight->fresh()->view_count)->toBe(14);
+    $this->assertDatabaseHas('analytics_page_views', ['path' => $path, 'insight_id' => null]);
 });
 
 it('counts returning browsers and genuine repeat navigations but deduplicates retries and expires inactive sessions', function () {
@@ -223,14 +282,22 @@ it('previews retention without writes and prunes only stale analytics data when 
     AnalyticsFixture::views([now()->subDays(120)]);
     DB::table('analytics_visitors')->update(['last_seen_at' => now()->subDays(120)]);
     DB::table('analytics_sessions')->update(['last_activity_at' => now()->subDays(120)]);
+    AnalyticsFixture::views([now()->subDays(91), now()->subDays(90)]);
+    $retainedSession = DB::table('analytics_sessions')->max('id');
+    DB::table('analytics_sessions')->where('id', $retainedSession)->update(['last_activity_at' => now()->subDays(91)]);
+    DB::table('analytics_visitors')->where('id', DB::table('analytics_visitors')->max('id'))->update(['last_seen_at' => now()->subDays(91)]);
     AnalyticsFixture::views([now()->utc()]);
-    $this->artisan('analytics:health')->expectsOutput('Anonymous browsers 2')->expectsOutput('Sessions 2')
-        ->expectsOutput('Page views 2')->expectsOutput('Latest recorded activity UTC 2026-12-03 12:00:00')->assertSuccessful();
-    $this->artisan('analytics:prune')->expectsOutput('page views 1')->expectsOutput('orphan sessions 0')->assertSuccessful();
+    $this->artisan('analytics:health')->expectsOutput('Anonymous browsers 3')->expectsOutput('Sessions 3')
+        ->expectsOutput('Page views 4')->expectsOutput('Latest recorded activity UTC 2026-12-03 12:00:00')->assertSuccessful();
+    $this->artisan('analytics:prune')->expectsOutput('page views 2')->expectsOutput('orphan sessions 1')->expectsOutput('orphan browsers 1')->assertSuccessful();
+    $this->assertDatabaseCount('analytics_page_views', 4);
+    $this->assertDatabaseCount('analytics_sessions', 3);
+    $this->assertDatabaseCount('analytics_visitors', 3);
+    $this->artisan('analytics:prune --apply')->expectsOutput('page views 2')->expectsOutput('orphan sessions 1')->expectsOutput('orphan browsers 1')->assertSuccessful();
+    $this->assertDatabaseCount('analytics_visitors', 2);
+    $this->assertDatabaseCount('analytics_sessions', 2);
     $this->assertDatabaseCount('analytics_page_views', 2);
-    $this->artisan('analytics:prune --apply')->expectsOutput('page views 1')->expectsOutput('orphan sessions 1')->expectsOutput('orphan browsers 1')->assertSuccessful();
-    $this->assertDatabaseCount('analytics_visitors', 1);
-    $this->assertDatabaseCount('analytics_sessions', 1);
-    $this->assertDatabaseCount('analytics_page_views', 1);
+    $this->assertDatabaseHas('analytics_page_views', ['session_id' => $retainedSession, 'viewed_at' => now()->subDays(90)->toDateTimeString()]);
+    expect(DB::select('PRAGMA foreign_key_check'))->toBe([]);
     $this->assertDatabaseCount('visitors', 1);
 });

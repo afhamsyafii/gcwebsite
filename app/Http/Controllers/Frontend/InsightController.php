@@ -81,18 +81,7 @@ class InsightController extends Controller
         $summary = $presentation->summary($insight, 240);
         $reading = $article->render($insight, $summary['words']);
         $canonical = $seo->canonical($seo->requestOverride('insight:'.$insight->id)['canonical'] ?? null, '/insights/'.$insight->slug);
-        $response = response()->view('frontend.insights.show', compact('insight', 'related', 'presentation', 'reading', 'summary', 'canonical'));
-        if ($request->isMethod('GET')) {
-            $seen = $request->session()->get('insights.views', []);
-            $seen = is_array($seen) ? $seen : [];
-            $seen = array_filter($seen, fn ($time) => is_int($time) && $time > now()->subMinutes(30)->timestamp);
-            if (! isset($seen[$insight->id])) {
-                abort_unless($insight->incrementViewCount(), 404);
-                $seen[$insight->id] = now()->timestamp;
-                $request->session()->put('insights.views', array_slice($seen, -100, null, true));
-            }
-        }
 
-        return $response;
+        return response()->view('frontend.insights.show', compact('insight', 'related', 'presentation', 'reading', 'summary', 'canonical'));
     }
 }
