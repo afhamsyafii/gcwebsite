@@ -5,7 +5,11 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\Auth\PasswordRecovery;
 use App\Services\Forms\Recaptcha;
+use App\Services\Queues\WorkerDeployment;
 use App\Services\StaffInvitations;
+use Illuminate\Console\Events\ScheduledBackgroundTaskFinished;
+use Illuminate\Console\Events\ScheduledTaskFailed;
+use Illuminate\Console\Events\ScheduledTaskStarting;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Mail\Transport\ArrayTransport;
 use Illuminate\Queue\Events\JobFailed;
@@ -38,6 +42,37 @@ define('LARAVEL_START', microtime(true));
 require dirname(__DIR__, 2).'/vendor/autoload.php';
 $app = require dirname(__DIR__, 2).'/bootstrap/app.php';
 $app->make(Kernel::class)->bootstrap();
+
+$diagnostic = static function (string $phase, array $fields) use ($root): void {
+    file_put_contents("$root/diagnostics.jsonl", json_encode([
+        'phase' => $phase, 'at' => microtime(true), 'pid' => getmypid(), ...$fields,
+    ], JSON_THROW_ON_ERROR)."\n", FILE_APPEND | LOCK_EX);
+};
+$command = $_SERVER['argv'][1] ?? null;
+if (in_array($command, ['schedule:run', 'queues:work'], true)) {
+    $lane = $_SERVER['argv'][2] ?? null;
+    $diagnostic('artisan_ready', [
+        'command' => $command,
+        'lane' => in_array($lane, ['default', ProcessPasswordRecovery::QUEUE], true) ? $lane : null,
+        'running_as_root' => function_exists('posix_geteuid') ? posix_geteuid() === 0 : null,
+        'php' => PHP_VERSION,
+        'worker_support' => WorkerDeployment::supportsWorkers(),
+        'scheduler_mode' => config('queue.worker.mode') === 'scheduler',
+        'configuration_cached' => $app->configurationIsCached(),
+        'fixture_database' => config('database.default') === 'sqlite'
+            && config('database.connections.sqlite.database') === "$root/site.sqlite",
+    ]);
+}
+foreach ([ScheduledTaskStarting::class => 'scheduled_start', ScheduledTaskFailed::class => 'scheduled_failure',
+    ScheduledBackgroundTaskFinished::class => 'scheduled_exit'] as $event => $phase) {
+    Event::listen($event, function (object $message) use ($diagnostic, $phase): void {
+        foreach (['default', ProcessPasswordRecovery::QUEUE] as $lane) {
+            if (str_ends_with($message->task->command ?? '', "queues:work $lane --mode=scheduler")) {
+                $diagnostic($phase, ['lane' => $lane, 'exit_code' => $message->task->exitCode]);
+            }
+        }
+    });
+}
 
 $trace = static function (object $event, string $phase) use ($root): void {
     $job = $event->job;

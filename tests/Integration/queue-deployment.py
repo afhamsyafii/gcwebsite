@@ -1,6 +1,8 @@
 """Exercise real Laravel scheduler and worker processes on disposable SQLite and array mail."""
 
+import argparse
 import base64
+from collections import Counter
 import fcntl
 import json
 import os
@@ -16,6 +18,43 @@ ARTISAN = REPO / "tests/Support/queue-deployment-artisan.php"
 RECOVERY = "password-recovery"
 DEFAULT = "site-deliveries"
 
+# Export only these fixed diagnostic labels, never fixture output or exception text.
+LOG_MARKERS = {
+    "database is locked": "sqlite_locked",
+    "database table is locked": "sqlite_table_locked",
+    "SQLSTATE[": "sql_exception",
+    "Permission denied": "permission_denied",
+    "Could not open input file": "artisan_unavailable",
+    "Disposable queue deployment fixture required": "fixture_environment_rejected",
+    "Run managed workers as a non-root Linux CLI user": "worker_runtime_rejected",
+    "Provision an existing writable private QUEUE_WORKER_LOCK_DIRECTORY": "lock_directory_rejected",
+    "Unable to open the persistent worker lock file": "lock_open_failed",
+    "Unable to acquire the worker lock": "lock_acquisition_failed",
+    "The database worker could not start or continue": "worker_failed",
+    "Running [": "scheduler_dispatch",
+    "No scheduled commands are ready": "no_due_commands",
+    "Processing jobs from": "worker_processing",
+    "Password recovery processing failed": "sanitized_recovery_failure",
+    "Fatal error": "php_fatal",
+}
+
+
+def log_evidence(path):
+    if not path.is_file():
+        return {"present": False}
+    with path.open("rb") as log:
+        size = log.seek(0, os.SEEK_END)
+        log.seek(max(0, size - 16_384))
+        tail = log.read(16_384).decode(errors="replace")
+    return {"bytes": size, "markers": {label: tail.count(marker) for marker, label in LOG_MARKERS.items()
+                                       if marker in tail}}
+
+
+def read_trace(path):
+    if not path.exists():
+        return []
+    return [json.loads(line) for line in path.read_text().splitlines(keepends=True) if line.endswith("\n")]
+
 
 def wait_for(predicate, timeout, description):
     deadline = time.monotonic() + timeout
@@ -27,7 +66,7 @@ def wait_for(predicate, timeout, description):
     raise AssertionError(f"Timed out waiting for {description}")
 
 
-def validate(root):
+def validate(root, evidence):
     for place in ("worker-locks", "storage/app/private", "storage/framework/cache/data",
                   "storage/framework/sessions", "storage/framework/views", "storage/logs"):
         (root / place).mkdir(parents=True, exist_ok=True)
@@ -50,25 +89,29 @@ def validate(root):
                MAIL_MAILER="array", SESSION_DRIVER="array", LOG_CHANNEL="single", BCRYPT_ROUNDS="4",
                LARAVEL_STORAGE_PATH=str(root / "storage"), APP_CONFIG_CACHE=str(root / "config.php"),
                APP_SERVICES_CACHE=str(root / "services.php"), APP_PACKAGES_CACHE=str(root / "packages.php"))
-    devnull = subprocess.DEVNULL
     sessions = []
 
     def run(*args, mode="scheduler", code=0, timeout=12):
         result = subprocess.run(["php", str(ARTISAN), *args], cwd=REPO,
                                 env=env | {"QUEUE_WORKER_MODE": mode},
                                 capture_output=True, text=True, timeout=timeout)
-        assert result.returncode == code, f"{args[0]} returned {result.returncode}: {result.stdout[-350:]}"
+        assert result.returncode == code, f"{args[0]} returned {result.returncode}, expected {code}"
         return result.stdout
 
     def start(*args, mode="scheduler"):
-        process = subprocess.Popen(["php", str(ARTISAN), *args], cwd=REPO,
-                                   env=env | {"QUEUE_WORKER_MODE": mode}, start_new_session=True,
-                                   stdout=devnull, stderr=devnull)
-        sessions.append(process)
+        stdout = root / f"{len(sessions)}.stdout"
+        stderr = root / f"{len(sessions)}.stderr"
+        invoked_at = time.time()
+        with stdout.open("wb") as out, stderr.open("wb") as err:
+            process = subprocess.Popen(["php", str(ARTISAN), *args], cwd=REPO,
+                                       env=env | {"QUEUE_WORKER_MODE": mode}, start_new_session=True,
+                                       stdout=out, stderr=err)
+        sessions.append((process, stdout, stderr))
+        evidence["processes"].append({"command": args[0], "mode": mode, "invoked_at": invoked_at, "pid": process.pid})
         return process
 
     def events(phase, job=None):
-        return [item for item in (json.loads(line) for line in trace.read_text().splitlines(keepends=True) if line.endswith("\n"))
+        return [item for item in read_trace(trace)
                 if item["phase"] == phase and (job is None or item["job"] == job)]
 
     def query(statement, bindings=()):
@@ -95,6 +138,24 @@ def validate(root):
     def work(lane):
         return run("queues:work", lane, "--mode=scheduler")
 
+    def snapshot():
+        evidence["captured_at"] = time.time()
+        evidence["job_events"] = read_trace(trace)[-100:]
+        evidence["runtime_events"] = read_trace(root / "diagnostics.jsonl")[-100:]
+        evidence["locks"] = {}
+        for lane in ("default", RECOVERY):
+            path = root / "worker-locks" / f"gc-queue-{lane}.lock"
+            evidence["locks"][lane] = "missing" if not path.exists() else ("free" if idle(lane) else "held")
+        try:
+            evidence["queue_reservations"] = query(
+                "select id, queue, attempts, reserved_at, available_at from jobs where queue in (?, ?) order by id limit 50",
+                (DEFAULT, RECOVERY),
+            )
+        except sqlite3.Error as error:
+            evidence["queue_snapshot_error"] = getattr(error, "sqlite_errorname", type(error).__name__)
+
+    evidence["processes"] = []
+    evidence["load_average_at_start"] = os.getloadavg()
     try:
         run("migrate", "--force")
         supervisor = json.loads(run("schedule:list", "--json", mode="supervisor"))
@@ -197,18 +258,37 @@ def validate(root):
             "graceful_profile_switch": True,
         }
         assert max(result["job_start_ages_seconds"]) < 35 and max(result["completion_since_admission_seconds"]) < 40
+        evidence["result"] = result
         return result
     finally:
-        # Stop any fixture process groups on failure, including Laravel's background children.
-        for process in sessions:
-            try:
-                os.killpg(process.pid, signal.SIGKILL)
-            except ProcessLookupError:
-                pass
-            process.wait(timeout=5)
+        try:
+            for (process, _, _), details in zip(sessions, evidence["processes"]):
+                details["exit_before_cleanup"] = process.poll()
+            snapshot()
+        finally:
+            # Stop all fixture process groups, including Laravel's background children.
+            for (process, stdout, stderr), details in zip(sessions, evidence["processes"]):
+                try:
+                    os.killpg(process.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                details["exit_after_cleanup"] = process.wait(timeout=5)
+                details["stdout"] = log_evidence(stdout)
+                details["stderr"] = log_evidence(stderr)
+            evidence["laravel_logs"] = {name: log_evidence(root / "storage" / "logs" / name) for name in (
+                "laravel.log", "queue-scheduler-default.log", f"queue-scheduler-{RECOVERY}.log",
+            )}
 
 
 if __name__ == "__main__":
-    with tempfile.TemporaryDirectory(prefix="gc-queue-profile-", dir="/tmp") as path:
-        summary = validate(Path(path))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--evidence", type=Path, help="Write sanitized fixture diagnostics as JSON")
+    arguments = parser.parse_args()
+    diagnostics = {}
+    try:
+        with tempfile.TemporaryDirectory(prefix="gc-queue-profile-", dir="/tmp") as path:
+            summary = validate(Path(path), diagnostics)
+    finally:
+        if arguments.evidence:
+            arguments.evidence.write_text(json.dumps(diagnostics, indent=2) + "\n")
     print(json.dumps(summary, indent=2))
