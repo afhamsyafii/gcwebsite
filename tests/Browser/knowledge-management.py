@@ -13,7 +13,7 @@ try:
   def context():
    c=browser.new_context(viewport={'width':1440,'height':1000});c.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base+'/') else r.abort());return c
   def login(c,email):
-   q=c.new_page();q.goto(base+'/login');q.get_by_label('Email',exact=True).fill(email);q.get_by_label('Password',exact=True).fill('synthetic-phase2b-browser-password');q.get_by_role('button',name='Log in',exact=True).click();q.wait_for_url('**/dashboard');return q
+   q=c.new_page();q.goto(base+'/login');q.get_by_label('Email address',exact=True).fill(email);q.get_by_label('Password',exact=True).fill('synthetic-phase2b-browser-password');q.get_by_role('button',name='Sign in',exact=True).click();q.wait_for_url('**/dashboard');return q
   c=context();page=login(c,'root@phase2b.test');visitor=context().new_page()
   def body(html):
    page.wait_for_function('window.tinymce && tinymce.get("content") && tinymce.get("content").initialized');page.evaluate('(html)=>{tinymce.get("content").setContent(html);tinymce.triggerSave()}',html)

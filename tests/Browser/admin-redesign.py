@@ -63,9 +63,9 @@ def new_context(browser):
 def sign_in(context, email="root@phase2b.test"):
     page = context.new_page()
     page.goto(BASE + "/login")
-    page.get_by_label("Email", exact=True).fill(email)
+    page.get_by_label("Email address", exact=True).fill(email)
     page.get_by_label("Password", exact=True).fill("synthetic-phase2b-browser-password")
-    page.get_by_role("button", name="Log in", exact=True).click()
+    page.get_by_role("button", name="Sign in", exact=True).click()
     page.wait_for_url("**/dashboard")
     return page
 

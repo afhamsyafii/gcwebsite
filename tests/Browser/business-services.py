@@ -149,9 +149,9 @@ with sync_playwright() as p:
     admin = context.new_page()
     viewport(admin, 1440)
     admin.goto(BASE + '/login')
-    admin.get_by_label('Email', exact=True).fill('root@phase2b.test')
+    admin.get_by_label('Email address', exact=True).fill('root@phase2b.test')
     admin.get_by_label('Password', exact=True).fill('synthetic-phase2b-browser-password')
-    admin.get_by_role('button', name='Log in', exact=True).click()
+    admin.get_by_role('button', name='Sign in', exact=True).click()
     admin.wait_for_url('**/dashboard')
     assert admin.goto(BASE + '/admin/services/create').status == 200
     admin.wait_for_function("window.tinymce?.get('content')?.initialized")

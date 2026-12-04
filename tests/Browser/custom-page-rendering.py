@@ -73,7 +73,7 @@ with sync_playwright() as playwright:
     page.goto(BASE + '/login')
     page.locator('[name=email]').fill('root@phase2b.test')
     page.locator('[name=password]').fill('synthetic-phase2b-browser-password')
-    page.get_by_role('button', name='Log in', exact=True).click()
+    page.get_by_role('button', name='Sign in', exact=True).click()
     page.wait_for_url('**/dashboard')
 
     page.goto(BASE + '/admin/pages/create')

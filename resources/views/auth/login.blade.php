@@ -1,52 +1,27 @@
 <x-guest-layout>
-    <x-slot:title>{{ __('Log in') }} | Gold-Cheers</x-slot:title>
-    <h1 class="mb-3 text-xl font-semibold text-gray-900 dark:text-gray-100">{{ __('Log in') }}</h1>
+    <x-slot:title>{{ __('Sign in') }} | Gold-Cheers</x-slot:title>
 
-    <!-- Session Status -->
-    <x-auth-session-status class="mb-4" :status="session('status')" />
+    <x-auth.heading :title="__('Welcome back.')" :description="__('Sign in to your Gold-Cheers account.')" />
+    <x-auth.status :message="session('status')" />
 
-    <form method="POST" action="{{ route('login') }}">
+    <form class="auth-form" method="POST" action="{{ route('login') }}">
         @csrf
+        <x-auth.field name="email" type="email" :label="__('Email address')" :value="old('email')"
+            autocomplete="username" placeholder="name@company.com" required />
+        <x-auth.field name="password" type="password" :label="__('Password')"
+            autocomplete="current-password" :placeholder="__('Enter your password')" required />
 
-        <!-- Email Address -->
-        <div>
-            <x-input-label for="email" :value="__('Email')" />
-            <x-text-input id="email" class="block mt-1 w-full" type="email" name="email" :value="old('email')" required autofocus autocomplete="username" />
-            <x-input-error :messages="$errors->get('email')" class="mt-2" />
-        </div>
-
-        <!-- Password -->
-        <div class="mt-4">
-            <x-input-label for="password" :value="__('Password')" />
-
-            <x-text-input id="password" class="block mt-1 w-full"
-                            type="password"
-                            name="password"
-                            required autocomplete="current-password" />
-
-            <x-input-error :messages="$errors->get('password')" class="mt-2" />
-        </div>
-
-        <!-- Remember Me -->
-        <div class="block mt-4">
-            <label for="remember_me" class="inline-flex items-center">
-                <input id="remember_me" type="checkbox" class="rounded dark:bg-gray-900 border-gray-300 dark:border-gray-700 text-indigo-600 shadow-sm focus:ring-indigo-500 dark:focus:ring-indigo-600 dark:focus:ring-offset-gray-800" name="remember">
-                <span class="ms-2 text-sm text-gray-600 dark:text-gray-400">{{ __('Remember me') }}</span>
+        <div class="auth-options">
+            <label for="remember_me" class="auth-remember">
+                <input id="remember_me" type="checkbox" name="remember" @checked(old('remember'))>
+                {{ __('Remember me') }}
             </label>
+            @if (Route::has('password.request'))
+                <a class="auth-secondary" href="{{ route('password.request') }}">{{ __('Forgot password?') }}</a>
+            @endif
         </div>
 
         <x-security.recaptcha scope="login" />
-
-        <div class="flex items-center justify-end mt-4">
-            @if (Route::has('password.request'))
-                <a class="underline text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 dark:focus:ring-offset-gray-800" href="{{ route('password.request') }}">
-                    {{ __('Forgot your password?') }}
-                </a>
-            @endif
-
-            <x-primary-button class="ms-3">
-                {{ __('Log in') }}
-            </x-primary-button>
-        </div>
+        <x-auth.action>{{ __('Sign in') }}</x-auth.action>
     </form>
 </x-guest-layout>

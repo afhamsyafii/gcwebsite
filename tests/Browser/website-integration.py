@@ -12,7 +12,7 @@ try:
   def context():
    c=browser.new_context(viewport={'width':1440,'height':1000});c.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base+'/') else r.abort());return c
   def login(c,email):
-   page=c.new_page();page.goto(base+'/login');page.get_by_label('Email',exact=True).fill(email);page.get_by_label('Password',exact=True).fill('synthetic-phase2b-browser-password');page.get_by_role('button',name='Log in',exact=True).click();page.wait_for_url('**/dashboard');return page
+   page=c.new_page();page.goto(base+'/login');page.get_by_label('Email address',exact=True).fill(email);page.get_by_label('Password',exact=True).fill('synthetic-phase2b-browser-password');page.get_by_role('button',name='Sign in',exact=True).click();page.wait_for_url('**/dashboard');return page
   visitor=context().new_page();errors=[];visitor.on('pageerror',lambda e:errors.append(str(e)));stage='navigation and responsive pages'
   for url in ['/','/about-us','/services','/software-solutions','/insights','/careers','/contact-us','/knowledge-center','/faqs']:
    assert visitor.goto(base+url).status==200,url
